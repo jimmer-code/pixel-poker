@@ -1,2 +1,15 @@
-{ "name": "@pp/evaluator", "version": "0.0.0", "private": true, "type": "module", "license": "AGPL-3.0-only",
-  "main": "src/index.ts", "types": "src/index.ts", "exports": { ".": "./src/index.ts" } }
+{
+  "name": "@pp/evaluator",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@pokertools/evaluator": "2.1.0"
+  }
+}

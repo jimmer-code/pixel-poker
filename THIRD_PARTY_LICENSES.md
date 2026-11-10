@@ -4,3 +4,4 @@
 
 | 依赖 | 版本 | 许可证 | 用途 | 来源 |
 |---|---|---|---|---|
+| @pokertools/evaluator | 2.1.0 | MIT | 牌力评估（5/6/7 张查表，适配层 `packages/evaluator/src/evaluate.ts` 内唯一调用点） | https://github.com/aaurelions/pokertools/tree/main/packages/evaluator |
