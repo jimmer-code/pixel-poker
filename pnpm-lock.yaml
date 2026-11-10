@@ -103,6 +103,13 @@ importers:
       '@pp/evaluator':
         specifier: workspace:*
         version: link:../evaluator
+      '@pp/strategy':
+        specifier: workspace:*
+        version: link:../strategy
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
 
   packages/coach:
     dependencies:
