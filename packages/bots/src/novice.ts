@@ -15,7 +15,7 @@ import type { Bot, BotDecision } from "./types";
 
 // ---------- 配置 ----------
 
-type Tier = "premium" | "strong" | "playable" | "marginal" | "trash";
+export type Tier = "premium" | "strong" | "playable" | "marginal" | "trash";
 type Strength = "monster" | "strong" | "medium" | "weak" | "air";
 
 interface TierProbs {
@@ -117,24 +117,29 @@ export const DEFAULT_NOVICE_CONFIG: NoviceConfig = {
   think: { fastMs: 400, baseMs: 1100, slowMs: 2300, jitterMs: 350 },
 };
 
+/** 逐档深合并：Partial 里只写要改的档位/字段，其余保留默认值。接口兼容：传整层对象也行 */
+function deepMerge<T>(base: T, over: unknown): T {
+  if (over === undefined) return base;
+  if (
+    typeof base === "object" &&
+    base !== null &&
+    !Array.isArray(base) &&
+    typeof over === "object" &&
+    over !== null &&
+    !Array.isArray(over)
+  ) {
+    const out = { ...(base as Record<string, unknown>) };
+    for (const k of Object.keys(over)) {
+      out[k] = deepMerge((base as Record<string, unknown>)[k], (over as Record<string, unknown>)[k]);
+    }
+    return out as T;
+  }
+  return over as T;
+}
+
 function mergeConfig(base: NoviceConfig, over?: Partial<NoviceConfig>): NoviceConfig {
   if (!over) return base;
-  const merge = <T extends object>(a: T, b?: Partial<T>): T => ({ ...a, ...b });
-  return {
-    preflop: {
-      ...merge(base.preflop, over.preflop),
-      open: merge(base.preflop.open, over.preflop?.open),
-      vsRaise: merge(base.preflop.vsRaise, over.preflop?.vsRaise),
-      vs3bet: merge(base.preflop.vs3bet, over.preflop?.vs3bet),
-    },
-    postflop: {
-      ...merge(base.postflop, over.postflop),
-      betProb: merge(base.postflop.betProb, over.postflop?.betProb),
-      facingBet: merge(base.postflop.facingBet, over.postflop?.facingBet),
-      sizing: merge(base.postflop.sizing, over.postflop?.sizing),
-    },
-    think: merge(base.think, over.think),
-  };
+  return deepMerge(base, over);
 }
 
 // ---------- 起手牌分档 ----------
