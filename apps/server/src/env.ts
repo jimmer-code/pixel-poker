@@ -14,6 +14,16 @@ export interface ServerConfig {
   wsMaxPayload: number;
   /** AI 思考时间倍率：1 = 用 Bot 给的 thinkMs，0 = 立即行动（测试） */
   botThinkScale: number;
+  /**
+   * 异步 Bot（GTO）单次决策的等待上限（毫秒）：超时就用同步 decide() 兜底，
+   * 绝不卡住牌桌。同步 Bot 不受此限。
+   */
+  botThinkLimitMs: number;
+  /**
+   * 进程内同时在跑的异步 Bot 决策数上限（GTO 的 L3 求解是 CPU 密集 WASM，
+   * 小机器上只能串行；排队等槽由 botThinkLimitMs 兜底）。
+   */
+  solverConcurrency: number;
 }
 
 const num = (v: string | undefined, dflt: number): number => {
@@ -32,5 +42,7 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): ServerConfi
     maxRooms: num(env.PP_MAX_ROOMS, 200),
     wsMaxPayload: num(env.PP_WS_MAX_PAYLOAD, 16_384),
     botThinkScale: num(env.PP_BOT_THINK_SCALE, 1),
+    botThinkLimitMs: num(env.PP_BOT_THINK_LIMIT_MS, 8_000),
+    solverConcurrency: num(env.PP_SOLVER_CONCURRENCY, 1),
   };
 }

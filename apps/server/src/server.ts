@@ -17,6 +17,7 @@ import { configFromEnv, type ServerConfig } from "./env";
 import { RoomManager } from "./manager";
 import { RoomError } from "./room";
 import { createBot } from "./bots/factory";
+import { Semaphore } from "./bots/slots";
 import type { BotFactory } from "./room";
 
 export interface GameServerOptions {
@@ -46,6 +47,8 @@ export function createGameServer(
   const clock = opts.clock ?? systemClock;
   const rng = opts.rng ?? cryptoRng();
   const botFactory = opts.botFactory ?? ((style, difficulty) => createBot(style, difficulty));
+  // 全服务器共享的异步决策槽：所有房间的 GTO Bot 的 L3 求解在这里串行（PLAN 9.3）。
+  const thinkSlots = new Semaphore(config.solverConcurrency);
   const app = Fastify({ logger: false });
 
   const conns = new Map<number, Conn>();
@@ -82,6 +85,8 @@ export function createGameServer(
       roomIdleMs: config.roomIdleMs,
       nextHandDelayMs: config.nextHandDelayMs,
       botThinkScale: config.botThinkScale,
+      botThinkLimitMs: config.botThinkLimitMs,
+      thinkSlots,
     },
     botFactory,
     config.maxRooms,
