@@ -23,3 +23,5 @@
 ## 开发流程
 
 Claude 负责规划和验收；任务派给子 agent（前端：dsh + CommandCode DeepSeek V4.1 Flash；其余：Devin `swe-2-flash-max`）。任务单和日志在 `~/workspace/sandbox/tasks/pixel-poker-tasks/`，每个任务一个 worktree `~/workspace/sandbox/tasks/pixel-poker-t-<编号>/`。
+
+**当前进度和交接说明**：`~/workspace/sandbox/tasks/pixel-poker-tasks/PROGRESS.md`。新会话接手先读它。
