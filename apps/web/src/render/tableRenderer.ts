@@ -50,6 +50,10 @@ const STREET_LABEL: Record<string, string> = {
 
 const SPEED_ANIM: Record<Speed, number> = { slow: 1.4, normal: 1, fast: 0.5, max: 0 };
 
+/** 联机复用牌桌时追加的可选字段（不改变单机 GameView 的结构）。 */
+type TableView = GameView & { tableLabel?: string };
+type TableSeat = SeatView & { note?: string | null };
+
 interface SeatSlot {
   x: number;
   y: number;
@@ -382,7 +386,8 @@ export class TableRenderer {
     if (!this.content) return;
     const { width } = this.layout;
     const wide = this.mode === "pc" || this.mode === "tablet";
-    const title = makeText(wide ? "PIXEL POKER · 自由桌" : "自由桌", COLORS.ink, 12);
+    const label = (view as TableView).tableLabel ?? "自由桌";
+    const title = makeText(wide ? `PIXEL POKER · ${label}` : label, COLORS.ink, 12);
     title.position.set(8, 6);
     this.content.addChild(title);
 
@@ -536,9 +541,16 @@ export class TableRenderer {
       plate.addChild(d);
     }
 
-    if (seat.thinking) {
+    const note = (seat as TableSeat).note ?? null;
+    if (note !== null || seat.thinking) {
       const below = slot.y - plateH / 2 < 20;
-      const hint = makeText("思考中…", COLORS.accent, 12, "center");
+      const offline = note !== null && note.startsWith("重连");
+      const hint = makeText(
+        note ?? "思考中…",
+        offline ? COLORS.red : COLORS.accent,
+        note !== null ? 10 : 12,
+        "center",
+      );
       hint.position.set(plateW / 2, below ? plateH + 6 : -16);
       plate.addChild(hint);
     }

@@ -18,7 +18,10 @@ export function App() {
   const [speed, setSpeed] = useState<Speed>(() => debug.speed ?? loadSpeed());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [controller, setController] = useState<GameController | null>(null);
-  const [screen, setScreen] = useState<"menu" | "learn" | "online">("menu");
+  const [screen, setScreen] = useState<"menu" | "learn" | "online">(() =>
+    // 邀请链接 /?room=<id> 直接进联机流程（T-15），其余仍是主菜单。
+    new URLSearchParams(window.location.search).has("room") ? "online" : "menu",
+  );
   const controllerRef = useRef<GameController | null>(null);
 
   const startGame = useCallback(() => {
