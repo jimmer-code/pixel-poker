@@ -136,6 +136,12 @@ interface FallbackPreflop {
   limp: Record<Tier, Probs>;
   /** 面对加注（含前面有人 call 的加注池、冷对 3bet+ 等非主线局面）：各档 reraise/call */
   vsAction: Record<Tier, Probs>;
+  /**
+   * 面对加注时只允许 GTO 分前 x% 的类执行 vsAction 里的加注：
+   * 范围式约束（与主路径同一套 scoreCutoff），低于门槛的档位加注概率清零，
+   * 消灭「每个档位都给一点散点诈唬」造成的计划外 3bet。tilt 的凶化不受此限。
+   */
+  raiseTopPct: number;
 }
 
 type Strength = "monster" | "strong" | "medium" | "weak" | "air";
@@ -218,7 +224,8 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     preflop: {
       // 紧弱：只打最好的牌，开池只留前 ~13%；面对加注轻易不玩
       rfi: { playTopPct: 0.115 },
-      "vs-rfi": { raiseTopPct: 0.008, callTopPct: 0.04 },
+      // 紧弱：连 AA/KK 面对加注也有三成选择平跟（raiseToCall 把真实 3bet 压到目标带）
+      "vs-rfi": { raiseTopPct: 0.008, callTopPct: 0.04, raiseToCall: 0.3 },
       "vs-3bet": { raiseTopPct: 0.01, callTopPct: 0.03 },
       "vs-4bet": { raiseTopPct: 0.008, callTopPct: 0.018 },
       "vs-5bet": { raiseTopPct: 0.008, callTopPct: 0.012 },
@@ -233,31 +240,32 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
         trash: { raise: 0, call: 0.02 },
       },
       vsAction: {
-        premium: { raise: 0.12, call: 0.5 },
+        premium: { raise: 0.4, call: 0.45 },
         strong: { raise: 0.04, call: 0.5 },
         playable: { raise: 0.02, call: 0.2 },
         marginal: { raise: 0, call: 0.06 },
         trash: { raise: 0, call: 0.01 },
       },
+      raiseTopPct: 0.015, // 岩石只用 AA/KK 级牌做 3bet
     },
     postflop: {
       betProb: { monster: 0.8, strong: 0.6, medium: 0.24, weak: 0.1, air: 0.05 },
       facing: {
         monster: { raise: 0.15, call: 0.82 },
         strong: { raise: 0.06, call: 0.7 },
-        medium: { raise: 0.02, call: 0.7 },
-        weak: { raise: 0.02, call: 0.42 },
+        medium: { raise: 0.02, call: 0.63 },
+        weak: { raise: 0.02, call: 0.43 },
         air: { raise: 0.02, call: 0.06 },
       },
       riverBluff: 0.12, // 河牌几乎不诈唬（角色绑定错误）
       wetBluff: 0,
-      callDown: -0.32,
-      turnCallFactor: 0.35,
+      callDown: -0.48,
+      turnCallFactor: 0.27,
       topPairOvervalue: false,
       chaseDraws: false,
       checkRaise: 0.1,
       bigBet: 0.9,
-      bigBetFactor: 0.5,
+      bigBetFactor: 0.65, // 大注折扣放轻：foldToCbet 少受对手尺度影响，波动收窄
       sizingTell: true,
       sizing: { monster: 0.9, strong: 0.6, medium: 0.45, weak: 0.3, air: 0.28 },
       cleanSizes: [0.6],
@@ -272,9 +280,9 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     label: "疯子",
     preflop: {
       // 松凶：到处加注，GTO fold 里也挖出大量加注和跟注
-      rfi: { foldToRaise: 0.03, foldToCall: 0.04 },
-      "vs-rfi": { foldToRaise: 0.02, foldToCall: 0.08, callToRaise: 0.01 },
-      "vs-3bet": { foldToRaise: 0.02, foldToCall: 0.2, callToRaise: 0.05 },
+      rfi: { foldToRaise: 0.05, foldToCall: 0.04 },
+      "vs-rfi": { foldToRaise: 0.02, foldToCall: 0.02, callToRaise: 0.06 },
+      "vs-3bet": { foldToRaise: 0.02, foldToCall: 0.12, callToRaise: 0.05 },
       "vs-4bet": { foldToRaise: 0.05, foldToCall: 0.18 },
       "vs-5bet": { foldToCall: 0.12 },
     },
@@ -282,31 +290,32 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
       limp: {
         premium: { raise: 0.95, call: 0.05 },
         strong: { raise: 0.85, call: 0.15 },
-        playable: { raise: 0.55, call: 0.4 },
-        marginal: { raise: 0.35, call: 0.45 },
-        trash: { raise: 0.15, call: 0.25 },
+        playable: { raise: 0.62, call: 0.35 },
+        marginal: { raise: 0.48, call: 0.3 },
+        trash: { raise: 0.2, call: 0.12 },
       },
       vsAction: {
         premium: { raise: 0.7, call: 0.25 },
-        strong: { raise: 0.04, call: 0.5 },
-        playable: { raise: 0.03, call: 0.55 },
-        marginal: { raise: 0.02, call: 0.4 },
-        trash: { raise: 0.02, call: 0.2 },
+        strong: { raise: 0.1, call: 0.5 },
+        playable: { raise: 0.06, call: 0.5 },
+        marginal: { raise: 0.05, call: 0.22 },
+        trash: { raise: 0.04, call: 0.1 },
       },
+      raiseTopPct: 0.08, // 疯子挤压宽但仍按范围打：只 top 8% 能 raise
     },
     postflop: {
-      betProb: { monster: 0.9, strong: 0.8, medium: 0.62, weak: 0.48, air: 0.38 },
+      betProb: { monster: 0.9, strong: 0.8, medium: 0.62, weak: 0.52, air: 0.42 },
       facing: {
         monster: { raise: 0.4, call: 0.6 },
         strong: { raise: 0.15, call: 0.72 },
-        medium: { raise: 0.08, call: 0.88 },
-        weak: { raise: 0.08, call: 0.78 },
-        air: { raise: 0.08, call: 0.46 },
+        medium: { raise: 0.12, call: 0.82 },
+        weak: { raise: 0.12, call: 0.66 },
+        air: { raise: 0.12, call: 0.4 },
       },
       riverBluff: 0.75,
       wetBluff: 0.3, // 湿面过度诈唬（角色绑定错误）
       callDown: 0,
-      turnCallFactor: 0.4,
+      turnCallFactor: 0.45,
       topPairOvervalue: false,
       chaseDraws: false,
       checkRaise: 0.9,
@@ -335,18 +344,19 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     fallback: {
       limp: {
         premium: { raise: 0.55, call: 0.45 },
-        strong: { raise: 0.2, call: 0.75 },
-        playable: { raise: 0.08, call: 0.8 },
-        marginal: { raise: 0.03, call: 0.7 },
-        trash: { raise: 0.01, call: 0.35 },
+        strong: { raise: 0.28, call: 0.7 },
+        playable: { raise: 0.17, call: 0.76 },
+        marginal: { raise: 0.09, call: 0.66 },
+        trash: { raise: 0.02, call: 0.35 },
       },
       vsAction: {
-        premium: { raise: 0.02, call: 0.7 },
+        premium: { raise: 0.25, call: 0.7 },
         strong: { raise: 0.015, call: 0.8 },
         playable: { raise: 0.01, call: 0.6 },
         marginal: { raise: 0.01, call: 0.42 },
         trash: { raise: 0, call: 0.15 },
       },
+      raiseTopPct: 0.006, // 鱼的 3bet 几乎只有 AA
     },
     postflop: {
       betProb: { monster: 0.75, strong: 0.6, medium: 0.25, weak: 0.12, air: 0.06 },
@@ -355,7 +365,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
         strong: { raise: 0.22, call: 0.85 },
         medium: { raise: 0.15, call: 0.88 }, // 高估顶对：中强度也当宝跟到底
         weak: { raise: 0.06, call: 0.92 },
-        air: { raise: 0.02, call: 0.36 },
+        air: { raise: 0.02, call: 0.4 },
       },
       riverBluff: 0.15,
       wetBluff: 0,
@@ -373,7 +383,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
       overbetProb: 0,
     },
     think: { fastMs: 500, baseMs: 1300, slowMs: 2600, jitterMs: 400, leakPerTier: 620 },
-    tilt: { lossBb: 20, prob: 0.5, hands: 6 },
+    tilt: { lossBb: 20, prob: 0.38, hands: 6 },
     exploit: 0.8,
   },
   reg: {
@@ -381,8 +391,8 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     preflop: {
       // 接近 GTO，略多 3bet、跟注范围略收（校准用）
       rfi: { foldToRaise: 0.07 },
-      "vs-rfi": { foldToRaise: 0.06, callTopPct: 0.38, callToRaise: 0.25 },
-      "vs-3bet": { callTopPct: 0.85 },
+      "vs-rfi": { foldToRaise: 0.06, callTopPct: 0.32, callToRaise: 0.18 },
+      "vs-3bet": { callTopPct: 0.8 },
     },
     fallback: {
       limp: {
@@ -399,25 +409,26 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
         marginal: { raise: 0.02, call: 0.12 },
         trash: { raise: 0.01, call: 0.03 },
       },
+      raiseTopPct: 0.06, // 老手按标准 top 6% 继续范围挤压
     },
     postflop: {
       betProb: { monster: 0.82, strong: 0.7, medium: 0.42, weak: 0.24, air: 0.2 },
       facing: {
         monster: { raise: 0.32, call: 0.68 },
         strong: { raise: 0.19, call: 0.75 },
-        medium: { raise: 0.24, call: 0.72 },
-        weak: { raise: 0.16, call: 0.45 },
-        air: { raise: 0.22, call: 0.1 },
+        medium: { raise: 0.16, call: 0.74 },
+        weak: { raise: 0.1, call: 0.52 },
+        air: { raise: 0.12, call: 0.18 },
       },
       riverBluff: 0.4, // 接近平衡的河牌诈唬
       wetBluff: 0.1,
-      callDown: -0.1,
-      turnCallFactor: 0.48,
+      callDown: -0.2,
+      turnCallFactor: 0.36,
       topPairOvervalue: false,
       chaseDraws: false,
       checkRaise: 0.5,
       bigBet: 0.9,
-      bigBetFactor: 0.35,
+      bigBetFactor: 0.5, // 同 rock：降低对手尺度差异带来的 foldToCbet 波动
       sizingTell: false,
       sizing: { monster: 0.66, strong: 0.66, medium: 0.66, weak: 0.66, air: 0.66 },
       cleanSizes: [0.5, 0.66, 0.85, 1.1],
@@ -741,13 +752,18 @@ function adjustedFreqs(
 function fallbackPreflop(
   ctx: Ctx,
   tier: Tier,
+  hc: HandClass,
   fb: FallbackPreflop,
   rng: Rng,
   tiltBoost: number,
 ): string {
-  const table = ctx.preflopRaises === 0 ? fb.limp : fb.vsAction;
+  const facingRaise = ctx.preflopRaises > 0;
+  const table = facingRaise ? fb.vsAction : fb.limp;
   const p = table[tier];
-  const raise = clamp01(p.raise + tiltBoost);
+  // 面对加注：范围约束——GTO 分不在角色加注范围顶部的手不能 raise
+  const raiseAllowed = !facingRaise || gtoScore(hc) >= scoreCutoff(fb.raiseTopPct);
+  // tilt 的凶化加成减半：tilt 让边缘牌变凶，但不会把垃圾牌变 3bet 机器
+  const raise = clamp01((raiseAllowed ? p.raise : 0) + tiltBoost * 0.5);
   const call = clamp01(p.call + tiltBoost * 0.7);
   if (!ctx.facingBet && ctx.canCheck) {
     // 能免费看牌（BB 面对 limp）：check 代替 fold
@@ -897,7 +913,7 @@ export function createStyleBot(opts: {
       ]);
       return { kind: kind === "allin" ? "raise" : kind, allin: kind === "allin", hc, spotKnown: true };
     }
-    const kind = fallbackPreflop(ctx, preflopTier(hole), persona.fallback, rng, tiltBoost);
+    const kind = fallbackPreflop(ctx, preflopTier(hole), hc, persona.fallback, rng, tiltBoost);
     return { kind, allin: false, hc, spotKnown: false };
   }
 
