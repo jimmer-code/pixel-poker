@@ -84,12 +84,12 @@ describe("50 手联机对局", () => {
       expect(c.msgs.some((m) => m.type === "closed" || m.type === "kicked")).toBe(false);
     }
 
-    // 筹码守恒：桌上筹码 = 已发 − 已回收（本局没有让座/补码变动）
+    // 筹码守恒：桌上筹码 = 已发 − 已回收（本局没有让座变动；补码计入 issued）
     const room = srv.gs.manager.rooms.get(roomId)!;
     const audit = room.chipAudit();
-    // 中途换过 AI：issued = 7×1000（6 座 + 换入的疯子），removed = 被移除 bot 带走的筹码
+    // 中途换过 AI + 真人自动补码：issued = 7×1000（6 座 + 换入的疯子）+ 各次补码
     expect(audit.inPlay).toBe(audit.issued - audit.removed);
-    expect(audit.issued).toBe(7 * 1000);
+    expect(audit.issued).toBeGreaterThanOrEqual(7 * 1000);
     expect(audit.removed).toBeGreaterThanOrEqual(0);
 
     const rssAfter = process.memoryUsage().rss;

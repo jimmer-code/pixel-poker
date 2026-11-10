@@ -62,6 +62,9 @@ export class TestClient {
   seat: number | null = null;
   /** 收到轮到我的 turn 就自动出保守动作 */
   autoPlay = false;
+  /** 房间允许补码且我筹码归零时自动 rebuy 到上限（下一手必回桌，不靠运气） */
+  autoRebuy = true;
+  private rebuySentAtZero = false;
   private turnSeen = 0;
   private turnActed = 0;
   private waiters: {
@@ -94,6 +97,22 @@ export class TestClient {
     if (m.type === "room" && this.playerId) {
       const i = m.snapshot.seats.findIndex((s) => s?.playerId === this.playerId);
       this.seat = i === -1 ? null : i;
+      // 自动补码：只在两手之间（hand === null）发，all-in 归 0 时等这手打完；
+      // rebuySentAtZero 去重——快照先到、补码未到账期间不会重复发（重复会被 rebuy-cap 拒）
+      const me = i === -1 ? null : m.snapshot.seats[i];
+      if (me && me.stack > 0) this.rebuySentAtZero = false;
+      if (
+        this.autoRebuy &&
+        me &&
+        me.stack === 0 &&
+        m.snapshot.hand === null &&
+        m.snapshot.config.allowRebuy &&
+        !this.rebuySentAtZero
+      ) {
+        this.rebuySentAtZero = true;
+        const cap = m.snapshot.config.maxStack;
+        this.send({ type: "rebuy", amount: cap > 0 ? cap : m.snapshot.config.startStack });
+      }
     }
     if (m.type === "turn" && m.seat !== null && m.seat === this.seat) {
       this.turnSeen++;
