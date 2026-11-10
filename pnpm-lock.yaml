@@ -47,6 +47,9 @@ importers:
       '@pp/evaluator':
         specifier: workspace:*
         version: link:../evaluator
+      '@pp/strategy':
+        specifier: workspace:*
+        version: link:../strategy
       yaml:
         specifier: ^2.8.0
         version: 2.9.1

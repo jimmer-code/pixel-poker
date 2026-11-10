@@ -198,3 +198,8 @@ export async function solveSpec(spec: SolveSpec): Promise<SolveResult> {
   out.ms = performance.now() - t0;
   return out;
 }
+
+export * from "./flops";
+export * from "./solvelib";
+export { weightedClassesOfTable, rangeToSolverString, weightedComboCount } from "./preflopRanges";
+export type { WeightedClass } from "./preflopRanges";

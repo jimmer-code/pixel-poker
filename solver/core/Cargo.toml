@@ -8,3 +8,6 @@ description = "pixel-poker solver wrapper: shared spec parsing, solve loop and r
 [dependencies]
 postflop-solver = { path = "../vendor/postflop-solver", default-features = false }
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+half = "2"
+flate2 = "1"

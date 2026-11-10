@@ -1,0 +1,81 @@
+outDir: .
+defaults:
+  betTreeFile: ../../../../bet-trees/default.yaml
+  targetExploitabilityPct: 0.5
+  thresholdPct: 0.5
+  maxIterations: 2000
+  expandDepth: 1
+  compression: true
+jobs:
+  - id: srp-btn-vs-bb/AhKd2c
+    scenario: srp-btn-vs-bb
+    flop: AhKd2c
+    canonicalFlop: AaKb2c
+    board: AhKd2c
+    oopRange: 22,32s,33,42s,43s,44,53s,54s,55,64s,65s,66,74s:0.75,75s,76s,84s:0.25,85s,86s,87s,95s,96s,97s,98s,A2s,A3o,A3s,A4o,A4s:0.75,A5s,A6o,A6s,A7o:0.25,A7s,A8o,A8s,A9o,A9s,AJo:0.25,ATo,J2s,J3s,J4s,J5s,J6s,J7s,J8s,J9o,J9s,JTo,JTs,K2s,K3s,K4s,K5s,K6o,K6s,K7o,K7s,K8o,K8s,K9o,K9s,KJo,KJs:0.75,KQo,KTo,KTs,Q2s:0.75,Q3s,Q4s:0.5,Q5s,Q6s,Q7s,Q8s,Q9o,Q9s,QJo,QJs,QTo,QTs,T4s,T5s:0.75,T6s,T7s,T8o,T8s,T9s
+    ipRange: 22,33,44,55,66,77,87s:0.75,88,97s,98s,99,A2o,A2s,A3o,A3s,A4o,A4s,A5o,A5s,A6o,A6s,A7o,A7s,A8o,A8s,A9o,A9s,AA,AJo,AJs,AKo,AKs,AQo,AQs,ATo,ATs,J5s,J6s,J7s,J8s,J9o,J9s,JJ,JTo,JTs,K2s,K3s,K4s,K5o:0.25,K5s,K6o,K6s,K7o,K7s,K8o,K8s,K9o,K9s,KJo,KJs,KK,KQo,KQs,KTo,KTs,Q2s:0.5,Q3s,Q4s,Q5s,Q6s,Q7s,Q8o:0.5,Q8s,Q9o,Q9s,QJo,QJs,QQ,QTo,QTs,T7s,T8s,T9o,T9s,TT
+    pot: 550
+    effectiveStack: 9750
+  - id: srp-co-vs-bb/AhKd2c
+    scenario: srp-co-vs-bb
+    flop: AhKd2c
+    canonicalFlop: AaKb2c
+    board: AhKd2c
+    oopRange: 22,33,43s,44,53s,54s,55,64s,65s,66,75s,76s,77,85s,86s,87s,88:0.5,96s,97s,98s,A2s,A3s,A4s,A5o:0.25,A5s,A6o:0.75,A6s,A7o,A7s,A8o:0.75,A8s,A9o,A9s,AJo,AJs:0.5,AQo:0.5,ATo,ATs,J5s,J6s,J7s,J8s,J9o,J9s,JTo:0.75,JTs:0.75,K2s,K3s,K4s,K5s,K6s:0.25,K7s,K8s,K9o,K9s,KJo,KJs,KQo,KTo,KTs:0.75,Q2s,Q3s,Q4s,Q5s,Q6s,Q7s,Q8s,Q9o,Q9s,QJo:0.25,QJs,QTo,QTs,T6s,T7s,T8s,T9s
+    ipRange: 22:0.166667,33:0.166667,44:0.833333,55,66,77,88,99,A2o:0.25,A2s,A3o:0.25,A3s,A4o:0.5,A4s,A5o:0.75,A5s,A6o,A6s,A7o,A7s,A8o,A8s,A9o,A9s,AA,AJo,AJs,AKo,AKs,AQo,AQs,ATo,ATs,J9s,JJ,JTo:0.25,JTs,K3s:0.25,K4s:0.25,K5s,K6s,K7s,K8s,K9o,K9s,KJo,KJs,KK,KQo,KQs,KTo,KTs,Q8s:0.75,Q9s,QJo,QJs,QQ,QTo,QTs,T9s,TT
+    pot: 550
+    effectiveStack: 9750
+  - id: srp-hj-vs-bb/AhKd2c
+    scenario: srp-hj-vs-bb
+    flop: AhKd2c
+    canonicalFlop: AaKb2c
+    board: AhKd2c
+    oopRange: 22,32s,33,42s,43s,44,52s,53s,54s,55,62s,63s,64s,65o,65s,66,72s,73s,74s,75s,76o,76s,77,82s,83s,84s,85s,86s,87o,87s,88,92s,93s,94s,95s,96s,97o,97s,98o,98s,A2s,A3o,A3s,A4o,A4s,A5o,A5s:0.25,A6o,A6s,A7o,A7s,A8o,A8s,A9o,A9s,AJo,AJs,AQo:0.5,ATo,ATs,J2s,J3s,J4s,J5s,J6s,J7s,J8s,J9o,J9s,JTo,JTs,K2s,K3s:0.75,K4s,K5s,K6s,K7o:0.25,K7s:0.75,K8o:0.5,K8s,K9o,K9s,KJo,KJs,KQo,KQs:0.25,KTo,KTs,Q2s:0.5,Q3s,Q4s,Q5s,Q6s,Q7s,Q8s,Q9o,QJo,QJs,QTo,QTs,T2s,T3s,T4s,T5s,T6s,T7s,T8o,T8s,T9o,T9s
+    ipRange: 22:0.166667,33:0.166667,44:0.333333,55,66,77,88,99,A2s,A3s,A4s,A5s,A6s,A7o:0.75,A7s,A8o,A8s,A9o,A9s,AA,AJo,AJs,AKo,AKs,AQo,AQs,ATo,ATs,JJ,JTs,K6s:0.75,K7s,K8s,K9o:0.25,K9s,KJo,KJs,KK,KQo,KQs,KTo,KTs,Q9s,QJo,QJs,QQ,QTo:0.75,QTs,T9s:0.5,TT
+    pot: 450
+    effectiveStack: 9800
+  - id: srp-utg-vs-bb/AhKd2c
+    scenario: srp-utg-vs-bb
+    flop: AhKd2c
+    canonicalFlop: AaKb2c
+    board: AhKd2c
+    oopRange: 22,32s,33,42s,43s,44,52s,53s,54s,55,62s,63s,64s,65s,66,72s,73s,74s,75s,76s,77,82s,83s,84s,85s,86s,87o,87s,88,92s,93s,94s,95s,96s,97o,97s,98o,98s,99:0.833333,A2o:0.25,A2s,A3o,A3s,A4o,A4s,A5o,A5s,A6o,A6s,A7o,A7s,A8o,A8s,A9o,A9s,AJo,AJs,AQo,ATo,ATs,J2s,J3s,J4s,J5s,J6s,J7s,J8s,J9o,J9s,JTo,JTs,K2s:0.25,K3s:0.5,K4s,K5s:0.75,K6s:0.75,K7s,K8s:0.75,K9o,KJo,KJs:0.75,KQo,KQs,KTo,Q2s,Q3s,Q4s,Q5s,Q6s,Q7s,Q8s,Q9o,Q9s,QJo,QJs,QTo,QTs,T2s,T3s,T4s,T5s,T6s,T7s,T8o,T8s,T9o,T9s,TT:0.666667
+    ipRange: 22:0.166667,33:0.166667,44:0.166667,55:0.5,66,77,88,99,A2s,A3s,A4s,A5s,A6s,A7s,A8s,A9o:0.5,A9s,AA,AJo,AJs,AKo,AKs,AQo,AQs,ATo,ATs,JJ,JTs,K8s:0.75,K9s,KJo,KJs,KK,KQo,KQs,KTo,KTs,QJo,QJs,QQ,QTs,TT
+    pot: 450
+    effectiveStack: 9800
+  - id: srp-sb-vs-bb/AhKd2c
+    scenario: srp-sb-vs-bb
+    flop: AhKd2c
+    canonicalFlop: AaKb2c
+    board: AhKd2c
+    oopRange: 22:0.833333,33,44,55,66,77,87s,88,97s,98s,99,A2o,A2s,A3o,A3s,A4o,A4s,A5o,A5s,A6o,A6s,A7o,A7s,A8o,A8s,A9o,A9s,AA,AJo,AJs,AKo,AKs,AQo,AQs,ATo,ATs,J5s:0.25,J6s,J7s,J8s,J9o,J9s,JJ,JTo,JTs,K2s,K3s,K4o:0.5,K4s,K5o,K5s,K6o,K6s,K7o,K7s,K8o,K8s,K9o,K9s,KJo,KJs,KK,KQo,KQs,KTo,KTs,Q2s:0.25,Q3s:0.5,Q4s,Q5s,Q6s,Q7s,Q8o,Q8s,Q9o,Q9s,QJo,QJs,QQ,QTo,QTs,T7s,T8s,T9o,T9s,TT
+    ipRange: 22,32s,33,42s,43s,44:0.666667,52s,53s,54s,62s,63s,64s,65o:0.25,65s,72s,73s,74s,75s,76o,76s,82s,83s,84s,85s,86o,86s,87o,87s,92s,93s,94s,95s,96s,97o,97s,98o,98s,A2s,A3o,A3s,A4o,A4s:0.75,A5o,A5s:0.75,A6o,A6s,A7o:0.5,A8o:0.25,J2s:0.75,J3s:0.75,J4s,J5s,J6s,J7s,J8s,J9o,J9s,JTo,JTs,K2s,K3o:0.25,K3s,K4o,K4s,K5o,K5s,K6o,K6s,K7s,K8o,K8s,K9o,K9s,KJo,KTo,KTs,Q2s,Q3s,Q4s,Q5s,Q6s,Q7s,Q8o,Q8s,Q9o,Q9s,QJo,QJs,QTo,QTs,T2s,T3s,T4s:0.75,T5s,T6s,T7s,T8o,T8s,T9o,T9s
+    pot: 600
+    effectiveStack: 9700
+  - id: 3bet-bb-vs-btn/AhKd2c
+    scenario: 3bet-bb-vs-btn
+    flop: AhKd2c
+    canonicalFlop: AaKb2c
+    board: AhKd2c
+    oopRange: 77,88,99,A2o,A4s:0.25,A5o,A7o:0.75,AA,AJo:0.75,AJs,AKo,AKs,AQo,AQs,ATs,JJ,K5o:0.75,KJs:0.25,KK,KQs,Q2s:0.25,Q4s:0.5,QQ,T5s:0.25,T9o,TT
+    ipRange: 33:0.166667,44,55,66,77,88,99,A4s:0.25,A5s:0.25,A7s,A8s,A9s,AJo,AJs,AQo:0.75,ATo,ATs,JTs,K9s,KQo:0.25,KTs,Q9s:0.25,QJs:0.5,QTs
+    pot: 2850
+    effectiveStack: 8600
+  - id: 3bet-sb-vs-btn/AhKd2c
+    scenario: 3bet-sb-vs-btn
+    flop: AhKd2c
+    canonicalFlop: AaKb2c
+    board: AhKd2c
+    oopRange: 44:0.166667,55,66,77,88,99,A3s:0.25,A4s:0.5,A5s:0.75,A7s:0.75,A8s,A9o:0.75,A9s,AA,AJo,AJs,AKo,AKs,AQo,AQs,ATo,ATs,J9s:0.25,JJ,JTs,K9s:0.5,KJo:0.75,KJs,KK,KQo,KQs,KTs,Q9s:0.75,QJo:0.5,QJs,QQ,QTs,T9s:0.25,TT
+    ipRange: 33,44:0.833333,55,66,77,88,99:0.666667,A4s:0.25,A5s:0.5,A7s:0.25,A8s:0.5,A9s,AJo,AJs,ATo:0.5,ATs,JTs:0.25,K9s:0.75,KQo,KQs,KTs:0.25
+    pot: 2400
+    effectiveStack: 8850
+  - id: 3bet-btn-vs-co/AhKd2c
+    scenario: 3bet-btn-vs-co
+    flop: AhKd2c
+    canonicalFlop: AaKb2c
+    board: AhKd2c
+    oopRange: 22:0.138889,33:0.166667,44:0.833333,55,66,77,88,99,A3s:0.25,A4s:0.25,A5s:0.5,A6s,A7s,A9s,AJo,AJs,ATs,JTs,K9s,KJs:0.5,KQo:0.75,KQs:0.25,QJs,QTs,T9s,TT:0.833333
+    ipRange: 44:0.166667,55:0.833333,66:0.833333,77:0.5,88:0.166667,99:0.166667,A2s:0.25,A3s:0.25,A4s:0.5,A5s:0.25,A7s:0.5,A8s:0.5,A9o:0.75,A9s:0.5,AA,AJo:0.75,AJs,AKo,AKs,AQo,AQs,ATo,ATs,JJ:0.833333,K8s,K9s,KJo:0.5,KJs:0.75,KK,KQo:0.75,KQs,Q9s,QQ,QTs:0.75,TT
+    pot: 1650
+    effectiveStack: 9250
