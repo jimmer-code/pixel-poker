@@ -19,7 +19,7 @@ import {
 } from "@pp/engine";
 import type { Rng } from "@pp/evaluator";
 import { StatsTracker } from "./stats";
-import type { Bot, PublicHandRecord, RunOptions, RunResult, SeatSpec } from "./types";
+import type { Bot, BotDecision, PublicHandRecord, RunOptions, RunResult, SeatSpec } from "./types";
 
 /**
  * 给 Bot 的视图：一趟递归同时完成深拷贝 + 深度冻结。
@@ -82,13 +82,27 @@ function reseat(s: TableState, spec: SeatSpec, stack: number): TableState {
   });
 }
 
-/**
- * 跑 opts.hands 手牌。默认 rebuy = "top-up-when-busted"。
- * Bot 返回非法动作或抛错都不崩溃：计入 illegalActions，按「能过牌就过牌，否则弃牌」处理。
- */
-export function runHands(opts: RunOptions): RunResult {
+/** 实现了可选异步决策入口的 Bot（GTO Bot 等）；普通 Bot 没有这两方法。 */
+interface AsyncCapableBot extends Bot {
+  decideAsync?(obs: Observation, rng: Rng): Promise<BotDecision>;
+  onHandStart?(obs: Observation): void;
+}
+
+interface RunCtx {
+  opts: RunOptions;
+  rng: Rng;
+  rebuy: NonNullable<RunOptions["rebuy"]>;
+  seats: SeatSpec[];
+  bySeat: Map<SeatIndex, SeatSpec>;
+  trackers: Map<SeatIndex, StatsTracker>;
+  netChips: Record<SeatIndex, number>;
+  s: TableState;
+  handsPlayed: number;
+  illegalActions: number;
+}
+
+function setupRun(opts: RunOptions): RunCtx {
   const { config, seats, rng } = opts;
-  const rebuy = opts.rebuy ?? "top-up-when-busted";
   if (seats.length < 2) throw new Error("need at least 2 seats");
   if (!Number.isInteger(opts.hands) || opts.hands <= 0) throw new Error("hands must be > 0");
   const bySeat = new Map<SeatIndex, SeatSpec>();
@@ -113,62 +127,159 @@ export function runHands(opts: RunOptions): RunResult {
     trackers.set(spec.seat, new StatsTracker(spec.seat));
     netChips[spec.seat] = 0;
   }
+  return {
+    opts,
+    rng,
+    rebuy: opts.rebuy ?? "top-up-when-busted",
+    seats,
+    bySeat,
+    trackers,
+    netChips,
+    s,
+    handsPlayed: 0,
+    illegalActions: 0,
+  };
+}
 
-  let handsPlayed = 0;
-  let illegalActions = 0;
-
-  while (handsPlayed < opts.hands) {
-    // —— 补码 ——
-    if (rebuy === "reset-each-hand") {
-      for (const spec of seats) {
-        if ((s.seats[spec.seat]?.stack ?? 0) !== spec.stack) s = reseat(s, spec, spec.stack);
-      }
-    } else if (rebuy === "top-up-when-busted") {
-      for (const spec of seats) {
-        if ((s.seats[spec.seat]?.stack ?? 0) === 0) s = reseat(s, spec, spec.stack);
+/** 补码 + 开始一手；返回本手参与者（不足 2 人返回 null）。 */
+function openHand(ctx: RunCtx): SeatSpec[] | null {
+  if (ctx.rebuy === "reset-each-hand") {
+    for (const spec of ctx.seats) {
+      if ((ctx.s.seats[spec.seat]?.stack ?? 0) !== spec.stack) {
+        ctx.s = reseat(ctx.s, spec, spec.stack);
       }
     }
-    const participants = seats.filter((x) => (s.seats[x.seat]?.stack ?? 0) > 0);
-    if (participants.length < 2) break; // rebuy:"none" 下人打光了
-
-    s = startHand(s, rng);
-    let guard = 0;
-    while (s.hand && !s.hand.finished) {
-      if (++guard > 10_000) throw new Error("runner: hand did not terminate");
-      const la = legalActions(s);
-      if (!la) break;
-      const spec = bySeat.get(la.seat);
-      if (!spec) throw new Error("runner: no bot for acting seat");
-      const obs: Observation = observe(s, la.seat);
-      let action: Action;
-      try {
-        const decision = spec.bot.decide(botView(obs), rng);
-        action = decision.action;
-        if (!isLegalAction(action, la)) {
-          illegalActions++;
-          action = fallbackAction(la);
-        }
-      } catch {
-        illegalActions++;
-        action = fallbackAction(la);
+  } else if (ctx.rebuy === "top-up-when-busted") {
+    for (const spec of ctx.seats) {
+      if ((ctx.s.seats[spec.seat]?.stack ?? 0) === 0) {
+        ctx.s = reseat(ctx.s, spec, spec.stack);
       }
-      s = applyAction(s, la.seat, action);
     }
-    if (!s.hand?.finished) throw new Error("runner: hand aborted unfinished");
-
-    const hist = handHistory(s);
-    opts.onHand?.(hist);
-    const rec = publicRecord(hist);
-    for (const seat of Object.keys(hist.startingStacks).map(Number)) {
-      trackers.get(seat)?.add(rec);
-      netChips[seat] = (netChips[seat] ?? 0) + hist.finalStacks[seat]! - hist.startingStacks[seat]!;
-      const spec = bySeat.get(seat);
-      spec?.bot.onHandEnd?.(botView(observe(s, seat)));
-    }
-    handsPlayed++;
   }
+  const participants = ctx.seats.filter((x) => (ctx.s.seats[x.seat]?.stack ?? 0) > 0);
+  if (participants.length < 2) return null; // rebuy:"none" 下人打光了
+  ctx.s = startHand(ctx.s, ctx.rng);
+  // hand-start 钩子：有 onHandStart 的 Bot（如 GTO Bot）在这里预热解库/求解。
+  for (const spec of participants) {
+    const bot = spec.bot as AsyncCapableBot;
+    if (bot.onHandStart) {
+      try {
+        bot.onHandStart(botView(observe(ctx.s, spec.seat)));
+      } catch {
+        /* Bot 的手牌开始钩子失败不影响对局 */
+      }
+    }
+  }
+  return participants;
+}
 
+/** 取一个合法动作：decision 非法或抛错 → 计 illegal + 兜底。 */
+function actSync(ctx: RunCtx, spec: SeatSpec, obs: Observation, la: LegalActions): Action {
+  try {
+    const action = spec.bot.decide(obs, ctx.rng).action;
+    if (isLegalAction(action, la)) return action;
+  } catch {
+    /* fallthrough */
+  }
+  ctx.illegalActions++;
+  return fallbackAction(la);
+}
+
+/** 同 actSync 但优先可选的 decideAsync（GTO Bot 完整路径）。 */
+async function actAsync(ctx: RunCtx, spec: SeatSpec, obs: Observation, la: LegalActions): Promise<Action> {
+  try {
+    const bot = spec.bot as AsyncCapableBot;
+    const action = (
+      bot.decideAsync ? await bot.decideAsync(obs, ctx.rng) : bot.decide(obs, ctx.rng)
+    ).action;
+    if (isLegalAction(action, la)) return action;
+  } catch {
+    /* fallthrough */
+  }
+  ctx.illegalActions++;
+  return fallbackAction(la);
+}
+
+function driveHand(ctx: RunCtx): void {
+  let guard = 0;
+  while (ctx.s.hand && !ctx.s.hand.finished) {
+    if (++guard > 10_000) throw new Error("runner: hand did not terminate");
+    const la = legalActions(ctx.s);
+    if (!la) break;
+    const spec = ctx.bySeat.get(la.seat);
+    if (!spec) throw new Error("runner: no bot for acting seat");
+    const obs: Observation = observe(ctx.s, la.seat);
+    ctx.s = applyAction(ctx.s, la.seat, actSync(ctx, spec, botView(obs), la));
+  }
+  if (!ctx.s.hand?.finished) throw new Error("runner: hand aborted unfinished");
+}
+
+async function driveHandAsync(ctx: RunCtx): Promise<void> {
+  let guard = 0;
+  while (ctx.s.hand && !ctx.s.hand.finished) {
+    if (++guard > 10_000) throw new Error("runner: hand did not terminate");
+    const la = legalActions(ctx.s);
+    if (!la) break;
+    const spec = ctx.bySeat.get(la.seat);
+    if (!spec) throw new Error("runner: no bot for acting seat");
+    const obs: Observation = observe(ctx.s, la.seat);
+    ctx.s = applyAction(ctx.s, la.seat, await actAsync(ctx, spec, botView(obs), la));
+  }
+  if (!ctx.s.hand?.finished) throw new Error("runner: hand aborted unfinished");
+}
+
+/** 结算一手：历史、统计、净输赢、onHandEnd。 */
+function settleHand(ctx: RunCtx): void {
+  const hist = handHistory(ctx.s);
+  ctx.opts.onHand?.(hist);
+  const rec = publicRecord(hist);
+  for (const seat of Object.keys(hist.startingStacks).map(Number)) {
+    ctx.trackers.get(seat)?.add(rec);
+    ctx.netChips[seat] = (ctx.netChips[seat] ?? 0) + hist.finalStacks[seat]! - hist.startingStacks[seat]!;
+    const spec = ctx.bySeat.get(seat);
+    spec?.bot.onHandEnd?.(botView(observe(ctx.s, seat)));
+  }
+}
+
+function collectResult(ctx: RunCtx): RunResult {
   const stats: RunResult["stats"] = {};
-  for (const spec of seats) stats[spec.seat] = trackers.get(spec.seat)!.stats();
-  return { handsPlayed, netChips, stats, illegalActions };
+  for (const spec of ctx.seats) stats[spec.seat] = ctx.trackers.get(spec.seat)!.stats();
+  return {
+    handsPlayed: ctx.handsPlayed,
+    netChips: ctx.netChips,
+    stats,
+    illegalActions: ctx.illegalActions,
+  };
+}
+
+/**
+ * 跑 opts.hands 手牌。默认 rebuy = "top-up-when-busted"。
+ * Bot 返回非法动作或抛错都不崩溃：计入 illegalActions，按「能过牌就过牌，否则弃牌」处理。
+ */
+export function runHands(opts: RunOptions): RunResult {
+  const ctx = setupRun(opts);
+  while (ctx.handsPlayed < opts.hands) {
+    const participants = openHand(ctx);
+    if (!participants) break;
+    driveHand(ctx);
+    settleHand(ctx);
+    ctx.handsPlayed++;
+  }
+  return collectResult(ctx);
+}
+
+/**
+ * runHands 的异步变体：检测到 bot.decideAsync 就 await（GTO Bot 完整 L1–L4 路径），
+ * 没有该方法时退化为同步 decide。同步 Bot 混桌行为不变；async Bot 会真正跑求解。
+ */
+export async function runHandsAsync(opts: RunOptions): Promise<RunResult> {
+  const ctx = setupRun(opts);
+  while (ctx.handsPlayed < opts.hands) {
+    const participants = openHand(ctx);
+    if (!participants) break;
+    await driveHandAsync(ctx);
+    settleHand(ctx);
+    ctx.handsPlayed++;
+  }
+  return collectResult(ctx);
 }
