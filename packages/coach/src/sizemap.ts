@@ -5,9 +5,10 @@
 // Large Action Spaces: Axioms, Paradoxes, and the Pseudo-Harmonic Mapping", IJCAI 2013.
 //
 // 设实际尺度 x（底池比例），相邻抽象尺度 A < x < B，则：
-//   w(A) = A·(B − x) / (x·(B − A))
-//   w(B) = B·(x − A) / (x·(B − A))
-// 性质：w(A)·(1/A) + w(B)·(1/B) = 1/x —— 期望意义下保持底池赔率 / MDF 不变。
+//   w(A) = (B − x)·(1 + A) / ((B − A)·(1 + x))      （论文里的 f_{A,B}(x)）
+//   w(B) = 1 − w(A)
+// 性质：w(A)/(1+A) + w(B)/(1+B) = 1/(1+x)。1/(1+x) 正是对手面对 x 尺度时的 MDF，
+// 所以映射在期望意义下保持防守频率不变；且 w(A) 单调递减、在 A 处为 1、在 B 处为 0。
 
 /** mapBetSize 的输出。 */
 export interface SizeMapping {
@@ -84,7 +85,7 @@ export function mapBetSize(
   while (s[i + 1]! < x) i++;
   const A = s[i]!;
   const B = s[i + 1]!;
-  const wA = (A * (B - x)) / (x * (B - A));
+  const wA = ((B - x) * (1 + A)) / ((B - A) * (1 + x));
   const wB = 1 - wA;
   const w = (v: number) => `${Math.round(v * 100)}%`;
   return {

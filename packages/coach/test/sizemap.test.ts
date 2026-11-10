@@ -30,16 +30,16 @@ describe("mapBetSize", () => {
     expect(m.approximated).toBe(true);
   });
 
-  it("相邻两尺度之间 → 伪谐波权重，期望倒数保持 1/x", () => {
+  it("相邻两尺度之间 → 伪谐波权重，期望 MDF 1/(1+x) 不变", () => {
     const x = 0.5;
     const m = mapBetSize(x, sizes);
     expect(m.mapped).toEqual([0.33, 0.75]);
     const [wA, wB] = m.weights;
-    // wA = A(B−x)/(x(B−A)) = .33*.25/(.5*.42)
-    expect(wA).toBeCloseTo((0.33 * (0.75 - x)) / (x * 0.42), 10);
+    // Ganzfried & Sandholm 2013：f(x) = (B−x)(1+A) / ((B−A)(1+x))
+    expect(wA).toBeCloseTo(((0.75 - x) * 1.33) / (0.42 * (1 + x)), 10);
     expect(wA! + wB!).toBeCloseTo(1, 10);
-    // 核心性质：E[1/mapped] = 1/x（期望意义下底池赔率不变）
-    expect(wA! / 0.33 + wB! / 0.75).toBeCloseTo(1 / x, 10);
+    // 核心性质：E[1/(1+mapped)] = 1/(1+x)（期望意义下 MDF 不变）
+    expect(wA! / 1.33 + wB! / 1.75).toBeCloseTo(1 / (1 + x), 10);
     expect(m.approximated).toBe(true);
     expect(m.note).toContain("33%/75%");
   });
@@ -60,7 +60,7 @@ describe("mapBetSize", () => {
     const big = mapBetSize(2.0, withAllin);
     expect(big.mapped).toEqual([1.0, 4.0]);
     expect(big.weights[0]! + big.weights[1]!).toBeCloseTo(1, 10);
-    expect(big.weights[0]! / 1.0 + big.weights[1]! / 4.0).toBeCloseTo(1 / 2.0, 10);
+    expect(big.weights[0]! / 2.0 + big.weights[1]! / 5.0).toBeCloseTo(1 / 3.0, 10);
   });
 
   it("非法输入抛错", () => {

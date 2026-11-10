@@ -90,8 +90,9 @@ describe("grade：有 EV 的局面", () => {
       ctx,
     );
     const r = grade(s, { kind: "bet", to: 50 }, CFG); // 0.5 pot，在 0.33/0.75 之间
-    // w(0.33)=.33*(.75-.5)/(.5*.42)≈0.393 → 混合 EV ≈ .393*90+.607*100≈96.1 → 损失约 3.9%
-    expect(r.evLossPotPct).toBeCloseTo(100 - (0.3929 * 90 + 0.6071 * 100), 1);
+    // 伪谐波 w(0.33)=(.75-.5)(1.33)/(.42*1.5)≈0.528 → 混合 EV ≈ .528*90+.472*100≈94.7 → 损失约 5.3%
+    const wA = (0.25 * 1.33) / (0.42 * 1.5);
+    expect(r.evLossPotPct).toBeCloseTo(100 - (wA * 90 + (1 - wA) * 100), 1);
     expect(r.notes.some((n) => n.includes("尺度近似"))).toBe(true);
     expect(r.grade).toBe("mistake");
   });
