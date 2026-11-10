@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: build:solver + typecheck + tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm 版本取自根 package.json 的 packageManager 字段。
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Rust toolchain
+        run: rustup target add wasm32-unknown-unknown
+
+      - name: Cache cargo registry + solver target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            solver/target
+            solver/vendor/postflop-solver/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('solver/Cargo.lock', 'solver/build.sh') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Install wasm-pack
+        run: command -v wasm-pack >/dev/null || curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
+
+      - run: pnpm install --frozen-lockfile
+
+      # pnpm check = build:solver（源码未变时秒退）+ typecheck + fast/slow 全部测试。
+      - run: pnpm check
+
+  e2e:
+    name: playwright (apps/web)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install chromium
+        run: pnpm --filter web exec playwright install --with-deps chromium
+
+      # playwright.config.ts 不在本任务可改范围，用 CLI flag 打开失败保留 trace
+      #（trace 内含逐步截图），产物落在 apps/web/test-results/。
+      - name: Run e2e tests
+        run: pnpm --filter web exec playwright test --trace retain-on-failure
+
+      - name: Upload failure artifacts (screenshots + trace)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failures
+          path: apps/web/test-results/
+          retention-days: 7

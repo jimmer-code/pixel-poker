@@ -4,8 +4,9 @@
 // 2. 组合顺序 / 花色同构：同类组合频率一致、无错位。
 // 3. 原生 CLI 与 WASM 同一局面策略差异 ≤ 1 个百分点。
 //
-// 测试前自动构建（solver/build.sh：原生 CLI + wasm-pack）。缺 Rust/wasm-pack 时整组跳过会
-// 直接失败，需要在开发机上先装好工具链。
+// 测试不再负责构建（在测试进程里编 Rust 会阻塞 vitest worker 触发 RPC 超时）：
+// 产物必须先由 `pnpm build:solver`（= solver/build.sh）编好，缺失时 beforeAll 直接报错。
+// 本文件属于 vitest 的 slow project（求解真实跑迭代），由 pnpm test:slow / pnpm check 执行。
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -27,11 +28,15 @@ const REPO = fileURLToPath(new URL("../../..", import.meta.url));
 const NATIVE_BIN = join(REPO, "solver/target/release/pp-solve-batch");
 const WASM_JS = join(REPO, "packages/solver/wasm/pp_solver_wasm.js");
 
-beforeAll(async () => {
-  if (!existsSync(NATIVE_BIN) || !existsSync(WASM_JS)) {
-    execFileSync("bash", [join(REPO, "solver/build.sh")], { stdio: "inherit" });
+beforeAll(() => {
+  const missing = [NATIVE_BIN, WASM_JS].filter((p) => !existsSync(p));
+  if (missing.length > 0) {
+    throw new Error(
+      `求解器产物缺失：\n${missing.map((p) => `  ${p}`).join("\n")}\n` +
+        "先在仓库根目录执行 pnpm build:solver（需要 Rust stable + wasm32-unknown-unknown target + wasm-pack）。",
+    );
   }
-}, 600_000);
+});
 
 /** 用原生 CLI 解同一个 spec（对拍时锁单线程，消除浮点求和顺序差异）。 */
 function solveNative(spec: SolveSpec): SolveResult {
