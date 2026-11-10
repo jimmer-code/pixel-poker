@@ -71,3 +71,65 @@ export interface Observation {
   legal: LegalActions | null; // 仅当轮到该座位时非空
   events: PublicEvent[];    // 本手的公开事件
 }
+
+export class IllegalActionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "IllegalActionError";
+  }
+}
+
+export interface TableState {
+  config: TableConfig;
+  seats: (SeatState | null)[];   // 长度 = maxSeats
+  button: SeatIndex | null;      // 上一手/当前手的按钮位
+  handId: number;                // 已开始的手数，第一手为 1
+  hand: HandState | null;        // 当前手；结束后保留（finished = true）直到下一次 startHand
+}
+
+export interface HandState {
+  id: number;
+  finished: boolean;
+  street: Street;
+  board: Card[];
+  toAct: SeatIndex | null;
+  events: PublicEvent[];         // 本手全部公开事件，按发生顺序
+  // —— 以下为引擎内部字段（对外可读但不应被修改）——
+  /** 本手按钮位 */
+  button: SeatIndex;
+  /** 发牌顺序（opts.deck 或 shuffle 结果），已发出的牌是前 deckPos 张 */
+  deck: readonly Card[];
+  deckPos: number;
+  /** 每座位底牌；未参与本手为 null */
+  holeCards: ([Card, Card] | null)[];
+  folded: boolean[];
+  /** 本街各家已下注总额（未入池部分） */
+  streetBet: number[];
+  /** 本手各家累计投入（含已入池与本街下注，已扣除退回的未跟注部分） */
+  contrib: number[];
+  /** 本街是否已主动行动过（下注轮重开时清零） */
+  acted: boolean[];
+  /** 本街是否被「不完整全下」锁住加注权（只能跟注或弃牌） */
+  raiseLocked: boolean[];
+  /** 本街当前最高下注 */
+  maxBet: number;
+  /** 本街最小加注增量（= 上一次完整下注/加注的幅度） */
+  raiseInc: number;
+  /** 已入池（前几街结算完毕）的筹码 */
+  pot: number;
+  /** 本手进行中坐下、手结束后自动解除 sittingOut 的座位 */
+  pendingUnsit: SeatIndex[];
+  /** 开局时各参与者的桌上筹码（handHistory 用） */
+  startStacks: Record<number, number>;
+}
+
+export interface HandHistory {
+  id: number;
+  button: SeatIndex;
+  config: TableConfig;
+  startingStacks: Record<SeatIndex, number>;
+  holeCards: Record<SeatIndex, [Card, Card]>;
+  board: Card[];
+  events: PublicEvent[];
+  finalStacks: Record<SeatIndex, number>;
+}
