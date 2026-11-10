@@ -104,6 +104,15 @@ importers:
         specifier: workspace:*
         version: link:../evaluator
 
+  packages/drills:
+    dependencies:
+      '@pp/evaluator':
+        specifier: workspace:*
+        version: link:../evaluator
+      '@pp/strategy':
+        specifier: workspace:*
+        version: link:../strategy
+
   packages/engine:
     dependencies:
       '@pp/evaluator':
