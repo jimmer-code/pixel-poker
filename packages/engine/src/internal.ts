@@ -26,11 +26,7 @@ const NEXT_STREET: Record<Street, "flop" | "turn" | "river" | null> = {
   river: null,
 };
 
-function defaultEvaluate(cards: readonly Card[]): number {
-  const fn = (ev as unknown as { evaluate?: EvaluateFn }).evaluate;
-  if (typeof fn !== "function") throw new Error("no evaluator");
-  return fn(cards);
-}
+const defaultEvaluate: EvaluateFn = ev.evaluate;
 
 export function cloneHand(h: HandState): HandState {
   return {
@@ -270,7 +266,8 @@ function distributePots(d: Draft, live: SeatIndex[]): void {
   const { h, seats } = d;
   const evalFn = d.config.evaluate ?? defaultEvaluate;
   const values = new Map<SeatIndex, number>();
-  for (const s of live) values.set(s, evalFn([...h.holeCards[s]!, ...h.board]));
+  // 只剩一人（其余都弃牌）时不比牌：公共牌可能不足 5 张，评估器会拒绝
+  for (const s of live) values.set(s, live.length > 1 ? evalFn([...h.holeCards[s]!, ...h.board]) : 0);
   const contribs: { seat: SeatIndex; c: number }[] = [];
   for (let i = 0; i < h.contrib.length; i++) {
     const c = h.contrib[i] ?? 0;
