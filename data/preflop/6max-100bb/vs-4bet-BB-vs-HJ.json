@@ -1,0 +1,87 @@
+{
+  "id": "6max-100bb/vs-4bet/BB-vs-HJ",
+  "game": "6max-cash-100bb",
+  "spot": {
+    "kind": "vs-4bet",
+    "hero": "BB",
+    "fourBettor": "HJ"
+  },
+  "reach": {
+    "A5s": 0.75,
+    "KQs": 0.75,
+    "K7s": 0.25,
+    "K3s": 0.25,
+    "AQo": 0.5,
+    "Q2s": 0.5,
+    "K8o": 0.5,
+    "K7o": 0.75
+  },
+  "strategy": {
+    "99": {
+      "call": 1
+    },
+    "AA": {
+      "allin": 1
+    },
+    "AKs": {
+      "allin": 1
+    },
+    "AQs": {
+      "call": 0.5,
+      "allin": 0.5
+    },
+    "A5s": {
+      "allin": 1
+    },
+    "AKo": {
+      "call": 0.25,
+      "allin": 0.75
+    },
+    "KK": {
+      "allin": 1
+    },
+    "KQs": {
+      "call": 1
+    },
+    "K7s": {
+      "fold": 1
+    },
+    "K3s": {
+      "fold": 1
+    },
+    "AQo": {
+      "call": 0.5,
+      "allin": 0.5
+    },
+    "QQ": {
+      "call": 1
+    },
+    "Q9s": {
+      "fold": 1
+    },
+    "Q2s": {
+      "fold": 1
+    },
+    "JJ": {
+      "call": 1
+    },
+    "TT": {
+      "call": 1
+    },
+    "K8o": {
+      "fold": 1
+    },
+    "K7o": {
+      "fold": 1
+    },
+    "A2o": {
+      "fold": 1
+    }
+  },
+  "source": {
+    "title": "Leakproof Preflop Ranges v1.0.0 (6max-100bb-norake)",
+    "url": "https://github.com/a-hanamoto/leakproof-preflop-ranges",
+    "terms": "CC BY 4.0 — 署名 Leakproof，注明改动，链接 https://creativecommons.org/licenses/by/4.0/",
+    "note": "从 nodes.json 机器转换为本项目格式，频率未改动；commit b642f4fa35c78119333b07deb1016c87f4caa026"
+  }
+}

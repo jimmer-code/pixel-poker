@@ -1,0 +1,163 @@
+// 翻前范围表查询：局面识别、频率查询、加权范围。所有函数都是纯函数，不修改输入。
+import { combosOf, type HandClass, type WeightedCombo } from "@pp/evaluator";
+import type { Observation, SeatIndex } from "@pp/engine";
+import { PREFLOP_TABLES } from "./tables";
+import type {
+  ActionFrequencies,
+  Position6,
+  PreflopActionName,
+  PreflopSpot,
+  PreflopTable,
+} from "./types";
+
+// ── 局面 → 表 ──────────────────────────────────────────────────
+
+function spotKey(s: PreflopSpot): string {
+  switch (s.kind) {
+    case "rfi":
+      return `rfi|${s.hero}`;
+    case "vs-rfi":
+      return `vs-rfi|${s.hero}|${s.opener}`;
+    case "vs-3bet":
+      return `vs-3bet|${s.hero}|${s.threeBettor}`;
+    case "vs-4bet":
+      return `vs-4bet|${s.hero}|${s.fourBettor}`;
+    case "vs-5bet":
+      return `vs-5bet|${s.hero}|${s.fiveBettor}`;
+  }
+}
+
+const TABLE_INDEX = new Map<string, PreflopTable>(
+  PREFLOP_TABLES.map((t) => [spotKey(t.spot), t]),
+);
+
+/** 所有可用的范围表（返回副本，外部修改不影响内部索引） */
+export function loadPreflopTables(): PreflopTable[] {
+  return PREFLOP_TABLES.slice();
+}
+
+/** 按结构匹配局面；没有数据时返回 null */
+export function getPreflopTable(spot: PreflopSpot): PreflopTable | null {
+  return TABLE_INDEX.get(spotKey(spot)) ?? null;
+}
+
+/** 该类别在该局面下各动作的频率；没覆盖到的类别视为 100% fold */
+export function preflopFrequencies(
+  spot: PreflopSpot,
+  hc: HandClass,
+): ActionFrequencies {
+  return getPreflopTable(spot)?.strategy[hc] ?? { fold: 1 };
+}
+
+/**
+ * 该局面下执行某个动作的加权范围。
+ * 权重 = 类别到达本局面的概率 reach（缺省 1）× 该动作频率。
+ */
+export function rangeOf(
+  spot: PreflopSpot,
+  action: PreflopActionName,
+): WeightedCombo[] {
+  const table = getPreflopTable(spot);
+  if (!table) return [];
+  const out: WeightedCombo[] = [];
+  for (const [hc, freqs] of Object.entries(table.strategy)) {
+    const w = (table.reach?.[hc as HandClass] ?? 1) * (freqs[action] ?? 0);
+    if (w <= 0) continue;
+    for (const cards of combosOf(hc as HandClass)) {
+      out.push({ cards, weight: w });
+    }
+  }
+  return out;
+}
+
+// ── 位置 ───────────────────────────────────────────────────────
+
+// 从 button 开始顺时针的位置名：6 人桌是 BTN,SB,BB,UTG,HJ,CO；
+// 人数不足时从最早的 UTG 端去掉（5 人没有 UTG，4 人没有 UTG/HJ）；
+// 两人桌 button 就是 SB。
+const EARLY: Position6[] = ["UTG", "HJ", "CO"];
+
+function positionNames(n: number): Position6[] {
+  if (n === 2) return ["SB", "BB"];
+  return ["BTN", "SB", "BB", ...EARLY.slice(6 - n)];
+}
+
+/**
+ * 座位 → 位置。activeSeats 是本手在局中的座位（从 hand-start 事件或
+ * TableState 里取），button 是按钮位座位号。
+ */
+export function positionOf(
+  seat: SeatIndex,
+  button: SeatIndex,
+  activeSeats: SeatIndex[],
+): Position6 {
+  const n = activeSeats.length;
+  if (n < 2 || n > 6) {
+    throw new Error(`positionOf: need 2..6 active seats, got ${n}`);
+  }
+  if (!activeSeats.includes(seat) || !activeSeats.includes(button)) {
+    throw new Error("positionOf: seat and button must be in activeSeats");
+  }
+  const modulus = Math.max(...activeSeats) + 1;
+  const ring = activeSeats
+    .slice()
+    .sort((a, b) => (a - button + modulus) % modulus - ((b - button + modulus) % modulus));
+  return positionNames(n)[ring.indexOf(seat)]!;
+}
+
+// ── 局面识别 ───────────────────────────────────────────────────
+
+/**
+ * 从 Observation 判断当前翻前局面。只用公开事件（hand-start 名单 +
+ * preflop action 序列），不依赖任何隐藏信息。
+ * 以下情况返回 null：
+ * - 不在翻前 / 数据是 6 人桌以外的人数 / 该座位不在本手
+ * - 出现过 call（溜入、冷跟、跟注 3bet 等多人入池路径都不在主线）
+ * - hero 已经弃牌，或还没轮到他做任何决策（如 hero 自己开池后行动没回来）
+ * - 加注序列不符合单挑主线（冷对 raise+3bet 等），或超过 5bet
+ */
+export function classifyPreflopSpot(obs: Observation): PreflopSpot | null {
+  if (obs.street !== "preflop") return null;
+  const start = obs.events.find((e) => e.type === "hand-start");
+  if (!start || start.type !== "hand-start") return null;
+  const activeSeats = start.seats.map((s) => s.seat);
+  if (activeSeats.length < 2 || activeSeats.length > 6) return null;
+  if (!activeSeats.includes(obs.seat)) return null;
+
+  const acts = obs.events.filter(
+    (e): e is Extract<typeof e, { type: "action" }> =>
+      e.type === "action" && e.street === "preflop",
+  );
+  if (acts.some((e) => e.seat === obs.seat && e.action.type === "fold")) {
+    return null;
+  }
+  if (acts.some((e) => e.action.type === "call")) return null;
+
+  const raisers = acts
+    .filter((e) => e.action.type === "raise" || e.action.type === "bet")
+    .map((e) => e.seat);
+  const pos = (s: SeatIndex): Position6 => positionOf(s, obs.button, activeSeats);
+
+  switch (raisers.length) {
+    case 0:
+      return { kind: "rfi", hero: pos(obs.seat) };
+    case 1:
+      return raisers[0] === obs.seat
+        ? null
+        : { kind: "vs-rfi", hero: pos(obs.seat), opener: pos(raisers[0]!) };
+    case 2:
+      return raisers[0] === obs.seat
+        ? { kind: "vs-3bet", hero: pos(obs.seat), threeBettor: pos(raisers[1]!) }
+        : null;
+    case 3:
+      return raisers[1] === obs.seat
+        ? { kind: "vs-4bet", hero: pos(obs.seat), fourBettor: pos(raisers[2]!) }
+        : null;
+    case 4:
+      return raisers[2] === obs.seat
+        ? { kind: "vs-5bet", hero: pos(obs.seat), fiveBettor: pos(raisers[3]!) }
+        : null;
+    default:
+      return null;
+  }
+}

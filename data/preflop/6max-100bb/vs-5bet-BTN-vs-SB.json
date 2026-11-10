@@ -1,0 +1,58 @@
+{
+  "id": "6max-100bb/vs-5bet/BTN-vs-SB",
+  "game": "6max-cash-100bb",
+  "spot": {
+    "kind": "vs-5bet",
+    "hero": "BTN",
+    "fiveBettor": "SB"
+  },
+  "reach": {
+    "99": 0.333333,
+    "A8s": 0.5,
+    "A7s": 0.75,
+    "KK": 0.166667,
+    "KTs": 0.5,
+    "QQ": 0.5,
+    "JJ": 0.5,
+    "ATo": 0.5
+  },
+  "strategy": {
+    "99": {
+      "fold": 0.333333,
+      "allin": 0.666667
+    },
+    "AA": {
+      "allin": 1
+    },
+    "AQs": {
+      "allin": 1
+    },
+    "A8s": {
+      "fold": 1
+    },
+    "A7s": {
+      "fold": 1
+    },
+    "KK": {
+      "allin": 1
+    },
+    "KTs": {
+      "fold": 1
+    },
+    "QQ": {
+      "allin": 1
+    },
+    "JJ": {
+      "allin": 1
+    },
+    "ATo": {
+      "fold": 1
+    }
+  },
+  "source": {
+    "title": "Leakproof Preflop Ranges v1.0.0 (6max-100bb-norake)",
+    "url": "https://github.com/a-hanamoto/leakproof-preflop-ranges",
+    "terms": "CC BY 4.0 — 署名 Leakproof，注明改动，链接 https://creativecommons.org/licenses/by/4.0/",
+    "note": "从 nodes.json 机器转换为本项目格式，频率未改动；commit b642f4fa35c78119333b07deb1016c87f4caa026"
+  }
+}

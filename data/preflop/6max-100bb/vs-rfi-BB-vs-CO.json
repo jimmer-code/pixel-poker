@@ -1,0 +1,541 @@
+{
+  "id": "6max-100bb/vs-rfi/BB-vs-CO",
+  "game": "6max-cash-100bb",
+  "spot": {
+    "kind": "vs-rfi",
+    "hero": "BB",
+    "opener": "CO"
+  },
+  "raiseSizeBb": 14,
+  "strategy": {
+    "22": {
+      "call": 1
+    },
+    "33": {
+      "call": 1
+    },
+    "44": {
+      "call": 1
+    },
+    "55": {
+      "call": 1
+    },
+    "66": {
+      "call": 1
+    },
+    "77": {
+      "call": 1
+    },
+    "88": {
+      "call": 0.5,
+      "raise": 0.5
+    },
+    "99": {
+      "raise": 1
+    },
+    "AA": {
+      "raise": 1
+    },
+    "AKs": {
+      "raise": 1
+    },
+    "AQs": {
+      "raise": 1
+    },
+    "AJs": {
+      "call": 0.5,
+      "raise": 0.5
+    },
+    "ATs": {
+      "call": 1
+    },
+    "A9s": {
+      "call": 1
+    },
+    "A8s": {
+      "call": 1
+    },
+    "A7s": {
+      "call": 1
+    },
+    "A6s": {
+      "call": 1
+    },
+    "A5s": {
+      "call": 1
+    },
+    "A4s": {
+      "call": 1
+    },
+    "A3s": {
+      "call": 1
+    },
+    "A2s": {
+      "call": 1
+    },
+    "AKo": {
+      "raise": 1
+    },
+    "KK": {
+      "raise": 1
+    },
+    "KQs": {
+      "raise": 1
+    },
+    "KJs": {
+      "call": 1
+    },
+    "KTs": {
+      "call": 0.75,
+      "raise": 0.25
+    },
+    "K9s": {
+      "call": 1
+    },
+    "K8s": {
+      "call": 1
+    },
+    "K7s": {
+      "call": 1
+    },
+    "K6s": {
+      "call": 0.25,
+      "raise": 0.75
+    },
+    "K5s": {
+      "call": 1
+    },
+    "K4s": {
+      "call": 1
+    },
+    "K3s": {
+      "call": 1
+    },
+    "K2s": {
+      "call": 1
+    },
+    "AQo": {
+      "call": 0.5,
+      "raise": 0.5
+    },
+    "KQo": {
+      "call": 1
+    },
+    "QQ": {
+      "raise": 1
+    },
+    "QJs": {
+      "call": 1
+    },
+    "QTs": {
+      "call": 1
+    },
+    "Q9s": {
+      "call": 1
+    },
+    "Q8s": {
+      "call": 1
+    },
+    "Q7s": {
+      "call": 1
+    },
+    "Q6s": {
+      "call": 1
+    },
+    "Q5s": {
+      "call": 1
+    },
+    "Q4s": {
+      "call": 1
+    },
+    "Q3s": {
+      "call": 1
+    },
+    "Q2s": {
+      "call": 1
+    },
+    "AJo": {
+      "call": 1
+    },
+    "KJo": {
+      "call": 1
+    },
+    "QJo": {
+      "call": 0.25,
+      "raise": 0.75
+    },
+    "JJ": {
+      "raise": 1
+    },
+    "JTs": {
+      "call": 0.75,
+      "raise": 0.25
+    },
+    "J9s": {
+      "call": 1
+    },
+    "J8s": {
+      "call": 1
+    },
+    "J7s": {
+      "call": 1
+    },
+    "J6s": {
+      "call": 1
+    },
+    "J5s": {
+      "call": 1
+    },
+    "J4s": {
+      "fold": 1
+    },
+    "J3s": {
+      "fold": 1
+    },
+    "J2s": {
+      "fold": 1
+    },
+    "ATo": {
+      "call": 1
+    },
+    "KTo": {
+      "call": 1
+    },
+    "QTo": {
+      "call": 1
+    },
+    "JTo": {
+      "call": 0.75,
+      "raise": 0.25
+    },
+    "TT": {
+      "raise": 1
+    },
+    "T9s": {
+      "call": 1
+    },
+    "T8s": {
+      "call": 1
+    },
+    "T7s": {
+      "call": 1
+    },
+    "T6s": {
+      "call": 1
+    },
+    "T5s": {
+      "fold": 1
+    },
+    "T4s": {
+      "fold": 1
+    },
+    "T3s": {
+      "fold": 1
+    },
+    "T2s": {
+      "fold": 1
+    },
+    "A9o": {
+      "call": 1
+    },
+    "K9o": {
+      "call": 1
+    },
+    "Q9o": {
+      "call": 1
+    },
+    "J9o": {
+      "call": 1
+    },
+    "T9o": {
+      "fold": 0.5,
+      "raise": 0.5
+    },
+    "98s": {
+      "call": 1
+    },
+    "97s": {
+      "call": 1
+    },
+    "96s": {
+      "call": 1
+    },
+    "95s": {
+      "fold": 1
+    },
+    "94s": {
+      "fold": 1
+    },
+    "93s": {
+      "fold": 1
+    },
+    "92s": {
+      "fold": 1
+    },
+    "A8o": {
+      "call": 0.75,
+      "raise": 0.25
+    },
+    "K8o": {
+      "fold": 1
+    },
+    "Q8o": {
+      "fold": 1
+    },
+    "J8o": {
+      "fold": 1
+    },
+    "T8o": {
+      "fold": 1
+    },
+    "98o": {
+      "fold": 1
+    },
+    "87s": {
+      "call": 1
+    },
+    "86s": {
+      "call": 1
+    },
+    "85s": {
+      "call": 1
+    },
+    "84s": {
+      "fold": 1
+    },
+    "83s": {
+      "fold": 1
+    },
+    "82s": {
+      "fold": 1
+    },
+    "A7o": {
+      "call": 1
+    },
+    "K7o": {
+      "fold": 1
+    },
+    "Q7o": {
+      "fold": 1
+    },
+    "J7o": {
+      "fold": 1
+    },
+    "T7o": {
+      "fold": 1
+    },
+    "97o": {
+      "fold": 1
+    },
+    "87o": {
+      "fold": 1
+    },
+    "76s": {
+      "call": 1
+    },
+    "75s": {
+      "call": 1
+    },
+    "74s": {
+      "fold": 1
+    },
+    "73s": {
+      "fold": 1
+    },
+    "72s": {
+      "fold": 1
+    },
+    "A6o": {
+      "fold": 0.25,
+      "call": 0.75
+    },
+    "K6o": {
+      "fold": 1
+    },
+    "Q6o": {
+      "fold": 1
+    },
+    "J6o": {
+      "fold": 1
+    },
+    "T6o": {
+      "fold": 1
+    },
+    "96o": {
+      "fold": 1
+    },
+    "86o": {
+      "fold": 1
+    },
+    "76o": {
+      "fold": 1
+    },
+    "65s": {
+      "call": 1
+    },
+    "64s": {
+      "call": 1
+    },
+    "63s": {
+      "fold": 1
+    },
+    "62s": {
+      "fold": 1
+    },
+    "A5o": {
+      "fold": 0.25,
+      "call": 0.25,
+      "raise": 0.5
+    },
+    "K5o": {
+      "fold": 1
+    },
+    "Q5o": {
+      "fold": 1
+    },
+    "J5o": {
+      "fold": 1
+    },
+    "T5o": {
+      "fold": 1
+    },
+    "95o": {
+      "fold": 1
+    },
+    "85o": {
+      "fold": 1
+    },
+    "75o": {
+      "fold": 1
+    },
+    "65o": {
+      "fold": 1
+    },
+    "54s": {
+      "call": 1
+    },
+    "53s": {
+      "call": 1
+    },
+    "52s": {
+      "fold": 1
+    },
+    "A4o": {
+      "fold": 0.5,
+      "raise": 0.5
+    },
+    "K4o": {
+      "fold": 1
+    },
+    "Q4o": {
+      "fold": 1
+    },
+    "J4o": {
+      "fold": 1
+    },
+    "T4o": {
+      "fold": 1
+    },
+    "94o": {
+      "fold": 1
+    },
+    "84o": {
+      "fold": 1
+    },
+    "74o": {
+      "fold": 1
+    },
+    "64o": {
+      "fold": 1
+    },
+    "54o": {
+      "fold": 1
+    },
+    "43s": {
+      "call": 1
+    },
+    "42s": {
+      "fold": 1
+    },
+    "A3o": {
+      "fold": 0.75,
+      "raise": 0.25
+    },
+    "K3o": {
+      "fold": 1
+    },
+    "Q3o": {
+      "fold": 1
+    },
+    "J3o": {
+      "fold": 1
+    },
+    "T3o": {
+      "fold": 1
+    },
+    "93o": {
+      "fold": 1
+    },
+    "83o": {
+      "fold": 1
+    },
+    "73o": {
+      "fold": 1
+    },
+    "63o": {
+      "fold": 1
+    },
+    "53o": {
+      "fold": 1
+    },
+    "43o": {
+      "fold": 1
+    },
+    "32s": {
+      "fold": 1
+    },
+    "A2o": {
+      "fold": 0.75,
+      "raise": 0.25
+    },
+    "K2o": {
+      "fold": 1
+    },
+    "Q2o": {
+      "fold": 1
+    },
+    "J2o": {
+      "fold": 1
+    },
+    "T2o": {
+      "fold": 1
+    },
+    "92o": {
+      "fold": 1
+    },
+    "82o": {
+      "fold": 1
+    },
+    "72o": {
+      "fold": 1
+    },
+    "62o": {
+      "fold": 1
+    },
+    "52o": {
+      "fold": 1
+    },
+    "42o": {
+      "fold": 1
+    },
+    "32o": {
+      "fold": 1
+    }
+  },
+  "source": {
+    "title": "Leakproof Preflop Ranges v1.0.0 (6max-100bb-norake)",
+    "url": "https://github.com/a-hanamoto/leakproof-preflop-ranges",
+    "terms": "CC BY 4.0 — 署名 Leakproof，注明改动，链接 https://creativecommons.org/licenses/by/4.0/",
+    "note": "从 nodes.json 机器转换为本项目格式，频率未改动；commit b642f4fa35c78119333b07deb1016c87f4caa026"
+  }
+}
