@@ -4,9 +4,11 @@
   "license": "AGPL-3.0-only",
   "packageManager": "pnpm@10.32.1",
   "scripts": {
-    "test": "vitest run",
+    "build:solver": "bash solver/build.sh",
+    "test": "vitest run --project fast && vitest run --project net",
+    "test:slow": "vitest run --project slow",
     "typecheck": "node scripts/typecheck.mjs",
-    "check": "pnpm typecheck && pnpm test"
+    "check": "pnpm build:solver && pnpm typecheck && pnpm test && pnpm test:slow"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

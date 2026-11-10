@@ -18,8 +18,11 @@ solver/
 ## 构建
 
 ```bash
-./solver/build.sh
+pnpm build:solver        # 仓库根目录，等价于 ./solver/build.sh
 ```
+
+脚本按 solver 源码树的内容哈希（`solver/target/.src-hash`）判断：源码没变且产物齐全时
+秒退，因此可以安全地在 `pnpm check` 里每次调用。
 
 产物：`solver/target/release/pp-solve-batch` 和 `packages/solver/wasm/`（均被 gitignore，
 不进仓库）。WASM 构建开启 `simd128`，单线程（浏览器多线程留待 M3 再评估）。
@@ -69,7 +72,8 @@ const res = await solve({
 
 Node 直接加载 `packages/solver/wasm/`；浏览器把该目录随应用托管，在 Web Worker 里跑
 （`@pp/solver/worker` 是入口文件，YAML 可由调用方 fetch 后经 `betTreeYaml` 传入）。
-测试在 `packages/solver/test/`（首次会自动跑 `solver/build.sh`）。
+测试在 `packages/solver/test/`（属于 vitest slow project，`pnpm test:slow` 执行）；
+测试不在进程内构建，产物缺失会直接报错提示先跑 `pnpm build:solver`。
 
 ## 其他
 

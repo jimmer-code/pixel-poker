@@ -9,7 +9,9 @@
 ## 开发
 
 - pnpm monorepo，TypeScript strict，Node 24。包直接导出 `src/index.ts`，不需要构建。
-- `pnpm install`，`pnpm check`（= `pnpm typecheck` + `pnpm test`，Vitest）。
+- `pnpm install`，`pnpm check`（= `pnpm build:solver` + `pnpm typecheck` + Vitest 全部测试）。
+- `pnpm build:solver` 编求解器产物（原生 CLI + `packages/solver/wasm/`），源码没变时秒退。
+- `pnpm test` 跑 fast 组 + net 组（apps/server 联机对局，需独占窗口，<60s）；`pnpm test:slow` 跑 slow 组（求解器、10 万手基准、drills 全量）。
 - 结构见 PLAN.md 第 11.2 节。已有：`packages/evaluator`（牌、随机数、牌力评估、胜率）、`packages/engine`（规则引擎）。
 
 ## 约定
