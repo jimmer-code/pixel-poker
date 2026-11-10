@@ -45,6 +45,8 @@ const DEFAULT_LIMITS = {
     targetExploitabilityPct: 0.5,
     maxIterations: 600,
     expandDepth: 2,
+    turnMsBudget: 5000,
+    riverMsBudget: 800,
   },
 } satisfies { solve: TrackLimits["solve"] } & Omit<TrackLimits, "solve"> & {
   equityIterations: number;

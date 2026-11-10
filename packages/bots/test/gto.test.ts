@@ -15,7 +15,14 @@ import {
 import { FULL_DECK, seededRng, type Card, type Rng, type WeightedCombo } from "@pp/evaluator";
 import type { Advice } from "@pp/advisor";
 import type { SpotStrategy } from "@pp/coach";
-import { botView, createGtoBot, isLegalAction, type AdvisorLike } from "../src/index";
+import {
+  botView,
+  createGtoBot,
+  createRandomBot,
+  isLegalAction,
+  runHandsAsync,
+  type AdvisorLike,
+} from "../src/index";
 
 const SB = 50;
 const BB = 100;
@@ -306,5 +313,41 @@ describe("GTO Bot", () => {
       seen[d.action.type as "check" | "bet"]++;
     }
     expect(seen.bet).toBeGreaterThan(seen.check);
+  });
+
+  it("runHandsAsync：检测 decideAsync 并在 hand-start 调 onHandStart（同步 bot 退化 decide）", async () => {
+    const bot = createGtoBot({
+      advisor: fakeAdvisor(
+        fakeSpot([
+          { action: { kind: "fold" }, freq: 0.5, ev: null },
+          { action: { kind: "call" }, freq: 0.5, ev: null },
+        ]),
+      ),
+    });
+    let asyncCalls = 0;
+    let starts = 0;
+    const origAsync = bot.decideAsync.bind(bot);
+    bot.decideAsync = async (o, r) => {
+      asyncCalls++;
+      return origAsync(o, r);
+    };
+    const origStart = bot.onHandStart!.bind(bot);
+    bot.onHandStart = (o) => {
+      starts++;
+      origStart(o);
+    };
+    const res = await runHandsAsync({
+      config: { maxSeats: 6, smallBlind: SB, bigBlind: BB },
+      seats: [
+        { seat: 0, bot, stack: 2000 },
+        { seat: 1, bot: createRandomBot({ name: "r1" }), stack: 2000 }, // 无 decideAsync → 退化同步 decide
+      ],
+      hands: 4,
+      rng: seededRng(3),
+    });
+    expect(res.handsPlayed).toBe(4);
+    expect(starts).toBe(4); // 每手一次 hand-start 钩子
+    expect(asyncCalls).toBeGreaterThan(0); // 走的是 decideAsync 而不是 decide
+    expect(res.illegalActions).toBe(0);
   });
 });

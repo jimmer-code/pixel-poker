@@ -15,8 +15,10 @@
 //   用该局面全部非弃牌动作范围的并集近似。
 // - 翻前全下而表里没有 allin 分支：按该局面 raise 范围近似（记近似说明，不算偏离）。
 // - 翻前尺度与表不一致：只记近似说明（动作类型没变，不记偏离）。
-// - 翻后动作在树里找不到对应分支（donk/尺度全不匹配/超出展开深度）：
+// - 翻后动作在树里找不到对应分支（donk/尺度全不匹配）：
 //   不收窄、保留原范围，记偏离（offGtoLine）。
+// - 树分支走完但该街还有后续动作（超出 expandDepth）：同样记偏离；
+//   分支走完且该街恰好结束（如 check-check、fold、allin-call）属正常，不记。
 // - 组合不在解面的 hands 里（范围比解面宽）：保留原权重，记近似说明。
 // - 某一动作对全部组合频率都是 0：说明该动作在 GTO 里从不发生 → 不收窄、记偏离。
 import type { Observation, PublicEvent, SeatIndex, Street } from "@pp/engine";
@@ -57,6 +59,19 @@ import {
 import { matchScenario } from "./scenarios";
 import type { FlopSolutionHit, ScenarioSpec, SolveLibLike, SolverLike } from "./types";
 
+/**
+ * L3 迭代时间预算折算用的每组合·迭代耗时（毫秒）。
+ * 实测（本机 Node + WASM，default 树、~840 组合的 SRP 转牌）：
+ * 转牌 ≈0.15ms/combo-iter（树深、含河牌 runout）；河牌 ≈0.0005ms/combo-iter（浅树）。
+ * 取偏保守的常数把「时间预算」换成迭代上限：宽范围自动收紧、窄范围给足迭代。
+ */
+const MS_PER_ITER_PER_COMBO: Record<"turn" | "river", number> = {
+  turn: 0.16,
+  river: 0.0006,
+};
+/** 迭代数下限：组合极大时预算折算可能只剩几次，至少留个位数。 */
+const MIN_SOLVE_ITERS = 8;
+
 export interface TrackLimits {
   maxMemoryBytes: number;
   maxCombosTotal: number;
@@ -66,6 +81,10 @@ export interface TrackLimits {
     targetExploitabilityPct?: number;
     maxIterations?: number;
     expandDepth?: number;
+    /** 转牌单次求解时间预算（毫秒），按组合数折算迭代上限。 */
+    turnMsBudget?: number;
+    /** 河牌单次求解时间预算（毫秒）。 */
+    riverMsBudget?: number;
   };
 }
 
@@ -359,6 +378,8 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
   let scenario: ScenarioSpec | null = null;
   let streetStart: StreetSnapshot | null = null;
   let node: NodeStrategy | null = null;
+  /** 本街树分支已走完（无更深子节点）；只有同街后续动作才说明真的出树。 */
+  let depthExhausted = false;
   let nodeSuit: "rep" | "actual" | null = null;
   let invPerm: Record<Suit, Suit> | null = null;
   let nodeIdx: Map<string, number> | null = null;
@@ -407,6 +428,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
     node = null;
     nodeIdx = null;
     invPerm = null;
+    depthExhausted = false;
 
     for (const p of players.values()) removeBlockedMap(p.combos, newCards);
     streetStart = snapshot();
@@ -447,9 +469,11 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       }
       try {
         libHit = await hitP;
-      } catch (err) {
-        note(`解库读取失败：${String(err instanceof Error ? err.message : err)}`);
-        scenario = null;
+      } catch {
+        // 该翻牌没有解：本街不收窄（只扣公共牌阻断），但场景仍有效，
+        // 转/河继续用 L3 实时求解（范围是翻前口径，记近似说明）。
+        note("翻牌未求解，范围未按翻牌行动收窄");
+        libHit = null;
         return;
       }
       let perm: Record<Suit, Suit>; // rep→actual
@@ -487,9 +511,25 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       solveGated = "有效筹码为 0";
       return;
     }
+    const oopStr = rangeToCombosString([...oopRange.values()]);
+    const ipStr = rangeToCombosString([...ipRange.values()]);
+    const combosTotal = countRangeCombos(oopStr) + countRangeCombos(ipStr);
+    // 迭代预算：每街时间预算 ÷ 组合数折算（宽范围自动收紧），再被 solve.maxIterations 封顶。
+    // 解决「0.5% 可剥削度目标在宽范围转牌要跑几百次迭代 ≈ 30s+」的问题（T-18 返工 1）。
+    const msBudget =
+      newStreet === "river"
+        ? (env.limits.solve.riverMsBudget ?? 800)
+        : (env.limits.solve.turnMsBudget ?? 5000);
+    const cappedIters = Math.min(
+      env.limits.solve.maxIterations ?? 600,
+      Math.max(
+        MIN_SOLVE_ITERS,
+        Math.floor(msBudget / Math.max(1, combosTotal * MS_PER_ITER_PER_COMBO[newStreet])),
+      ),
+    );
     const baseInput = (tree: BetTreeName): SolveInput => ({
-      oopRange: rangeToCombosString([...oopRange.values()]),
-      ipRange: rangeToCombosString([...ipRange.values()]),
+      oopRange: oopStr,
+      ipRange: ipStr,
       board: boardNow.slice(),
       pot: snap.pot,
       effectiveStack: eff,
@@ -497,9 +537,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       ...(env.limits.solve.targetExploitabilityPct !== undefined
         ? { targetExploitabilityPct: env.limits.solve.targetExploitabilityPct }
         : {}),
-      ...(env.limits.solve.maxIterations !== undefined
-        ? { maxIterations: env.limits.solve.maxIterations }
-        : {}),
+      maxIterations: cappedIters,
     });
     // 内存门禁：注入的 estimateMemory 优先，否则内置按组合数估算；超上限先降 lite。
     const estimate = async (input: SolveInput): Promise<number> => {
@@ -509,8 +547,6 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
     let treeName: BetTreeName = (scenario.betTree as BetTreeName) ?? "default";
     let input = baseInput(treeName);
     let est = await estimate(input);
-    const combosTotal =
-      countRangeCombos(input.oopRange) + countRangeCombos(input.ipRange);
     if (
       (est > env.limits.maxMemoryBytes || combosTotal > env.limits.maxCombosTotal) &&
       treeName !== "lite"
@@ -580,7 +616,15 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       p.folded = true;
       return;
     }
-    if (!node || node.kind !== "decision") return; // 无树可用：范围停在翻前口径
+    if (!node || node.kind !== "decision") {
+      // 树分支走完后同街还有动作 = 真的超出 expandDepth → 记偏离。
+      // （树走完但该街恰好结束——check-check/fold/allin-call——不记。）
+      if (depthExhausted) {
+        offGtoLine = true;
+        note("超出解库/求解展开深度，本街范围停止收窄");
+      }
+      return; // 无树可用：范围停在翻前口径
+    }
     const expectedSide = e.seat === oopSeat ? "oop" : e.seat === ipSeat ? "ip" : null;
     if (node.player !== expectedSide) {
       // 行动方与树不一致（树走岔了），停止本街收窄。
@@ -616,8 +660,8 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       node = child;
       nodeIdx = handIndex(child);
     } else {
-      node = null; // 展开深度用完：本街后续动作不再收窄
-      note("超出解库/求解展开深度，本街范围停止收窄");
+      node = null; // 展开深度用完：暂记 flag，同街再有动作才报偏离
+      depthExhausted = true;
     }
   };
 
@@ -650,7 +694,9 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
     const setRange = (combos: WeightedCombo[]) => {
       const m = comboMapOf(combos);
       removeBlockedMap(m, heroSeat === e.seat ? [] : heroHole);
-      removeBlockedMap(m, obs.board);
+      // 注意：只能扣「已发出」的公共牌。obs.board 是终局全量——转/河视角回放时
+      // 会把还没发的转/河牌错剔掉，导致同一街的求解输入随观察时点漂移（缓存 miss）。
+      removeBlockedMap(m, boardNow);
       p.combos = m;
     };
     if (t === "call") {

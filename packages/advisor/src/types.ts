@@ -72,6 +72,10 @@ export interface AdvisorLimits {
     targetExploitabilityPct?: number;
     maxIterations?: number;
     expandDepth?: number;
+    /** 转牌单次求解时间预算（毫秒，默认 5000）：按组合数折算迭代上限，宽范围自动收紧。 */
+    turnMsBudget?: number;
+    /** 河牌单次求解时间预算（毫秒，默认 800）。 */
+    riverMsBudget?: number;
   };
   /** L4 权益蒙特卡洛迭代数（默认 4000）。 */
   equityIterations?: number;

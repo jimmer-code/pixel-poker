@@ -6,8 +6,8 @@
 // 而 advise() 是异步（解库 IO / L3 求解）。因此本 Bot 提供 decideAsync 作为
 // 完整 GTO 路径（含 L2/L3）；同步 decide() 优先用缓存的 Advice（同一决策点
 // decideAsync 已算过/即将算过时命中），未命中时翻前走同步 L1 表、翻后走
-// 保守兜底（check>call>fold）。runHands 目前是同步的，真正接入 GTO Bot 需要
-// 给 runner 加一条 async 分支（检测到 bot.decideAsync 就 await）——见 T-18 报告。
+// 保守兜底（check>call>fold）。runner 侧用 runHandsAsync 跑异步 Bot：
+// 它检测 decideAsync 并 await，还在 hand-start 时调 onHandStart 触发预热。
 import type { Action, LegalActions, Observation, SeatIndex } from "@pp/engine";
 import type { Rng } from "@pp/evaluator";
 import type { Advice } from "@pp/advisor";

@@ -19,7 +19,13 @@ import {
 } from "@pp/engine";
 import { FULL_DECK, removeBlocked, seededRng, type Card, type WeightedCombo } from "@pp/evaluator";
 import { classifyPreflopSpot, rangeOf } from "@pp/strategy";
-import { loadFlopSolution, type SolveInput, type SolveResult } from "@pp/solver";
+import {
+  loadFlopSolution,
+  solve,
+  solveSpec,
+  type SolveInput,
+  type SolveResult,
+} from "@pp/solver";
 import {
   createAdvisor,
   solverHandOf,
@@ -468,6 +474,71 @@ describe("L3 内存门禁", () => {
     const adv = createAdvisor(fakeDeps({ solver: null, limits: { equityIterations: 100 } }));
     const advice = await adv.advise(obsOf(s, SEAT_BB));
     expect(advice.layer).toBe("L4");
+  });
+});
+
+// ── 真实 WASM solver 集成（T-18 返工 1）─────────────────────────
+// 用 sample 解库 + 真 solve/solveSpec 跑 L3：断言层、近似说明、频率和≈1、用时上限。
+describe("L3 真实求解器集成", () => {
+  const heroHoles: Record<number, [Card, Card]> = {
+    [SEAT_BTN]: ["Qs", "Qh"],
+    [SEAT_BB]: ["9c", "9d"],
+  };
+  const realSolverDeps = (): AdvisorDeps => ({
+    solveLibOptions: { lib: "sample" },
+    solver: { solve, solveSpec },
+    rng: seededRng(7),
+    limits: { equityIterations: 100 },
+  });
+  const freqSum = (a: { spot: { actions: { freq: number }[] } }) =>
+    a.spot.actions.reduce((t, x) => t + x.freq, 0);
+
+  it("转牌 check-check 线：L3、无深度近似说明、用时 <10s", { timeout: 15000 }, async () => {
+    // BTN QsQh vs BB 9c9d，AhKd2c | 7s；翻牌 check-check，转牌 BB check → BTN
+    let s = srpToFlop(heroHoles, ["Ah", "Kd", "2c", "7s", "4h"]);
+    s = toTurn(s);
+    s = play(s, SEAT_BB, check);
+    const adv = createAdvisor(realSolverDeps());
+    const a1 = await adv.advise(obsOf(s, SEAT_BTN));
+    expect(a1.layer).toBe("L3");
+    expect(a1.approximations.join(" ")).not.toContain("展开深度");
+    expect(freqSum(a1)).toBeCloseTo(1, 2);
+    expect(a1.timing.totalMs).toBeLessThan(10_000);
+
+    // 转牌 BTN check → 河牌 BB check → BTN：缓存命中转牌解，河牌本身毫秒级
+    s = play(s, SEAT_BTN, check);
+    s = play(s, SEAT_BB, check);
+    const a2 = await adv.advise(obsOf(s, SEAT_BTN));
+    expect(a2.layer).toBe("L3");
+    expect(a2.approximations.join(" ")).not.toContain("展开深度");
+    expect(freqSum(a2)).toBeCloseTo(1, 2);
+    expect(a2.timing.totalMs).toBeLessThan(3_000);
+  });
+
+  it("翻牌不在解库：翻牌 L4，转/河仍 L3 且标『翻牌未求解』", { timeout: 15000 }, async () => {
+    // As7d2c 的代表翻牌不在 sample 解库
+    let s = srpToFlop(heroHoles, ["As", "7d", "2c", "6h", "3s"]);
+    const adv = createAdvisor(realSolverDeps());
+    const a0 = await adv.advise(obsOf(s, SEAT_BB));
+    expect(a0.layer).toBe("L4");
+    expect(a0.approximations.join(" ")).toContain("翻牌未求解");
+
+    s = play(s, SEAT_BB, check);
+    s = play(s, SEAT_BTN, check);
+    s = play(s, SEAT_BB, check); // 转牌 BB check → BTN
+    const a1 = await adv.advise(obsOf(s, SEAT_BTN));
+    expect(a1.layer).toBe("L3");
+    expect(a1.approximations.join(" ")).toContain("翻牌未求解，范围未按翻牌行动收窄");
+    expect(freqSum(a1)).toBeCloseTo(1, 2);
+    expect(a1.timing.totalMs).toBeLessThan(10_000);
+
+    s = play(s, SEAT_BTN, check);
+    s = play(s, SEAT_BB, check); // 河牌 BB check → BTN
+    const a2 = await adv.advise(obsOf(s, SEAT_BTN));
+    expect(a2.layer).toBe("L3");
+    expect(a2.approximations.join(" ")).toContain("翻牌未求解");
+    expect(freqSum(a2)).toBeCloseTo(1, 2);
+    expect(a2.timing.totalMs).toBeLessThan(3_000);
   });
 });
 

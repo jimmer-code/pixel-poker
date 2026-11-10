@@ -1,6 +1,6 @@
 export * from "./types";
 export { computeStats, StatsTracker } from "./stats";
-export { runHands, botView, isLegalAction, publicRecord } from "./runner";
+export { runHands, runHandsAsync, botView, isLegalAction, publicRecord } from "./runner";
 export { createRandomBot } from "./random";
 export { createNoviceBot, preflopTier, DEFAULT_NOVICE_CONFIG, type NoviceConfig } from "./novice";
 export {
