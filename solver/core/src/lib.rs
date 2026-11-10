@@ -4,6 +4,8 @@
 use postflop_solver::*;
 use serde::{Deserialize, Serialize};
 
+pub mod libfile;
+
 /// 一条街的下注/加注尺度描述（语法同 `BetSizeOptions::try_from`）。
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct StreetSizes {
@@ -233,6 +235,39 @@ fn tree_config(spec: &SolveSpec, state: BoardState) -> Result<TreeConfig, String
     })
 }
 
+/// 按 spec 构建局面（含整棵动作树），但不分配求解存储。
+/// 建树本身随树大小消耗内存与时间；大规格建议先小规模试探。
+fn build_game(spec: &SolveSpec) -> Result<PostFlopGame, String> {
+    let (flop, turn, river, state) = parse_board(&spec.board)?;
+    let card_config = CardConfig {
+        range: [
+            spec.oop_range.parse().map_err(|e: String| e)?,
+            spec.ip_range.parse().map_err(|e: String| e)?,
+        ],
+        flop,
+        turn,
+        river,
+    };
+    let action_tree = ActionTree::new(tree_config(spec, state)?)?;
+    PostFlopGame::with_config(card_config, action_tree)
+}
+
+/// 分配求解存储前的内存预估：(未压缩, 压缩) 字节。
+/// 与 `solve` 实际分配一致（`allocate_memory(spec.compression)` 取其一）。
+pub fn estimate_memory(spec: &SolveSpec) -> Result<(u64, u64), String> {
+    let game = build_game(spec)?;
+    Ok(game.memory_usage())
+}
+
+/// spec 实际将分配的求解存储字节数（按 compression 取对应估计）。
+pub fn expected_storage(spec: &SolveSpec, mem: (u64, u64)) -> u64 {
+    if spec.compression {
+        mem.1
+    } else {
+        mem.0
+    }
+}
+
 /// 求解并提取结果。`ms` 由调用方填。
 pub fn solve(spec: &SolveSpec) -> Result<SolveOutput, String> {
     solve_with_progress(spec, &mut |_, _| {})
@@ -243,21 +278,8 @@ pub fn solve_with_progress(
     spec: &SolveSpec,
     progress: &mut dyn FnMut(u32, f32),
 ) -> Result<SolveOutput, String> {
-    let (flop, turn, river, state) = parse_board(&spec.board)?;
-
-    let card_config = CardConfig {
-        range: [
-            spec.oop_range.parse().map_err(|e: String| e)?,
-            spec.ip_range.parse().map_err(|e: String| e)?,
-        ],
-        flop,
-        turn,
-        river,
-    };
-
-    let action_tree = ActionTree::new(tree_config(spec, state)?)?;
-    let mut game = PostFlopGame::with_config(card_config, action_tree)?;
-    let (mem, _) = game.memory_usage();
+    let mut game = build_game(spec)?;
+    let mem = expected_storage(spec, game.memory_usage());
     game.allocate_memory(spec.compression);
 
     let target = spec

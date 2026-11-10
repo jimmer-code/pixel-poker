@@ -1,0 +1,8 @@
+{"accepted":false,"estMemBytes":15701110832,"flop":"AhKd2c","id":"srp-btn-vs-bb/AhKd2c","memEstimate":{"compressed":15701110832,"uncompressed":30859401632},"scenario":"srp-btn-vs-bb","skipped":"memory"}
+{"accepted":false,"estMemBytes":12391490994,"flop":"AhKd2c","id":"srp-co-vs-bb/AhKd2c","memEstimate":{"compressed":12391490994,"uncompressed":24241499320},"scenario":"srp-co-vs-bb","skipped":"memory"}
+{"accepted":false,"estMemBytes":16596985716,"flop":"AhKd2c","id":"srp-hj-vs-bb/AhKd2c","memEstimate":{"compressed":16596985716,"uncompressed":32569939764},"scenario":"srp-hj-vs-bb","skipped":"memory"}
+{"accepted":false,"estMemBytes":15129604492,"flop":"AhKd2c","id":"srp-utg-vs-bb/AhKd2c","memEstimate":{"compressed":15129604492,"uncompressed":29635691692},"scenario":"srp-utg-vs-bb","skipped":"memory"}
+{"accepted":false,"estMemBytes":15705205428,"flop":"AhKd2c","id":"srp-sb-vs-bb/AhKd2c","memEstimate":{"compressed":15705205428,"uncompressed":30922308336},"scenario":"srp-sb-vs-bb","skipped":"memory"}
+{"accepted":false,"estMemBytes":510075894,"flop":"AhKd2c","id":"3bet-bb-vs-btn/AhKd2c","memEstimate":{"compressed":510075894,"uncompressed":957687024},"scenario":"3bet-bb-vs-btn","skipped":"memory"}
+{"accepted":false,"estMemBytes":751996228,"flop":"AhKd2c","id":"3bet-sb-vs-btn/AhKd2c","memEstimate":{"compressed":751996228,"uncompressed":1421903004},"scenario":"3bet-sb-vs-btn","skipped":"memory"}
+{"accepted":false,"estMemBytes":1323381588,"flop":"AhKd2c","id":"3bet-btn-vs-co/AhKd2c","memEstimate":{"compressed":1323381588,"uncompressed":2504917584},"scenario":"3bet-btn-vs-co","skipped":"memory"}

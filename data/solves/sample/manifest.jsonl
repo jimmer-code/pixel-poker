@@ -1,0 +1,3 @@
+{"accepted":true,"estMemBytes":1314509492,"exploitabilityPct":0.4778629541397095,"file":"srp-btn-vs-bb/AhAd7c.ppflop","flop":"AhAd7c","id":"srp-btn-vs-bb/AhAd7c","iterations":160,"memoryBytes":1314509492,"ms":280762.18925,"scenario":"srp-btn-vs-bb"}
+{"accepted":true,"estMemBytes":1330182578,"exploitabilityPct":0.34477996826171875,"file":"srp-btn-vs-bb/QdJdTc.ppflop","flop":"QdJdTc","id":"srp-btn-vs-bb/QdJdTc","iterations":160,"memoryBytes":1330182578,"ms":297024.077834,"scenario":"srp-btn-vs-bb"}
+{"accepted":true,"estMemBytes":2134691712,"exploitabilityPct":0.4786883592605591,"file":"srp-btn-vs-bb/AhKd2c.ppflop","flop":"AhKd2c","id":"srp-btn-vs-bb/AhKd2c","iterations":160,"memoryBytes":2134691712,"ms":319564.01066699997,"scenario":"srp-btn-vs-bb"}

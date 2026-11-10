@@ -1,0 +1,200 @@
+# 翻后解库场景清单 —— 由 packages/solver/scripts/gen-scenarios.mjs 生成，勿手改。
+# 范围来自 data/preflop/6max-100bb（Leakproof CC BY 4.0，同 @pp/strategy rangeOf 口径：
+# 权重 = reach × 动作频率）。pot/effectiveStack 为整数筹码（1bb = 100 筹码）。
+# OOP = 翻后先行动方（小位先动：SB→BB→UTG→HJ→CO→BTN）。
+version: 1
+game: 6max-cash-100bb
+chipsPerBb: 100
+betTree: default
+scenarios:
+  - id: srp-btn-vs-bb
+    kind: srp
+    line: BTN open 2.5bb → BB call
+    enabled: true
+    pot: 550
+    effectiveStack: 9750
+    betTree: default
+    oop:
+      pos: BB
+      table: 6max-100bb/vs-rfi/BB-vs-BTN
+      action: call
+      classes: 87
+      combos: 498
+    ip:
+      pos: BTN
+      table: 6max-100bb/rfi/BTN
+      action: raise
+      classes: 85
+      combos: 564
+    oopRange: 22,32s,33,42s,43s,44,53s,54s,55,64s,65s,66,74s:0.75,75s,76s,84s:0.25,85s,86s,87s,95s,96s,97s,98s,A2s,A3o,A3s,A4o,A4s:0.75,A5s,A6o,A6s,A7o:0.25,A7s,A8o,A8s,A9o,A9s,AJo:0.25,ATo,J2s,J3s,J4s,J5s,J6s,J7s,J8s,J9o,J9s,JTo,JTs,K2s,K3s,K4s,K5s,K6o,K6s,K7o,K7s,K8o,K8s,K9o,K9s,KJo,KJs:0.75,KQo,KTo,KTs,Q2s:0.75,Q3s,Q4s:0.5,Q5s,Q6s,Q7s,Q8s,Q9o,Q9s,QJo,QJs,QTo,QTs,T4s,T5s:0.75,T6s,T7s,T8o,T8s,T9s
+    ipRange: 22,33,44,55,66,77,87s:0.75,88,97s,98s,99,A2o,A2s,A3o,A3s,A4o,A4s,A5o,A5s,A6o,A6s,A7o,A7s,A8o,A8s,A9o,A9s,AA,AJo,AJs,AKo,AKs,AQo,AQs,ATo,ATs,J5s,J6s,J7s,J8s,J9o,J9s,JJ,JTo,JTs,K2s,K3s,K4s,K5o:0.25,K5s,K6o,K6s,K7o,K7s,K8o,K8s,K9o,K9s,KJo,KJs,KK,KQo,KQs,KTo,KTs,Q2s:0.5,Q3s,Q4s,Q5s,Q6s,Q7s,Q8o:0.5,Q8s,Q9o,Q9s,QJo,QJs,QQ,QTo,QTs,T7s,T8s,T9o,T9s,TT
+  - id: srp-co-vs-bb
+    kind: srp
+    line: CO open 2.5bb → BB call
+    enabled: true
+    pot: 550
+    effectiveStack: 9750
+    betTree: default
+    oop:
+      pos: BB
+      table: 6max-100bb/vs-rfi/BB-vs-CO
+      action: call
+      classes: 77
+      combos: 415
+    ip:
+      pos: CO
+      table: 6max-100bb/rfi/CO
+      action: raise
+      classes: 61
+      combos: 368
+    oopRange: 22,33,43s,44,53s,54s,55,64s,65s,66,75s,76s,77,85s,86s,87s,88:0.5,96s,97s,98s,A2s,A3s,A4s,A5o:0.25,A5s,A6o:0.75,A6s,A7o,A7s,A8o:0.75,A8s,A9o,A9s,AJo,AJs:0.5,AQo:0.5,ATo,ATs,J5s,J6s,J7s,J8s,J9o,J9s,JTo:0.75,JTs:0.75,K2s,K3s,K4s,K5s,K6s:0.25,K7s,K8s,K9o,K9s,KJo,KJs,KQo,KTo,KTs:0.75,Q2s,Q3s,Q4s,Q5s,Q6s,Q7s,Q8s,Q9o,Q9s,QJo:0.25,QJs,QTo,QTs,T6s,T7s,T8s,T9s
+    ipRange: 22:0.166667,33:0.166667,44:0.833333,55,66,77,88,99,A2o:0.25,A2s,A3o:0.25,A3s,A4o:0.5,A4s,A5o:0.75,A5s,A6o,A6s,A7o,A7s,A8o,A8s,A9o,A9s,AA,AJo,AJs,AKo,AKs,AQo,AQs,ATo,ATs,J9s,JJ,JTo:0.25,JTs,K3s:0.25,K4s:0.25,K5s,K6s,K7s,K8s,K9o,K9s,KJo,KJs,KK,KQo,KQs,KTo,KTs,Q8s:0.75,Q9s,QJo,QJs,QQ,QTo,QTs,T9s,TT
+  - id: srp-hj-vs-bb
+    kind: srp
+    line: HJ open 2bb → BB call
+    enabled: true
+    pot: 450
+    effectiveStack: 9800
+    betTree: default
+    oop:
+      pos: BB
+      table: 6max-100bb/vs-rfi/BB-vs-HJ
+      action: call
+      classes: 110
+      combos: 647
+    ip:
+      pos: HJ
+      table: 6max-100bb/rfi/HJ
+      action: raise
+      classes: 50
+      combos: 298
+    oopRange: 22,32s,33,42s,43s,44,52s,53s,54s,55,62s,63s,64s,65o,65s,66,72s,73s,74s,75s,76o,76s,77,82s,83s,84s,85s,86s,87o,87s,88,92s,93s,94s,95s,96s,97o,97s,98o,98s,A2s,A3o,A3s,A4o,A4s,A5o,A5s:0.25,A6o,A6s,A7o,A7s,A8o,A8s,A9o,A9s,AJo,AJs,AQo:0.5,ATo,ATs,J2s,J3s,J4s,J5s,J6s,J7s,J8s,J9o,J9s,JTo,JTs,K2s,K3s:0.75,K4s,K5s,K6s,K7o:0.25,K7s:0.75,K8o:0.5,K8s,K9o,K9s,KJo,KJs,KQo,KQs:0.25,KTo,KTs,Q2s:0.5,Q3s,Q4s,Q5s,Q6s,Q7s,Q8s,Q9o,QJo,QJs,QTo,QTs,T2s,T3s,T4s,T5s,T6s,T7s,T8o,T8s,T9o,T9s
+    ipRange: 22:0.166667,33:0.166667,44:0.333333,55,66,77,88,99,A2s,A3s,A4s,A5s,A6s,A7o:0.75,A7s,A8o,A8s,A9o,A9s,AA,AJo,AJs,AKo,AKs,AQo,AQs,ATo,ATs,JJ,JTs,K6s:0.75,K7s,K8s,K9o:0.25,K9s,KJo,KJs,KK,KQo,KQs,KTo,KTs,Q9s,QJo,QJs,QQ,QTo:0.75,QTs,T9s:0.5,TT
+  - id: srp-utg-vs-bb
+    kind: srp
+    line: UTG open 2bb → BB call
+    enabled: true
+    pot: 450
+    effectiveStack: 9800
+    betTree: default
+    oop:
+      pos: BB
+      table: 6max-100bb/vs-rfi/BB-vs-UTG
+      action: call
+      classes: 108
+      combos: 629
+    ip:
+      pos: UTG
+      table: 6max-100bb/rfi/UTG
+      action: raise
+      classes: 42
+      combos: 241
+    oopRange: 22,32s,33,42s,43s,44,52s,53s,54s,55,62s,63s,64s,65s,66,72s,73s,74s,75s,76s,77,82s,83s,84s,85s,86s,87o,87s,88,92s,93s,94s,95s,96s,97o,97s,98o,98s,99:0.833333,A2o:0.25,A2s,A3o,A3s,A4o,A4s,A5o,A5s,A6o,A6s,A7o,A7s,A8o,A8s,A9o,A9s,AJo,AJs,AQo,ATo,ATs,J2s,J3s,J4s,J5s,J6s,J7s,J8s,J9o,J9s,JTo,JTs,K2s:0.25,K3s:0.5,K4s,K5s:0.75,K6s:0.75,K7s,K8s:0.75,K9o,KJo,KJs:0.75,KQo,KQs,KTo,Q2s,Q3s,Q4s,Q5s,Q6s,Q7s,Q8s,Q9o,Q9s,QJo,QJs,QTo,QTs,T2s,T3s,T4s,T5s,T6s,T7s,T8o,T8s,T9o,T9s,TT:0.666667
+    ipRange: 22:0.166667,33:0.166667,44:0.166667,55:0.5,66,77,88,99,A2s,A3s,A4s,A5s,A6s,A7s,A8s,A9o:0.5,A9s,AA,AJo,AJs,AKo,AKs,AQo,AQs,ATo,ATs,JJ,JTs,K8s:0.75,K9s,KJo,KJs,KK,KQo,KQs,KTo,KTs,QJo,QJs,QQ,QTs,TT
+  - id: srp-sb-vs-bb
+    kind: srp
+    line: SB open 3bb → BB call
+    enabled: true
+    pot: 600
+    effectiveStack: 9700
+    betTree: default
+    oop:
+      pos: SB
+      table: 6max-100bb/rfi/SB
+      action: raise
+      classes: 86
+      combos: 579
+    ip:
+      pos: BB
+      table: 6max-100bb/vs-rfi/BB-vs-SB
+      action: call
+      classes: 100
+      combos: 590
+    oopRange: 22:0.833333,33,44,55,66,77,87s,88,97s,98s,99,A2o,A2s,A3o,A3s,A4o,A4s,A5o,A5s,A6o,A6s,A7o,A7s,A8o,A8s,A9o,A9s,AA,AJo,AJs,AKo,AKs,AQo,AQs,ATo,ATs,J5s:0.25,J6s,J7s,J8s,J9o,J9s,JJ,JTo,JTs,K2s,K3s,K4o:0.5,K4s,K5o,K5s,K6o,K6s,K7o,K7s,K8o,K8s,K9o,K9s,KJo,KJs,KK,KQo,KQs,KTo,KTs,Q2s:0.25,Q3s:0.5,Q4s,Q5s,Q6s,Q7s,Q8o,Q8s,Q9o,Q9s,QJo,QJs,QQ,QTo,QTs,T7s,T8s,T9o,T9s,TT
+    ipRange: 22,32s,33,42s,43s,44:0.666667,52s,53s,54s,62s,63s,64s,65o:0.25,65s,72s,73s,74s,75s,76o,76s,82s,83s,84s,85s,86o,86s,87o,87s,92s,93s,94s,95s,96s,97o,97s,98o,98s,A2s,A3o,A3s,A4o,A4s:0.75,A5o,A5s:0.75,A6o,A6s,A7o:0.5,A8o:0.25,J2s:0.75,J3s:0.75,J4s,J5s,J6s,J7s,J8s,J9o,J9s,JTo,JTs,K2s,K3o:0.25,K3s,K4o,K4s,K5o,K5s,K6o,K6s,K7s,K8o,K8s,K9o,K9s,KJo,KTo,KTs,Q2s,Q3s,Q4s,Q5s,Q6s,Q7s,Q8o,Q8s,Q9o,Q9s,QJo,QJs,QTo,QTs,T2s,T3s,T4s:0.75,T5s,T6s,T7s,T8o,T8s,T9o,T9s
+  - id: srp-btn-vs-sb
+    kind: srp
+    line: BTN open 2.5bb → SB call
+    enabled: false
+    note: 上游 Leakproof 表中 SB 对 BTN 开池是 3bet-or-fold（vs-rfi/SB-vs-BTN 无 call 分支），SRP
+      无法由翻前表推出
+    pot: 600
+    effectiveStack: 9750
+    betTree: default
+    oop:
+      pos: SB
+      table: 6max-100bb/vs-rfi/SB-vs-BTN
+      action: call
+      classes: 0
+      combos: 0
+    ip:
+      pos: BTN
+      table: 6max-100bb/rfi/BTN
+      action: raise
+      classes: 85
+      combos: 564
+    oopRange: ""
+    ipRange: 22,33,44,55,66,77,87s:0.75,88,97s,98s,99,A2o,A2s,A3o,A3s,A4o,A4s,A5o,A5s,A6o,A6s,A7o,A7s,A8o,A8s,A9o,A9s,AA,AJo,AJs,AKo,AKs,AQo,AQs,ATo,ATs,J5s,J6s,J7s,J8s,J9o,J9s,JJ,JTo,JTs,K2s,K3s,K4s,K5o:0.25,K5s,K6o,K6s,K7o,K7s,K8o,K8s,K9o,K9s,KJo,KJs,KK,KQo,KQs,KTo,KTs,Q2s:0.5,Q3s,Q4s,Q5s,Q6s,Q7s,Q8o:0.5,Q8s,Q9o,Q9s,QJo,QJs,QQ,QTo,QTs,T7s,T8s,T9o,T9s,TT
+  - id: 3bet-bb-vs-btn
+    kind: 3bet
+    line: BTN open → BB 3bet 14bb → BTN call
+    enabled: true
+    pot: 2850
+    effectiveStack: 8600
+    betTree: default
+    oop:
+      pos: BB
+      table: 6max-100bb/vs-rfi/BB-vs-BTN
+      action: raise
+      classes: 26
+      combos: 161
+    ip:
+      pos: BTN
+      table: 6max-100bb/vs-3bet/BTN-vs-BB
+      action: call
+      classes: 24
+      combos: 114
+    oopRange: 77,88,99,A2o,A4s:0.25,A5o,A7o:0.75,AA,AJo:0.75,AJs,AKo,AKs,AQo,AQs,ATs,JJ,K5o:0.75,KJs:0.25,KK,KQs,Q2s:0.25,Q4s:0.5,QQ,T5s:0.25,T9o,TT
+    ipRange: 33:0.166667,44,55,66,77,88,99,A4s:0.25,A5s:0.25,A7s,A8s,A9s,AJo,AJs,AQo:0.75,ATo,ATs,JTs,K9s,KQo:0.25,KTs,Q9s:0.25,QJs:0.5,QTs
+  - id: 3bet-sb-vs-btn
+    kind: 3bet
+    line: BTN open → SB 3bet 11.5bb → BTN call
+    enabled: true
+    pot: 2400
+    effectiveStack: 8850
+    betTree: default
+    oop:
+      pos: SB
+      table: 6max-100bb/vs-rfi/SB-vs-BTN
+      action: raise
+      classes: 39
+      combos: 209
+    ip:
+      pos: BTN
+      table: 6max-100bb/vs-3bet/BTN-vs-SB
+      action: call
+      classes: 21
+      combos: 96
+    oopRange: 44:0.166667,55,66,77,88,99,A3s:0.25,A4s:0.5,A5s:0.75,A7s:0.75,A8s,A9o:0.75,A9s,AA,AJo,AJs,AKo,AKs,AQo,AQs,ATo,ATs,J9s:0.25,JJ,JTs,K9s:0.5,KJo:0.75,KJs,KK,KQo,KQs,KTs,Q9s:0.75,QJo:0.5,QJs,QQ,QTs,T9s:0.25,TT
+    ipRange: 33,44:0.833333,55,66,77,88,99:0.666667,A4s:0.25,A5s:0.5,A7s:0.25,A8s:0.5,A9s,AJo,AJs,ATo:0.5,ATs,JTs:0.25,K9s:0.75,KQo,KQs,KTs:0.25
+  - id: 3bet-btn-vs-co
+    kind: 3bet
+    line: CO open → BTN 3bet 7.5bb → CO call
+    enabled: true
+    pot: 1650
+    effectiveStack: 9250
+    betTree: default
+    oop:
+      pos: CO
+      table: 6max-100bb/vs-3bet/CO-vs-BTN
+      action: call
+      classes: 26
+      combos: 109.83
+    ip:
+      pos: BTN
+      table: 6max-100bb/vs-rfi/BTN-vs-CO
+      action: raise
+      classes: 35
+      combos: 163
+    oopRange: 22:0.138889,33:0.166667,44:0.833333,55,66,77,88,99,A3s:0.25,A4s:0.25,A5s:0.5,A6s,A7s,A9s,AJo,AJs,ATs,JTs,K9s,KJs:0.5,KQo:0.75,KQs:0.25,QJs,QTs,T9s,TT:0.833333
+    ipRange: 44:0.166667,55:0.833333,66:0.833333,77:0.5,88:0.166667,99:0.166667,A2s:0.25,A3s:0.25,A4s:0.5,A5s:0.25,A7s:0.5,A8s:0.5,A9o:0.75,A9s:0.5,AA,AJo:0.75,AJs,AKo,AKs,AQo,AQs,ATo,ATs,JJ:0.833333,K8s,K9s,KJo:0.5,KJs:0.75,KK,KQo:0.75,KQs,Q9s,QQ,QTs:0.75,TT
