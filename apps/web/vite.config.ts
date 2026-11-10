@@ -1,0 +1,17 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+// 浏览器求解器（PLAN 7.2）需要 SharedArrayBuffer，页面必须跨域隔离。
+// 开发服务器和 preview 都要带这两个响应头；上线时由 Caddy 负责。
+const crossOriginIsolation = {
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Embedder-Policy": "require-corp",
+};
+
+export default defineConfig({
+  plugins: [react()],
+  server: { headers: crossOriginIsolation },
+  preview: { headers: crossOriginIsolation },
+  // @pp/* 直接导出 TS 源码，交给 Vite 处理，不要预打包。
+  optimizeDeps: { exclude: ["@pp/engine", "@pp/evaluator", "@pp/bots"] },
+});
