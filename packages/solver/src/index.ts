@@ -5,7 +5,7 @@
 import { parse as parseYaml } from "yaml";
 import type { Card } from "@pp/evaluator";
 
-export type BetTreeName = "default" | "lite";
+export type BetTreeName = "default" | "lite" | "medium";
 
 /** 一条街的下注/加注尺度，语法同 postflop-solver BetSizeOptions（"33%", "3x", "a"）。 */
 export interface StreetSizes {
@@ -98,6 +98,41 @@ export interface SolveResult {
 interface WasmApi {
   default: (input?: unknown) => Promise<unknown>;
   solve(inputJson: string): string;
+  /** 渐进求解会话（T-19 新增；旧产物没有 → startSession 报「产物过旧」）。 */
+  SolverSession?: new (inputJson: string) => WasmSession;
+}
+
+interface WasmSession {
+  step(iters: number): string;
+  snapshot(): string;
+  dispose(): void;
+  /** wasm-bindgen 自动生成的内存释放。 */
+  free(): void;
+}
+
+/** step() 返回的会话状态。 */
+export interface SessionStatus {
+  iterations: number;
+  /** 当前可剥削度（筹码）。 */
+  exploitability: number;
+  /** 当前可剥削度（底池百分比）。 */
+  exploitabilityPct: number;
+  /** 达到目标可剥削度或迭代上限（不再继续 step）。 */
+  converged: boolean;
+}
+
+/**
+ * 渐进求解会话：分步迭代、随时取当前策略快照、可 dispose 释放内存。
+ * 未收敛的快照里 hands[].evs 为空、ev 为 0（EV 要 finalize 后才有），
+ * 频率 freqs 任何时刻都可取。
+ */
+export interface SolverSession {
+  /** 跑至多 iters 次迭代（达到目标/上限提前停），返回当前状态。 */
+  step(iters: number): Promise<SessionStatus>;
+  /** 当前策略快照（含当前 exploitability/iterations）。 */
+  snapshot(): Promise<SolveResult>;
+  /** 立即释放求解存储；之后 step/snapshot 报错。幂等。 */
+  dispose(): void;
 }
 
 const isNode = typeof process !== "undefined" && !!process.versions?.node;
@@ -197,6 +232,48 @@ export async function solveSpec(spec: SolveSpec): Promise<SolveResult> {
   const out = JSON.parse(wasm.solve(JSON.stringify(spec))) as SolveResult;
   out.ms = performance.now() - t0;
   return out;
+}
+
+/**
+ * 开一个渐进求解会话（显式规格，PLAN 7.2 的「发牌即预热」基础）。
+ * 会话内 WASM 对象持有整棵已分配的求解树（可能几百 MB），用完必须 dispose()。
+ */
+export async function startSessionSpec(spec: SolveSpec): Promise<SolverSession> {
+  const wasm = await ensureWasm();
+  const Ctor = wasm.SolverSession;
+  if (!Ctor) {
+    throw new Error("solver wasm 产物过旧：缺 SolverSession，先重跑 pnpm build:solver");
+  }
+  const inner = new Ctor(JSON.stringify(spec));
+  let disposed = false;
+  const live = () => {
+    if (disposed) throw new Error("solver session 已 dispose");
+  };
+  return {
+    step: (iters) => {
+      live();
+      return Promise.resolve(JSON.parse(inner.step(iters)) as SessionStatus);
+    },
+    snapshot: () => {
+      live();
+      return Promise.resolve(JSON.parse(inner.snapshot()) as SolveResult);
+    },
+    dispose: () => {
+      if (disposed) return;
+      disposed = true;
+      try {
+        inner.dispose();
+      } finally {
+        inner.free();
+      }
+    },
+  };
+}
+
+/** 按下注树名字开渐进求解会话。 */
+export async function startSession(input: SolveInput): Promise<SolverSession> {
+  const { betTree: name, ...rest } = input;
+  return startSessionSpec({ ...rest, betTree: await loadBetTree(name) });
 }
 
 export * from "./flops";

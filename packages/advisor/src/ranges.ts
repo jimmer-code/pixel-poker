@@ -112,6 +112,8 @@ export function ensureCombo(m: Map<string, WeightedCombo>, cards: [Card, Card], 
 // 并保留余量；宁可高估也不低估（默认上限 1GiB，超了降级）。
 const PER_COMBO_BYTES: Record<string, Record<"flop" | "turn" | "river", number>> = {
   default: { flop: 24_000_000, turn: 900_000, river: 24_000 },
+  // medium 的转/河子树与 lite 同构（转牌 66%、河牌 75%+全下、加注 3x），翻牌多一个尺度。
+  medium: { flop: 12_000_000, turn: 300_000, river: 8_000 },
   lite: { flop: 6_000_000, turn: 300_000, river: 8_000 },
 };
 

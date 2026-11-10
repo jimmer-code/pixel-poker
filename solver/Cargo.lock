@@ -237,6 +237,7 @@ version = "0.1.0"
 dependencies = [
  "postflop-solver",
  "pp-solver-core",
+ "serde",
  "serde_json",
  "wasm-bindgen",
 ]
