@@ -1,0 +1,232 @@
+// 我的能力：radar() 的 6–8 大类画成像素风雷达图；点一类展开概念列表、
+// 熟练度条和辅助档位（L3 / L2 / L1，手动调时调用 setAssistOverride）。
+import { useMemo, useState, type ReactNode } from "react";
+import {
+  assistTier,
+  conceptSubtree,
+  masteryOf,
+  radar,
+  type AssistTier,
+  type EvalContext,
+  type ProgressState,
+} from "@pp/progress";
+import { CONCEPT_NODES, CONCEPTS, MASTERY_CONFIG } from "./curriculum";
+
+export interface AbilityProps {
+  state: ProgressState;
+  ctx: EvalContext;
+  onSetAssist: (conceptId: string, tier: AssistTier | null) => void;
+}
+
+const TIERS: AssistTier[] = ["L3", "L2", "L1"];
+const TIER_NAME: Record<AssistTier, string> = { L3: "全辅助", L2: "半辅助", L1: "无辅助" };
+
+export function Ability({ state, ctx, onSetAssist }: AbilityProps): ReactNode {
+  const slices = radar(state, ctx);
+  const [selected, setSelected] = useState<string>(slices[0]?.id ?? "");
+  const group = MASTERY_CONFIG.radar.find((g) => g.id === selected) ?? MASTERY_CONFIG.radar[0];
+
+  const nodes = useMemo(() => {
+    if (!group) return [];
+    const ids = new Set<string>();
+    for (const root of group.roots) {
+      for (const id of conceptSubtree(CONCEPTS, root)) ids.add(id);
+    }
+    return CONCEPT_NODES.filter((n) => ids.has(n.id));
+  }, [group]);
+
+  const rootId = group?.roots[0] ?? group?.id ?? "";
+  const tier = assistTier(state, rootId);
+  const manual = state.assist.manual[rootId] !== undefined;
+  const groupScore = slices.find((s) => s.id === group?.id)?.score ?? 0;
+
+  return (
+    <div className="learn-ability" data-testid="ability">
+      <div className="learn-section-head">
+        <div>
+          <h2 className="learn-h2">我的能力</h2>
+          <p className="learn-sub">
+            六到八个大类，分数来自最近 14 天的答题与实战，按时间衰减。点一类看它下面的概念和辅助档位。
+          </p>
+        </div>
+        <span className="learn-tag">radar() · {slices.length} 类</span>
+      </div>
+
+      <div className="learn-ability-grid">
+        <div className="learn-radar-card">
+          <Radar slices={slices} selected={selected} onSelect={setSelected} />
+          <p className="learn-radar-hint">
+            {slices.every((s) => s.score < 1)
+              ? "还没有证据：去训练场做几题，或打几手自由桌。"
+              : "分数越高，这类概念越稳；辅助档位会随之自动下降。"}
+          </p>
+        </div>
+
+        <div className="learn-ability-detail" data-testid="ability-concepts">
+          <div className="learn-ability-head">
+            <div>
+              <div className="learn-kicker">类别</div>
+              <h3>{group?.label ?? "—"}</h3>
+            </div>
+            <div className="learn-ability-score">
+              <b>{Math.round(groupScore)}</b>
+              <span>/ 100</span>
+            </div>
+          </div>
+
+          <div className="learn-assist">
+            <div className="learn-assist-head">
+              <b>辅助档位</b>
+              <span className="learn-muted">{manual ? "手动覆盖" : "跟随熟练度（自动）"}</span>
+            </div>
+            <div className="learn-assist-btns">
+              {TIERS.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  data-testid={`assist-${t}`}
+                  className={`learn-seg-btn${tier === t ? " on" : ""}`}
+                  onClick={() => onSetAssist(rootId, t)}
+                >
+                  {t} {TIER_NAME[t]}
+                </button>
+              ))}
+              <button
+                type="button"
+                data-testid="assist-auto"
+                className={`learn-seg-btn${manual ? "" : " on"}`}
+                onClick={() => onSetAssist(rootId, null)}
+              >
+                自动
+              </button>
+            </div>
+            <p className="learn-muted learn-assist-note">
+              自动档位：熟练度 ≥ {MASTERY_CONFIG.assist.l1At} → L1，≥ {MASTERY_CONFIG.assist.l2At} → L2，否则 L3；
+              带 {MASTERY_CONFIG.assist.hysteresis} 分滞回。
+            </p>
+          </div>
+
+          <ul className="learn-concept-list">
+            {nodes.map((n) => {
+              const score = masteryOf(state, n.id, ctx);
+              const t = assistTier(state, n.id);
+              return (
+                <li key={n.id} className="learn-concept" data-testid={`concept-${n.id}`}>
+                  <div className="learn-concept-line">
+                    <span className="learn-concept-name">{n.name}</span>
+                    <span className="learn-concept-tier" title="当前辅助档位">
+                      {t}
+                    </span>
+                  </div>
+                  <div className="learn-concept-bar">
+                    <i style={{ width: `${Math.max(1, Math.round(score))}%` }} />
+                    <span>{Math.round(score)}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {nodes.length === 0 ? <p className="learn-muted">这一类还没有概念节点。</p> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Radar({
+  slices,
+  selected,
+  onSelect,
+}: {
+  slices: { id: string; label: string; score: number }[];
+  selected: string;
+  onSelect: (id: string) => void;
+}): ReactNode {
+  const size = 360;
+  const cx = 180;
+  const cy = 168;
+  const r = 116;
+  const n = Math.max(3, slices.length);
+  const angle = (i: number): number => -Math.PI / 2 + (i * Math.PI * 2) / n;
+  const pt = (score: number, i: number): [number, number] => {
+    const rad = (Math.max(0, Math.min(100, score)) / 100) * r;
+    return [cx + Math.cos(angle(i)) * rad, cy + Math.sin(angle(i)) * rad];
+  };
+  const ring = (frac: number): string =>
+    Array.from({ length: n }, (_, i) => {
+      const [x, y] = pt(frac * 100, i);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+  const points = slices.map((s, i) => pt(s.score, i));
+  const poly = points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+
+  return (
+    <svg
+      className="learn-radar"
+      viewBox={`0 0 ${size} 340`}
+      role="img"
+      aria-label="能力雷达图"
+      data-testid="ability-radar"
+      shapeRendering="crispEdges"
+    >
+      <rect x="0" y="0" width={size} height="340" fill="transparent" />
+      {[0.25, 0.5, 0.75, 1].map((f) => (
+        <polygon
+          key={f}
+          points={ring(f)}
+          fill={f === 1 ? "rgba(255,250,240,0.6)" : "none"}
+          stroke={f === 1 ? "#241d12" : "rgba(36,29,18,0.22)"}
+          strokeWidth={f === 1 ? 2 : 1}
+        />
+      ))}
+      {slices.map((s, i) => {
+        const [x, y] = pt(100, i);
+        return <line key={s.id} x1={cx} y1={cy} x2={x} y2={y} stroke="rgba(36,29,18,0.18)" strokeWidth="1" />;
+      })}
+      <polygon
+        points={poly}
+        fill="rgba(217,95,43,0.28)"
+        stroke="#d95f2b"
+        strokeWidth="2.5"
+        strokeLinejoin="miter"
+      />
+      {slices.map((s, i) => {
+        const [x, y] = pt(s.score, i);
+        const [lx, ly] = pt(118, i);
+        const anchor = lx > cx + 6 ? "start" : lx < cx - 6 ? "end" : "middle";
+        const isOn = selected === s.id;
+        return (
+          <g
+            key={s.id}
+            className={`learn-radar-hit${isOn ? " on" : ""}`}
+            data-testid={`ability-group-${s.id}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`${s.label} ${Math.round(s.score)} 分`}
+            style={{ cursor: "pointer" }}
+            onClick={() => onSelect(s.id)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") onSelect(s.id);
+            }}
+          >
+            <circle cx={x} cy={y} r={isOn ? 6 : 4} fill={isOn ? "#d95f2b" : "#241d12"} stroke="#fffaf0" strokeWidth="1.5" />
+            <text
+              x={lx}
+              y={ly}
+              textAnchor={anchor}
+              fontSize="11"
+              fill={isOn ? "#a63c14" : "#241d12"}
+              fontWeight={isOn ? "bold" : "normal"}
+            >
+              {s.label}
+            </text>
+            <text x={lx} y={ly + 12} textAnchor={anchor} fontSize="9" fill="#8a795d">
+              {Math.round(s.score)}
+            </text>
+          </g>
+        );
+      })}
+      <circle cx={cx} cy={cy} r="2" fill="#241d12" />
+    </svg>
+  );
+}

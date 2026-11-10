@@ -13,10 +13,14 @@
   },
   "dependencies": {
     "@pp/bots": "workspace:*",
+    "@pp/coach": "workspace:*",
+    "@pp/drills": "workspace:*",
     "@pp/engine": "workspace:*",
     "@pp/evaluator": "workspace:*",
+    "@pp/progress": "workspace:*",
     "@pp/solver": "workspace:*",
     "@pp/strategy": "workspace:*",
+    "marked": "^18.2.0",
     "pixi.js": "^8.22.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

@@ -13,6 +13,7 @@
 | fastify | 5.12.8 | MIT | 房间服务器 HTTP 框架（`apps/server`） | https://github.com/fastify/fastify |
 | ws | 8.22.1 | MIT | WebSocket 服务器（`apps/server`） | https://github.com/websockets/ws |
 | tsx | 4.23.15 | MIT | 直接运行 TS（`apps/server` 的 start 命令；仓库内 TS 包不经构建直接导出） | https://github.com/privatenumber/tsx |
+| marked | 18.2.0 | MIT | 把 docs/handbook/*.md 渲染成《扑克手册》阅读页（apps/web/src/learn/handbook） | https://github.com/markedjs/marked |
 | React | 19.2.x | MIT | 前端菜单、设置、操作区、结算面板 | https://react.dev |
 | react-dom | 19.2.x | MIT | React DOM 渲染 | https://react.dev |
 | PixiJS | 8.22.x | MIT | 像素牌桌 WebGL 渲染（`apps/web`） | https://pixijs.com |
