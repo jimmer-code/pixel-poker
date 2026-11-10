@@ -1,0 +1,35 @@
+# 能力模型参数（PLAN 6.1A / 6.2 / 6.3 / 7.4）。初版默认值，可在不改代码的情况下调整。
+# 熟练度 = Σw·d·s / (priorWeight + Σw·d)，d = 0.5^((now−at)/halfLifeDays)；结果 0–100。
+
+halfLifeDays: 14       # 证据半衰期：两周前的表现权重减半
+priorWeight: 2         # 先验伪样本权重（等效事件数）：证据少时把分数压向 priorScore
+priorScore: 0          # 先验分 0..1：0 = 未证明能力（也让久不复习的熟练度自然回落）
+weightHand: 1.0        # 实战决策事件权重
+weightDrill: 0.7       # 训练题事件权重（刷题比实战影响小）
+maxEvents: 800         # 证据流水上限（超出裁最旧；浏览器 IndexedDB 体积约束）
+evLossFullPotPct: 20   # 实战表现分：s = 1 − evLossPotPct/20（损失 ≥20%pot → 0 分）
+# 没有 EV 的局面（L1/L4）按评级取表现分
+gradeScore: { best: 1.0, ok: 0.75, mistake: 0.35, blunder: 0.0 }
+
+assist:                # 辅助档位自动下降（PLAN 6.1A）
+  l2At: 55             # 熟练度 ≥55 → L2 半辅助
+  l1At: 80             # 熟练度 ≥80 → L1 无辅助
+  hysteresis: 5        # 滞回：跌破 阈值−5 才上调辅助（防边界抖动）
+
+chapterPassMastery: 70 # 默认通关阈值：章内概念熟练度（min 聚合）≥ 70
+
+graduation:            # 毕业考试（PLAN 7.4，对 GTO Bot）
+  minHands: 1000       # 至少 1000 手
+  maxAvgEvLossPotPct: 1    # 平均每决策 EV 损失 < 1% pot（严格小于）
+  maxBlunderRate: 0.02     # 大错率 < 2%（严格小于）
+
+# 雷达图大类（6–8 个）：roots 指向 data/coach/concepts.yaml 的概念 id，子树并集聚合。
+radar:
+  - { id: preflop,      label: 翻前,        roots: [preflop] }
+  - { id: odds,         label: 赔率与听牌,  roots: [odds] }                    # draw 是 odds 的子节点
+  - { id: range,        label: 范围与权益,  roots: [range] }
+  - { id: flop,         label: 翻牌与纹理,  roots: [flop] }                    # texture/cbet 是 flop 的子节点
+  - { id: sizing,       label: 尺度与 MDF,  roots: [mdf, sizing] }
+  - { id: late-streets, label: 转牌与河牌,  roots: [turn, river] }             # check-raise 是 river 的子节点
+  - { id: multiway,     label: 多人底池,    roots: [multiway, spr] }           # heuristic 是 multiway 的子节点
+  - { id: exploit,      label: 剥削,        roots: [exploit] }

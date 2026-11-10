@@ -1,0 +1,97 @@
+# 主线课程第 0–10 章（PLAN 6.2 课程表）。
+# concepts：本章考察的概念 id（data/coach/concepts.yaml；熟练度按子树聚合、章内取 min）。
+# cards：讲解卡占位 id（内容后补）。drillTypes：训练题题型（PLAN 6.1D 七种 + 入门两类）。
+# table：关卡桌（opponents 用 @pp/bots persona 名；trainingDeal = 训练发牌，界面需标注）。
+# boss：Boss 桌（exam: true 表示毕业考试章，通关看 graduation 累计而非 bossWon）。
+# passMastery：本章通关熟练度阈值；缺省用 mastery.yaml 的 chapterPassMastery。
+chapters:
+  - id: 0
+    name: 新手酒馆
+    title: 规则复习、手牌强度、位置
+    skippable: true            # 入门测验答对直接跳过
+    concepts: [basics]
+    cards: [card.0.rules, card.0.hand-rank, card.0.position]
+    drillTypes: [hand-strength, position]
+    table: { opponents: [novice, novice, novice, novice, novice], trainingDeal: false }
+    boss: { opponents: [novice, novice, novice, novice, novice], hands: 20, exam: false, description: 入门牌局 }
+    passMastery: 60
+  - id: 1
+    name: 位置小镇
+    title: 翻前开池范围（RFI）与位置价值
+    concepts: [preflop.position, preflop.rfi]
+    cards: [card.1.position-value, card.1.rfi-intro, card.1.rfi-ranges]
+    drillTypes: [preflop-range]
+    table: { opponents: [novice, novice, novice, novice, novice], trainingDeal: true }  # 全员弃到你，练各位置开不开
+    boss: { opponents: [rock, novice, novice, novice, novice], hands: 40, exam: false, description: 紧弱老岩守关 }
+  - id: 2
+    name: 赔率赌场
+    title: outs、2/4 法则、底池赔率、隐含赔率
+    concepts: [odds]
+    cards: [card.2.outs, card.2.rule-24, card.2.pot-odds, card.2.implied]
+    drillTypes: [outs-count, equity-estimate, pot-odds]
+    table: { opponents: [fish, fish, reg, fish, novice], trainingDeal: true }  # 大量听牌局面，对手下各种尺度
+    boss: { opponents: [fish, reg, fish, novice, novice], hands: 40, exam: false, description: 跟注站的尺度考验 }
+  - id: 3
+    name: 反击竞技场
+    title: 3bet/4bet、面对 3bet 的防守、大盲防守
+    concepts: [preflop.vs-rfi, preflop.3bet]
+    cards: [card.3.three-bet, card.3.vs-3bet, card.3.bb-defense]
+    drillTypes: [preflop-range]
+    table: { opponents: [maniac, reg, reg, fish, novice], trainingDeal: true }  # 对手频繁开池和 3bet
+    boss: { opponents: [maniac, reg, reg, novice, novice], hands: 50, exam: false, description: 松凶疯子的连环加注 }
+  - id: 4
+    name: 范围图书馆
+    title: 权益、范围对范围、权益实现
+    concepts: [range]
+    cards: [card.4.equity, card.4.range-vs-range, card.4.realization]
+    drillTypes: [equity-estimate]
+    table: { opponents: [reg, reg, fish, rock, novice], trainingDeal: false }  # 复盘强制看范围热力图
+    boss: { opponents: [reg, reg, rock, novice, novice], hands: 50, exam: false, description: 按范围思考的老手 }
+  - id: 5
+    name: 纹理山谷
+    title: c-bet、范围优势与坚果优势、干湿牌面
+    concepts: [flop, range.advantage, range.nut-advantage]
+    cards: [card.5.texture, card.5.advantage, card.5.cbet-size]
+    drillTypes: [board-texture]
+    table: { opponents: [reg, rock, fish, novice, novice], trainingDeal: true }  # 按纹理分类发翻牌
+    boss: { opponents: [reg, reg, rock, novice, novice], hands: 50, exam: false, description: 干燥面与湿润面的考官 }
+  - id: 6
+    name: 尺度工坊
+    title: MDF、alpha、极化与线性范围、下注尺度选择
+    concepts: [mdf, sizing]
+    cards: [card.6.mdf, card.6.alpha, card.6.polarized, card.6.sizing]
+    drillTypes: [mdf-bluff-ratio, pot-odds]
+    table: { opponents: [rock, fish, rock, fish, reg], trainingDeal: true }  # 过度弃牌或过度跟注，感受 MDF
+    boss: { opponents: [reg, rock, fish, reg, novice], hands: 60, exam: false, description: 尺度精算师 }
+  - id: 7
+    name: 河流之城
+    title: 转牌河牌策略、阻断牌、价值诈唬比、过牌加注
+    concepts: [turn, river]
+    cards: [card.7.turn-plan, card.7.value-bluff-ratio, card.7.blocker, card.7.check-raise]
+    drillTypes: [blocker, mdf-bluff-ratio]
+    table: { opponents: [reg, reg, fish, novice, novice], trainingDeal: true }  # 多发到河牌的局面
+    boss: { opponents: [reg, reg, maniac, novice, novice], hands: 60, exam: false, description: 河牌诈唬与抓诈 }
+  - id: 8
+    name: 混战码头
+    title: 多人底池、SPR、多人底池启发式规则
+    concepts: [multiway, spr]
+    cards: [card.8.multiway, card.8.spr, card.8.heuristic]
+    drillTypes: [outs-count, equity-estimate]
+    table: { opponents: [fish, fish, rock, maniac, reg], trainingDeal: true }  # 3 人以上进翻牌（界面标注启发式）
+    boss: { opponents: [fish, reg, rock, maniac, reg], hands: 60, exam: false, description: 五人混战的码头老大 }
+  - id: 9
+    name: 读心塔
+    title: 剥削：识别对手类型、偏离 GTO 的依据和幅度
+    concepts: [exploit]
+    cards: [card.9.player-types, card.9.deviation, card.9.adjust]
+    drillTypes: [board-texture, preflop-range]
+    table: { opponents: [rock, maniac, fish, reg, novice], trainingDeal: false }  # 风格鲜明的 Bot，偏离得当有额外评分
+    boss: { opponents: [rock, maniac, fish, reg, reg], hands: 80, exam: false, description: 四色画像轮战 }
+  - id: 10
+    name: GTO 王座
+    title: 综合毕业考试
+    concepts: [exam]
+    cards: [card.10.exam-rules]
+    drillTypes: [preflop-range, outs-count, equity-estimate, pot-odds, mdf-bluff-ratio, board-texture, blocker]
+    table: { opponents: [gto], trainingDeal: false }
+    boss: { opponents: [gto], hands: 1000, exam: true, description: 对 GTO Bot 1000 手，按 EV 损失评分 }
