@@ -83,7 +83,8 @@ function auditClient(c: TestClient): { leaked: string[]; badOrder: string[]; bad
 describe("消息审计", () => {
   it("5 真人 + 1 AI 打 15 手：无他人底牌/未发牌泄露，与真值一致", async () => {
     srv = await startServer({ actionTimeoutMs: 10_000, nextHandDelayMs: 150, botThinkScale: 0 });
-    const { json } = await createRoom(srv.url, defaultRoomBody);
+    // 开补码：破产的真人由 TestClient 自动补回，15 手必然发完，不再靠运气
+    const { json } = await createRoom(srv.url, { ...defaultRoomBody, allowRebuy: true });
     const roomId = json.roomId as string;
 
     const clients: TestClient[] = [];

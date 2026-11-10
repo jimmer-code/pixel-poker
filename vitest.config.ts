@@ -14,9 +14,10 @@ const slowInclude = [
 // 联机对局测试（apps/server）：进程内起真实 WS 服务 + 客户端 + Bot，断言带墙钟截止
 //（audit 45s/15 手、game 60s/50 手、waitNext 10s/条）。单独成组有两个原因：
 // 1. 与 CPU 密集测试同池跑会被拖慢，挤占内部截止的余量；
-// 2. 测试本身有随机停滞——autoplay 客户端只跟注不补码，玩家 bust 光后
-//    participants()<2 服务器合法停发，等不到的手数触发内部截止（实测约 20%~30%/run，
-//    apps/server/test 不在本任务白名单内，无法修测试本身）。retry 给整局换新牌桌重打。
+// 2. 历史上的随机停滞已根治：autoplay 客户端只跟注不补码，玩家 bust 光后
+//    participants()<2 服务器合法停发（实测约 20%~30%/run）。现在 TestClient 在
+//    allowRebuy 房内筹码归零即自动补码（helpers.ts），audit/game 两房都开了补码，
+//    牌桌不再合法停摆，retry 置 0——再失败就是真回归。
 const netInclude = ["apps/server/test/**/*.test.ts"];
 
 export default defineConfig({
@@ -25,7 +26,7 @@ export default defineConfig({
       // 注意：projects 下根级 testTimeout 不会传进 project，必须写在各 project 内。
       // 属性测试和穷举胜率测试单个就要几秒，默认 5 秒超时在机器忙时会偶发失败。
       { test: { name: "fast", testTimeout: 30_000, include, exclude: [...slowInclude, ...netInclude, "**/node_modules/**", "**/dist/**"] } },
-      { test: { name: "net", testTimeout: 30_000, include: netInclude, retry: 4 } },
+      { test: { name: "net", testTimeout: 30_000, include: netInclude, retry: 0 } },
       // 慢组放宽到 10 分钟：求解迭代和大样本模拟在负载高的机器上明显变慢。
       { test: { name: "slow", testTimeout: 600_000, include: slowInclude } },
     ],
