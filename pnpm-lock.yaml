@@ -58,6 +58,24 @@ importers:
         specifier: workspace:*
         version: link:../evaluator
 
+  packages/coach:
+    dependencies:
+      '@pp/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@pp/evaluator':
+        specifier: workspace:*
+        version: link:../evaluator
+      '@pp/solver':
+        specifier: workspace:*
+        version: link:../solver
+      '@pp/strategy':
+        specifier: workspace:*
+        version: link:../strategy
+      yaml:
+        specifier: ^2.8.0
+        version: 2.9.1
+
   packages/engine:
     dependencies:
       '@pp/evaluator':

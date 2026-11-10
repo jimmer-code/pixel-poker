@@ -1,0 +1,116 @@
+# L4 启发式规则表（PLAN 7.5）：多人底池 / 解库未覆盖局面的建议规则。
+# 每条规则：id / 命中条件 when / 效果 effect（阈值偏移 → 频率调整 → suggest + reason）。
+# 频率键："fold"|"check"|"call"|"raise"|"allin"|"bet:<底池比例>"。reason 对应 reasons.zh.yaml。
+# 顺序敏感：阈值偏移统一在基准频率生成前应用；setFreq/addFreq/multiplyFreq 按表内
+# 顺序叠加，后面的规则覆盖前面（兜底/紧急规则放最后）。
+defaults:
+  valueEquity: 0.58      # 无人下注时建议价值下注的最低权益
+  raiseEquity: 0.75      # 面对下注时建议加注的最低权益
+  bluffEquityBelow: 0.30 # 权益低于此才允许诈唬下注
+  callMargin: 0.02       # 跟注安全余量：equity ≥ 所需胜率 + 2% 才高频跟
+  lowSpr: 1.5            # 低 SPR 阈值
+  betSizeDry: 0.33       # 干燥面建议尺度（底池比例）
+  betSizeWet: 0.75       # 湿润面建议尺度
+rules:
+  # 1. 干燥面（单挑）：高频小注 c-bet
+  - id: dry-cbet-frequent
+    note: 干燥单挑面高频小注
+    when: { facing: none, texture: dry, villainsAtMost: 1 }
+    effect:
+      setFreq: { "bet:0.33": 0.7, check: 0.3 }
+      suggest: "bet:0.33"
+      reason: texture.dry
+  # 2. 湿润面：下注频率降、更常过牌
+  - id: wet-check-more
+    note: 湿润面听牌多，降低下注频率
+    when: { facing: none, texture: wet, equityBelow: 0.7 }
+    effect:
+      multiplyFreq: { "bet:0.33": 0.6, "bet:0.75": 0.6, "bet:0.5": 0.6 }
+      addFreq: { check: 0.25 }
+      reason: texture.wet
+  # 3. 单色面：没有坚果优势时下注更谨慎
+  - id: monotone-caution
+    note: 单色面容易被反超，降下注频率
+    when: { facing: none, texture: monotone, equityBelow: 0.8 }
+    effect:
+      multiplyFreq: { "bet:0.33": 0.5, "bet:0.75": 0.5, "bet:0.5": 0.5 }
+      addFreq: { check: 0.3 }
+      reason: monotone.caution
+  # 4. 河牌：薄价值（权益 65–85%、无人下注）中等尺度
+  - id: river-thin-value
+    note: 河牌权益够高但非坚果，中注拿薄价值
+    when: { street: river, facing: none, equityAtLeast: 0.65, equityBelow: 0.85 }
+    effect:
+      setFreq: { "bet:0.5": 0.6, check: 0.4 }
+      suggest: "bet:0.5"
+      reason: thin.value
+  # 5. 面对下注：胜率够就跟注（底池赔率）
+  - id: facing-bet-call
+    note: equity ≥ 所需胜率就以跟注为主
+    when: { facing: bet, potOddsOK: true }
+    effect:
+      addFreq: { call: 0.3 }
+      suggest: call
+      reason: potodds.enough
+  # 6. MDF 边缘：胜率在所需线下方 5% 以内，单挑底池多跟一点
+  - id: mdf-marginal-call
+    note: 边缘赔率单挑底池，MDF 要求多防守
+    when: { facing: bet, potOddsMarginAtLeast: -0.05, potOddsMarginBelow: 0, villainsAtMost: 1, equityAtLeast: 0.2 }
+    effect:
+      addFreq: { call: 0.1 }
+      reason: mdf.call
+  # 7. 面对下注：胜率明显不够（差 5% 以上）就弃牌
+  - id: facing-bet-fold
+    note: equity 比所需胜率低 5% 以上就弃牌
+    when: { facing: bet, potOddsMarginBelow: -0.05 }
+    effect:
+      setFreq: { fold: 0.9, call: 0.1 }
+      suggest: fold
+      reason: potodds.short
+  # 8. 面对下注：超强牌（权益 ≥75%）加一部分加注
+  - id: facing-bet-raise-strong
+    note: 强牌面对下注混一部分加注拿满价值
+    when: { facing: bet, equityAtLeast: 0.75 }
+    effect:
+      addFreq: { raise: 0.3 }
+      reason: value.raise
+  # 9. 多人底池：价值下注门槛提高（阈值偏移，在基准频率前生效）
+  - id: multiway-value-up
+    note: 多人底池更可能被跟住，价值门槛 +8%
+    when: { facing: none, villainsAtLeast: 2 }
+    effect:
+      valueThresholdDelta: 0.08
+      reason: multiway.value-up
+  # 10. 多人底池：诈唬频率显著降低
+  - id: multiway-bluff-down
+    note: 多人底池有人有牌概率大，下注频率 ×0.35
+    when: { facing: none, villainsAtLeast: 2, equityBelow: 0.5 }
+    effect:
+      multiplyFreq: { "bet:0.33": 0.35, "bet:0.5": 0.35, "bet:0.75": 0.35 }
+      reason: multiway.bluff-down
+  # 11. 无人下注 + 牌太弱：多人底池直接放弃
+  - id: weak-give-up
+    note: 弱牌多人底池不诈唬，过牌放弃
+    when: { facing: none, equityBelow: 0.25, villainsAtLeast: 2 }
+    effect:
+      setFreq: { check: 0.85, "bet:0.33": 0.15 }
+      suggest: check
+      reason: giveup.weak
+  # 12. 低 SPR：顶对级别（权益过半）直接全下
+  - id: spr-low-jam
+    note: 低 SPR 强牌别慢打，直接全下
+    when: { sprBelow: 1.5, equityAtLeast: 0.55 }
+    effect:
+      reset: true
+      setFreq: { allin: 0.8, check: 0.2 }
+      suggest: allin
+      reason: spr.low
+  # 13. 低 SPR：弱牌面对下注直接弃牌
+  - id: spr-low-fold
+    note: 低 SPR 弱牌面对下注直接弃牌
+    when: { facing: bet, sprBelow: 1.5, equityBelow: 0.35 }
+    effect:
+      reset: true
+      setFreq: { fold: 0.85, call: 0.15 }
+      suggest: fold
+      reason: spr.low
