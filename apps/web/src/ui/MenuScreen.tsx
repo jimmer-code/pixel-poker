@@ -1,9 +1,11 @@
 interface Props {
   onStart: () => void;
   onSettings: () => void;
+  onLearn: () => void;
+  onOnline: () => void;
 }
 
-export function MenuScreen({ onStart, onSettings }: Props) {
+export function MenuScreen({ onStart, onSettings, onLearn, onOnline }: Props) {
   return (
     <div className="menu-screen">
       <div className="menu-card">
@@ -31,13 +33,13 @@ export function MenuScreen({ onStart, onSettings }: Props) {
             <span>主线课程</span>
             <span className="soon">即将推出</span>
           </button>
-          <button type="button" className="btn menu-btn" disabled>
+          <button type="button" className="btn menu-btn" data-testid="open-learn" onClick={onLearn}>
             <span>训练场</span>
-            <span className="soon">即将推出</span>
+            <small>刷题 · 错题本 · 手册</small>
           </button>
-          <button type="button" className="btn menu-btn" disabled>
+          <button type="button" className="btn menu-btn" data-testid="open-online" onClick={onOnline}>
             <span>联机对战</span>
-            <span className="soon">即将推出</span>
+            <small>建房 · 邀请好友</small>
           </button>
         </div>
 

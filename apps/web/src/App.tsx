@@ -6,6 +6,8 @@ import { loadSpeed, saveSpeed } from "./settings";
 import { MenuScreen } from "./ui/MenuScreen";
 import { SettingsDialog } from "./ui/SettingsDialog";
 import { TableScreen } from "./ui/TableScreen";
+import { LearnScreen } from "./learn/LearnScreen";
+import { OnlineScreen } from "./online/OnlineScreen";
 
 export function App() {
   const debugEnabled = import.meta.env.DEV || import.meta.env.VITE_E2E === "1";
@@ -16,6 +18,7 @@ export function App() {
   const [speed, setSpeed] = useState<Speed>(() => debug.speed ?? loadSpeed());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [controller, setController] = useState<GameController | null>(null);
+  const [screen, setScreen] = useState<"menu" | "learn" | "online">("menu");
   const controllerRef = useRef<GameController | null>(null);
 
   const startGame = useCallback(() => {
@@ -63,8 +66,17 @@ export function App() {
           onExit={exitToMenu}
           onOpenSettings={() => setSettingsOpen(true)}
         />
+      ) : screen === "learn" ? (
+        <LearnScreen onExit={() => setScreen("menu")} />
+      ) : screen === "online" ? (
+        <OnlineScreen onExit={() => setScreen("menu")} />
       ) : (
-        <MenuScreen onStart={startGame} onSettings={() => setSettingsOpen(true)} />
+        <MenuScreen
+          onStart={startGame}
+          onSettings={() => setSettingsOpen(true)}
+          onLearn={() => setScreen("learn")}
+          onOnline={() => setScreen("online")}
+        />
       )}
       {settingsOpen && (
         <SettingsDialog
