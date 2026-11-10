@@ -8,6 +8,7 @@ import type { CoachData, SpotStrategy, StrategySource } from "@pp/coach";
 import type {
   FlopSolution,
   LoadSolutionOptions,
+  SessionStatus,
   SolveInput,
   SolveResult,
   SolveSpec,
@@ -31,11 +32,26 @@ export interface SolveLibLike {
   load(scenarioId: string, flop: readonly Card[]): Promise<FlopSolutionHit>;
 }
 
+/**
+ * 渐进求解会话（@pp/solver SolverSession 的同形接口；假实现可注入）。
+ * 快照在未收敛时 evs 为空、ev 为 0（只有频率）。
+ */
+export interface SolverSessionLike {
+  step(iters: number): Promise<SessionStatus>;
+  snapshot(): Promise<SolveResult>;
+  dispose(): void | Promise<void>;
+}
+
 /** 实时求解器接口（PLAN 7.2：postflop-solver WASM；测试注入假实现）。 */
 export interface SolverLike {
   solve(input: SolveInput): Promise<SolveResult>;
   /** 可选：按显式规格求解（含 expandDepth/compression）；缺省时用 solve()。 */
   solveSpec?(spec: SolveSpec): Promise<SolveResult>;
+  /**
+   * 可选：开渐进求解会话（T-19：发牌即预热 + 后台持续迭代）。
+   * 缺省时调度层走一次性 solve/solveSpec 路径。
+   */
+  startSession?(spec: SolveSpec): Promise<SolverSessionLike>;
   /**
    * 可选：预估本次求解将分配的存储内存（字节）。
    * 不提供时调度层用内置的按组合数估算模型（见 ranges.ts estimateSolveBytes）。
@@ -72,10 +88,15 @@ export interface AdvisorLimits {
     targetExploitabilityPct?: number;
     maxIterations?: number;
     expandDepth?: number;
-    /** 转牌单次求解时间预算（毫秒，默认 5000）：按组合数折算迭代上限，宽范围自动收紧。 */
+    /** 转牌单次求解时间预算（毫秒，默认 5000）：advise 最多再等这么久后取当前快照。 */
     turnMsBudget?: number;
     /** 河牌单次求解时间预算（毫秒，默认 800）。 */
     riverMsBudget?: number;
+    /**
+     * 渐进会话每批连续迭代数（默认 4）：批与批之间让出事件循环。
+     * 批越大可剥削度检查越稀、收敛越快，但单批阻塞越久；反之响应越平滑。
+     */
+    stepBatchIters?: number;
   };
   /** L4 权益蒙特卡洛迭代数（默认 4000）。 */
   equityIterations?: number;
@@ -120,6 +141,10 @@ export interface Advice {
   offGtoLine: boolean;
   /** 每个仍在牌局中的座位的当前加权范围（已扣公共牌；对手范围另扣 hero 底牌）。 */
   ranges: Record<SeatIndex, WeightedCombo[]>;
+  /** L3 实时求解的当前可剥削度（底池 %）；非 L3 结果无此字段。 */
+  exploitabilityPct?: number;
+  /** L3 实时求解已跑的迭代数；非 L3 结果无此字段。 */
+  iterations?: number;
   timing: AdviceTiming;
 }
 

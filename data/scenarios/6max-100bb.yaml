@@ -13,7 +13,7 @@ scenarios:
     enabled: true
     pot: 550
     effectiveStack: 9750
-    betTree: default
+    betTree: medium
     oop:
       pos: BB
       table: 6max-100bb/vs-rfi/BB-vs-BTN
@@ -34,7 +34,7 @@ scenarios:
     enabled: true
     pot: 550
     effectiveStack: 9750
-    betTree: default
+    betTree: medium
     oop:
       pos: BB
       table: 6max-100bb/vs-rfi/BB-vs-CO
@@ -55,7 +55,7 @@ scenarios:
     enabled: true
     pot: 450
     effectiveStack: 9800
-    betTree: default
+    betTree: medium
     oop:
       pos: BB
       table: 6max-100bb/vs-rfi/BB-vs-HJ
@@ -76,7 +76,7 @@ scenarios:
     enabled: true
     pot: 450
     effectiveStack: 9800
-    betTree: default
+    betTree: medium
     oop:
       pos: BB
       table: 6max-100bb/vs-rfi/BB-vs-UTG
@@ -97,7 +97,7 @@ scenarios:
     enabled: true
     pot: 600
     effectiveStack: 9700
-    betTree: default
+    betTree: medium
     oop:
       pos: SB
       table: 6max-100bb/rfi/SB
@@ -120,7 +120,7 @@ scenarios:
       无法由翻前表推出
     pot: 600
     effectiveStack: 9750
-    betTree: default
+    betTree: medium
     oop:
       pos: SB
       table: 6max-100bb/vs-rfi/SB-vs-BTN

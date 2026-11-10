@@ -43,6 +43,7 @@ import {
   type BetTreeConfig,
   type BetTreeName,
   type NodeStrategy,
+  type SessionStatus,
   type SolveInput,
   type SolveResult,
 } from "@pp/solver";
@@ -57,17 +58,23 @@ import {
   solverHandOf,
 } from "./ranges";
 import { matchScenario } from "./scenarios";
-import type { FlopSolutionHit, ScenarioSpec, SolveLibLike, SolverLike } from "./types";
+import type {
+  FlopSolutionHit,
+  ScenarioSpec,
+  SolveLibLike,
+  SolverLike,
+  SolverSessionLike,
+} from "./types";
 
 /**
  * L3 迭代时间预算折算用的每组合·迭代耗时（毫秒）。
- * 实测（本机 Node + WASM，default 树、~840 组合的 SRP 转牌）：
- * 转牌 ≈0.15ms/combo-iter（树深、含河牌 runout）；河牌 ≈0.0005ms/combo-iter（浅树）。
+ * 实测（本机 Node + WASM，~840 组合的 SRP 转牌）：default 树转牌 ≈0.16ms/combo-iter；
+ * medium/lite 的转/河子树同构且更小 ≈0.06；河牌浅树 ≈0.0006。
  * 取偏保守的常数把「时间预算」换成迭代上限：宽范围自动收紧、窄范围给足迭代。
  */
-const MS_PER_ITER_PER_COMBO: Record<"turn" | "river", number> = {
-  turn: 0.16,
-  river: 0.0006,
+const MS_PER_ITER_PER_COMBO: Record<"turn" | "river", Record<BetTreeName, number>> = {
+  turn: { default: 0.16, medium: 0.06, lite: 0.06 },
+  river: { default: 0.0006, medium: 0.0006, lite: 0.0006 },
 };
 /** 迭代数下限：组合极大时预算折算可能只剩几次，至少留个位数。 */
 const MIN_SOLVE_ITERS = 8;
@@ -81,10 +88,12 @@ export interface TrackLimits {
     targetExploitabilityPct?: number;
     maxIterations?: number;
     expandDepth?: number;
-    /** 转牌单次求解时间预算（毫秒），按组合数折算迭代上限。 */
+    /** 转牌单次求解时间预算（毫秒）；渐进会话里为 advise 的最长等待时间。 */
     turnMsBudget?: number;
     /** 河牌单次求解时间预算（毫秒）。 */
     riverMsBudget?: number;
+    /** 渐进会话每批连续迭代数（批间让出事件循环）。 */
+    stepBatchIters?: number;
   };
 }
 
@@ -98,8 +107,141 @@ export interface TrackEnv {
   libCache: Map<string, Promise<FlopSolutionHit>>;
   /** L3 求解缓存：key = 街+牌面+pot+筹码+双方范围串；牌一发下来 prewarm 就建。 */
   solveCache: Map<string, Promise<SolveResult>>;
+  /**
+   * 渐进求解会话管理（advisor 持有，跨 trackHand 调用复用）。
+   * 提供且 solver 实现 startSession 时转/河走渐进路径；缺省回退一次性 solve。
+   */
+  sessions?: SessionManager;
   /** solveSpec 路径需要的下注树加载器（缺省 = @pp/solver 的 loadBetTree）。 */
   loadBetTree: (name: BetTreeName) => Promise<BetTreeConfig>;
+}
+
+// ── 渐进求解会话（T-19：发牌即预热 + 后台持续迭代）──────────────
+
+/** 会话管理器持有的一个渐进求解条目。 */
+export interface SessionEntry {
+  readonly key: string;
+  readonly street: "turn" | "river";
+  /** open() 完成后非空。 */
+  session: SolverSessionLike | null;
+  /** 最近一次 step 的状态；尚未跑过 step 为 null。 */
+  status: SessionStatus | null;
+  error: unknown | null;
+  /** 后台步进循环已结束（收敛/出错/被释放）。 */
+  done: boolean;
+  disposed: boolean;
+  /** 等待方订阅：每次步进完成或 done/error 变化时回调（管理器内部用）。 */
+  readonly listeners: Set<() => void>;
+  /** 等下一次步进完成或结束，至多 ms 毫秒。 */
+  waitNext(ms: number): Promise<void>;
+}
+
+export interface SessionManager {
+  /**
+   * 取或建一个会话：同 key 直接复用；同一条街不同 key 的旧会话先释放
+   * （同一街同时最多 1 个会话——内存上限）。
+   * 注意不能按「新会话就清全部」：河牌阶段的 trackHand 每次回放都要先经转牌
+   * 会话拿快照来收窄转牌动作，转牌会话必须活到本手结束（换手 disposeAll）。
+   */
+  ensure(opts: {
+    key: string;
+    street: "turn" | "river";
+    maxIters: number;
+    open: () => Promise<SolverSessionLike>;
+  }): SessionEntry;
+  /** 释放全部会话（换手时调用）。 */
+  disposeAll(): void;
+}
+
+/** 会话管理器：后台 pump 循环逐批 step，批间 setTimeout(0) 让出事件循环。 */
+export function createSessionManager(opts: { batchIters?: number } = {}): SessionManager {
+  const batchIters = Math.max(1, Math.floor(opts.batchIters ?? 4));
+  const byKey = new Map<string, SessionEntry>();
+  const yieldLoop = () => new Promise<void>((r) => setTimeout(r, 0));
+  const notify = (e: SessionEntry) => {
+    for (const f of e.listeners) f();
+  };
+  const disposeEntry = (e: SessionEntry) => {
+    if (e.disposed) return;
+    e.disposed = true;
+    e.done = true;
+    try {
+      void e.session?.dispose();
+    } catch {
+      // 释放失败不阻塞调度
+    }
+    notify(e);
+  };
+  const pump = async (
+    e: SessionEntry,
+    maxIters: number,
+    open: () => Promise<SolverSessionLike>,
+  ) => {
+    try {
+      const s = await open();
+      if (e.disposed) {
+        void s.dispose();
+        return;
+      }
+      e.session = s;
+      while (!e.disposed) {
+        if (e.status?.converged || (e.status?.iterations ?? 0) >= maxIters) break;
+        e.status = await s.step(batchIters);
+        notify(e);
+        if (e.status.converged || e.status.iterations >= maxIters) break;
+        await yieldLoop();
+      }
+    } catch (err) {
+      e.error = err;
+      notify(e);
+    } finally {
+      e.done = true;
+      notify(e);
+    }
+  };
+  return {
+    ensure({ key, street, maxIters, open }) {
+      const hit = byKey.get(key);
+      if (hit && !hit.disposed) return hit;
+      byKey.delete(key);
+      for (const [k, e] of byKey) {
+        if (e.street === street) {
+          byKey.delete(k);
+          disposeEntry(e);
+        }
+      }
+      const listeners = new Set<() => void>();
+      const e: SessionEntry = {
+        key,
+        street,
+        session: null,
+        status: null,
+        error: null,
+        done: false,
+        disposed: false,
+        listeners,
+        waitNext(ms: number) {
+          if (e.done || e.error != null) return Promise.resolve();
+          return new Promise((resolve) => {
+            const done = () => {
+              clearTimeout(timer);
+              listeners.delete(done);
+              resolve();
+            };
+            const timer = setTimeout(done, ms);
+            listeners.add(done);
+          });
+        },
+      };
+      byKey.set(key, e);
+      void pump(e, maxIters, open);
+      return e;
+    },
+    disposeAll() {
+      for (const e of byKey.values()) disposeEntry(e);
+      byKey.clear();
+    },
+  };
 }
 
 interface PlayerTrack {
@@ -520,13 +662,24 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       newStreet === "river"
         ? (env.limits.solve.riverMsBudget ?? 800)
         : (env.limits.solve.turnMsBudget ?? 5000);
-    const cappedIters = Math.min(
-      env.limits.solve.maxIterations ?? 600,
-      Math.max(
-        MIN_SOLVE_ITERS,
-        Math.floor(msBudget / Math.max(1, combosTotal * MS_PER_ITER_PER_COMBO[newStreet])),
-      ),
-    );
+    // 一次性求解路径的迭代上限：本街时间预算 ÷（组合数×每组合迭代耗时），再被 maxIterations 封顶。
+    // 解决「0.5% 可剥削度目标在宽范围转牌要跑几百次迭代 ≈ 30s+」的问题（T-18 返工 1）。
+    const cappedIters = (tree: BetTreeName) =>
+      Math.min(
+        env.limits.solve.maxIterations ?? 600,
+        Math.max(
+          MIN_SOLVE_ITERS,
+          Math.floor(
+            msBudget /
+              Math.max(
+                1,
+                combosTotal *
+                  (MS_PER_ITER_PER_COMBO[newStreet][tree] ??
+                    MS_PER_ITER_PER_COMBO[newStreet].default),
+              ),
+          ),
+        ),
+      );
     const baseInput = (tree: BetTreeName): SolveInput => ({
       oopRange: oopStr,
       ipRange: ipStr,
@@ -537,7 +690,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       ...(env.limits.solve.targetExploitabilityPct !== undefined
         ? { targetExploitabilityPct: env.limits.solve.targetExploitabilityPct }
         : {}),
-      maxIterations: cappedIters,
+      maxIterations: cappedIters(tree),
     });
     // 内存门禁：注入的 estimateMemory 优先，否则内置按组合数估算；超上限先降 lite。
     const estimate = async (input: SolveInput): Promise<number> => {
@@ -570,25 +723,58 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       input.oopRange,
       input.ipRange,
     ].join("|");
-    let p = env.solveCache.get(cacheKey);
-    if (!p) {
-      p = (async () => {
-        if (env.solver!.solveSpec) {
-          const cfg = await env.loadBetTree(treeName);
-          return env.solver!.solveSpec({
-            ...input,
-            betTree: cfg,
-            expandDepth: env.limits.solve.expandDepth ?? 2,
-            compression: true,
-          });
-        }
-        return env.solver!.solve(input);
-      })();
-      env.solveCache.set(cacheKey, p);
-    }
     const t0 = performance.now();
     try {
-      solve = await p;
+      if (env.sessions && env.solver!.startSession) {
+        // 渐进会话：同输入复用（prewarm 已开的直接挂上去），后台泵持续迭代。
+        // 这里等收敛或本街预算耗尽，再取当前快照（T-19）。
+        const maxIters = env.limits.solve.maxIterations ?? 600;
+        const entry = env.sessions.ensure({
+          key: cacheKey,
+          street: newStreet === "river" ? "river" : "turn",
+          maxIters,
+          open: async () =>
+            env.solver!.startSession!({
+              ...input,
+              betTree: await env.loadBetTree(treeName),
+              expandDepth: env.limits.solve.expandDepth ?? 2,
+              compression: true,
+              maxIterations: maxIters,
+            }),
+        });
+        while (!entry.status?.converged && !entry.done) {
+          if (entry.error != null) throw entry.error;
+          const remaining = msBudget - (performance.now() - t0);
+          if (remaining <= 0) break;
+          await entry.waitNext(remaining);
+        }
+        if (entry.error != null) throw entry.error;
+        if (!entry.session) throw new Error("求解会话未能在预算内建立");
+        solve = await entry.session.snapshot();
+        if (!entry.status?.converged) {
+          const label = newStreet === "river" ? "河牌" : "转牌";
+          note(`${label}求解未完全收敛（可剥削度 ${solve.exploitabilityPct.toFixed(2)}%）`);
+        }
+      } else {
+        // 无会话接口的实现（测试假实现等）：一次性求解，沿用求解缓存。
+        let p = env.solveCache.get(cacheKey);
+        if (!p) {
+          p = (async () => {
+            if (env.solver!.solveSpec) {
+              const cfg = await env.loadBetTree(treeName);
+              return env.solver!.solveSpec({
+                ...input,
+                betTree: cfg,
+                expandDepth: env.limits.solve.expandDepth ?? 2,
+                compression: true,
+              });
+            }
+            return env.solver!.solve(input);
+          })();
+          env.solveCache.set(cacheKey, p);
+        }
+        solve = await p;
+      }
     } catch (err) {
       solveGated = `求解失败：${String(err instanceof Error ? err.message : err)}`;
       note(solveGated);

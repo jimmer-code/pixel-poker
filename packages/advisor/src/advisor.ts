@@ -10,6 +10,7 @@ import {
   loadFlopSolution,
   solve,
   solveSpec,
+  startSessionSpec,
   type SolveResult,
 } from "@pp/solver";
 import {
@@ -24,7 +25,13 @@ import {
   type SpotContext,
   type SpotStrategy,
 } from "@pp/coach";
-import { trackHand, type TrackEnv, type TrackLimits, type TrackResult } from "./tracker";
+import {
+  createSessionManager,
+  trackHand,
+  type TrackEnv,
+  type TrackLimits,
+  type TrackResult,
+} from "./tracker";
 import { loadScenarios } from "./scenarios";
 import type {
   Advice,
@@ -47,6 +54,7 @@ const DEFAULT_LIMITS = {
     expandDepth: 2,
     turnMsBudget: 5000,
     riverMsBudget: 800,
+    stepBatchIters: 4,
   },
 } satisfies { solve: TrackLimits["solve"] } & Omit<TrackLimits, "solve"> & {
   equityIterations: number;
@@ -163,7 +171,7 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
     },
     solver:
       deps.solver === undefined
-        ? { solve, solveSpec }
+        ? { solve, solveSpec, startSession: startSessionSpec }
         : deps.solver,
     limits: {
       maxMemoryBytes: deps.limits?.maxMemoryBytes ?? DEFAULT_LIMITS.maxMemoryBytes,
@@ -182,6 +190,10 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
 
   const libCache = new Map<string, Promise<FlopSolutionHit>>();
   const solveCache = new Map<string, Promise<SolveResult>>();
+  // 渐进求解会话（T-19）：同手同街同输入只开一个，后台泵持续迭代，换手释放。
+  const sessions = createSessionManager({
+    batchIters: resolved.limits.solve.stepBatchIters,
+  });
   let lastHandId: number | null = null;
   let coachP: Promise<CoachData> | null = null;
   let scenariosP: Promise<ScenarioSpec[]> | null = null;
@@ -203,12 +215,14 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
     limits: resolved.limits,
     libCache,
     solveCache,
+    sessions,
     loadBetTree,
   });
   const bumpHand = (handId: number) => {
     if (handId !== lastHandId) {
       lastHandId = handId;
       solveCache.clear(); // 子博弈求解只在本手内有效
+      sessions.disposeAll(); // 上一手的求解会话全部释放
       if (libCache.size > 128) libCache.clear();
     }
   };
@@ -298,6 +312,12 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
       approximations,
       offGtoLine: track.offGtoLine,
       ranges,
+      ...(track.solve
+        ? {
+            exploitabilityPct: track.solve.exploitabilityPct,
+            iterations: track.solve.iterations,
+          }
+        : {}),
       timing: { totalMs: performance.now() - t0, solveMs: track.solveMs },
     };
   };
