@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -13,5 +14,14 @@ export default defineConfig({
   server: { headers: crossOriginIsolation },
   preview: { headers: crossOriginIsolation },
   // @pp/* 直接导出 TS 源码，交给 Vite 处理，不要预打包。
-  optimizeDeps: { exclude: ["@pp/engine", "@pp/evaluator", "@pp/bots"] },
+  optimizeDeps: { exclude: ["@pp/engine", "@pp/evaluator", "@pp/bots", "@pp/strategy", "@pp/solver"] },
+  // 多页面入口：主游戏 + 原型页（T-12）。原型独立，不改现有牌桌。
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        prototypes: fileURLToPath(new URL("./prototypes.html", import.meta.url)),
+      },
+    },
+  },
 });

@@ -60,6 +60,12 @@ importers:
       '@pp/evaluator':
         specifier: workspace:*
         version: link:../../packages/evaluator
+      '@pp/solver':
+        specifier: workspace:*
+        version: link:../../packages/solver
+      '@pp/strategy':
+        specifier: workspace:*
+        version: link:../../packages/strategy
       pixi.js:
         specifier: ^8.22.0
         version: 8.22.0
@@ -85,6 +91,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^5.0.0
         version: 5.2.0(vite@7.3.8(@types/node@24.19.2)(tsx@4.23.15)(yaml@2.9.1))
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
       typescript:
         specifier: ^5.9.0
         version: 5.9.3

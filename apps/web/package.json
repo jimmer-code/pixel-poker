@@ -8,12 +8,15 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "gen:prototypes": "tsx src/prototypes/fixtures/gen.ts"
   },
   "dependencies": {
     "@pp/bots": "workspace:*",
     "@pp/engine": "workspace:*",
     "@pp/evaluator": "workspace:*",
+    "@pp/solver": "workspace:*",
+    "@pp/strategy": "workspace:*",
     "pixi.js": "^8.22.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
@@ -24,6 +27,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.0.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.0",
     "vite": "^7.1.0",
     "vitest": "^3.2.0"
