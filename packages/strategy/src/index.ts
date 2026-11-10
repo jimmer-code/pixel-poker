@@ -1,5 +1,9 @@
 export * from "./preflop/types";
-export { PREFLOP_TABLES } from "./preflop/tables";
+export {
+  PREFLOP_TABLES,
+  PREFLOP_TABLES_VS4BET_ALLIN,
+  PREFLOP_TABLES_ALL,
+} from "./preflop/tables";
 export {
   loadPreflopTables,
   getPreflopTable,
@@ -7,5 +11,7 @@ export {
   rangeOf,
   positionOf,
   classifyPreflopSpot,
+  isSyntheticPreflopTable,
+  VS_4BET_ALLIN_MIN_EFFECTIVE_RATIO,
 } from "./preflop/query";
 export * from "./formulas";

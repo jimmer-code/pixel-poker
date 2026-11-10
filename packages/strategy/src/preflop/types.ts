@@ -9,7 +9,8 @@ export type PreflopSpot =
   | { kind: "rfi"; hero: Position6 }                                     // 前面全弃牌，hero 首个入池
   | { kind: "vs-rfi"; hero: Position6; opener: Position6 }               // hero 面对 opener 的开池加注
   | { kind: "vs-3bet"; hero: Position6; threeBettor: Position6 }         // hero 开池后被 3bet
-  | { kind: "vs-4bet"; hero: Position6; fourBettor: Position6 }          // hero 3bet 后被 4bet
+  // hero 3bet 后被 4bet；facing 缺省 = 面对定尺 4bet（兼容旧调用方），"allin" = 面对 4bet 全下
+  | { kind: "vs-4bet"; hero: Position6; fourBettor: Position6; facing?: "sized" | "allin" }
   | { kind: "vs-5bet"; hero: Position6; fiveBettor: Position6 };         // hero 4bet 后被 5bet
 
 export type PreflopActionName = "fold" | "call" | "raise" | "allin";
@@ -42,5 +43,11 @@ export interface PreflopTable {
   reach?: Partial<Record<HandClass, number>>;
   /** 169 个类别中出现的项给出频率；未出现的类别 = 100% fold */
   strategy: Record<HandClass, ActionFrequencies>;
+  /**
+   * 合成兜底表标记：上游缺该条 line 时由查询层按近似规则生成
+   * （目前只有 vs-4bet 全下的 BTN-vs-UTG / BTN-vs-CO 两张）。
+   * 真实转换数据不带此字段；可用 isSyntheticPreflopTable 判定。
+   */
+  synthetic?: boolean;
   source: PreflopSource;
 }

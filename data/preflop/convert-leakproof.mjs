@@ -79,7 +79,10 @@ function spotOf(node) {
     case 2:
       return { kind: "vs-3bet", hero, threeBettor: r[1] };
     case 3:
-      return { kind: "vs-4bet", hero, fourBettor: r[2] };
+      // Leakproof 的 vs-4bet 有两条线：定尺 4bet 和 4bet 全下；全下线标 facing:"allin"。
+      return / allin$/.test(node.line)
+        ? { kind: "vs-4bet", hero, fourBettor: r[2], facing: "allin" }
+        : { kind: "vs-4bet", hero, fourBettor: r[2] };
     case 4:
       return { kind: "vs-5bet", hero, fiveBettor: r[3] };
     default:
@@ -95,7 +98,7 @@ function spotKey(spot) {
     case "vs-3bet":
       return `vs-3bet|${spot.hero}|${spot.threeBettor}`;
     case "vs-4bet":
-      return `vs-4bet|${spot.hero}|${spot.fourBettor}`;
+      return `vs-4bet|${spot.hero}|${spot.fourBettor}|${spot.facing ?? "sized"}`;
     case "vs-5bet":
       return `vs-5bet|${spot.hero}|${spot.fiveBettor}`;
   }
@@ -106,9 +109,8 @@ function villainOf(spot) {
   );
 }
 
-// ── 同一 spot 可能有多个节点（4bet 是定尺加注还是全下两条 line）。
-// 取最后一次加注是「定尺 raise」的节点（动作集更完整：fold/call/allin）；
-// 其余重复节点只记录、不转换。
+// ── 同一 spot 可能有多个节点。vs-4bet 的定尺/全下两条线由 spot.facing 区分，
+// 各占一张表（T-23 起两条都保留）。其余重复取 line 最短的那条，只记录、不转换。
 const bySpot = new Map();
 for (const node of nodes) {
   const spot = spotOf(node);
@@ -119,12 +121,7 @@ for (const node of nodes) {
 const duplicates = [];
 const chosen = [];
 for (const [key, group] of bySpot) {
-  group.sort((a, b) => {
-    const aSized = /raise \d+(?:\.\d+)?bb$/.test(a.line) ? 0 : 1;
-    const bSized = /raise \d+(?:\.\d+)?bb$/.test(b.line) ? 0 : 1;
-    if (aSized !== bSized) return aSized - bSized; // 定尺 4bet 优先
-    return a.line.length - b.line.length; // 其次 line 更短
-  });
+  group.sort((a, b) => a.line.length - b.line.length); // line 更短优先
   chosen.push([key, group[0]]);
   for (const extra of group.slice(1)) duplicates.push(extra.line);
 }
@@ -134,7 +131,12 @@ const tables = [];
 for (const [key, node] of chosen) {
   const spot = spotOf(node);
   const villain = villainOf(spot);
-  const id = `6max-100bb/${spot.kind}/${spot.hero}${villain ? `-vs-${villain}` : ""}`;
+  // 面对 4bet 全下的表用 "vs-4bet-allin" 段区分文件名/id；spot.kind 仍是 "vs-4bet"。
+  const kindSeg = spot.facing === "allin" ? `${spot.kind}-allin` : spot.kind;
+  const id = `6max-100bb/${kindSeg}/${spot.hero}${villain ? `-vs-${villain}` : ""}`;
+  // 面对全下时 hero 的 "allin" 动作就是跟注全下，记为 call（与引擎的合法动作一致）。
+  const actionMap =
+    spot.facing === "allin" ? { ...ACTION_MAP, allin: "call" } : ACTION_MAP;
   const strategy = {};
   const reach = {};
   for (const hc of HAND_CLASSES) {
@@ -149,7 +151,7 @@ for (const [key, node] of chosen) {
       const f = entry.strategy[i];
       if (f === undefined) throw new Error(`${id} ${hc}: strategy length mismatch`);
       if (f === 0) return;
-      const name = ACTION_MAP[action] ?? (action.startsWith("raise ") ? "raise" : null);
+      const name = actionMap[action] ?? (action.startsWith("raise ") ? "raise" : null);
       if (!name) throw new Error(`${id}: unknown action ${action}`);
       freqs[name] = (freqs[name] ?? 0) + f;
       sum += f;
@@ -180,16 +182,20 @@ for (const f of readdirSync(outDir)) {
 }
 for (const t of tables) {
   const villain = villainOf(t.spot);
-  const fname = `${t.spot.kind}-${t.spot.hero}${villain ? `-vs-${villain}` : ""}.json`;
+  const kindSeg = t.spot.facing === "allin" ? `${t.spot.kind}-allin` : t.spot.kind;
+  const fname = `${kindSeg}-${t.spot.hero}${villain ? `-vs-${villain}` : ""}.json`;
   writeFileSync(resolve(outDir, fname), JSON.stringify(t, null, 2) + "\n");
 }
 
 const counts = {};
-for (const t of tables) counts[t.spot.kind] = (counts[t.spot.kind] ?? 0) + 1;
+for (const t of tables) {
+  const k = t.spot.facing === "allin" ? `${t.spot.kind}-allin` : t.spot.kind;
+  counts[k] = (counts[k] ?? 0) + 1;
+}
 console.log(`input: ${inputPath}`);
 console.log(`wrote ${tables.length} tables to ${outDir}`);
 console.log("counts:", counts);
 if (duplicates.length) {
-  console.log(`skipped ${duplicates.length} duplicate lines (kept the sized-4bet line):`);
+  console.log(`skipped ${duplicates.length} duplicate lines (kept the shortest line):`);
   for (const l of duplicates) console.log(`  - ${l}`);
 }

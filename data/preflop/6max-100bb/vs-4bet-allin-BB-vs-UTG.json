@@ -1,0 +1,93 @@
+{
+  "id": "6max-100bb/vs-4bet-allin/BB-vs-UTG",
+  "game": "6max-cash-100bb",
+  "spot": {
+    "kind": "vs-4bet",
+    "hero": "BB",
+    "fourBettor": "UTG",
+    "facing": "allin"
+  },
+  "reach": {
+    "99": 0.166667,
+    "KJs": 0.25,
+    "K8s": 0.25,
+    "K6s": 0.25,
+    "K5s": 0.25,
+    "K3s": 0.5,
+    "K2s": 0.75,
+    "TT": 0.333333,
+    "K8o": 0.5,
+    "K7o": 0.25,
+    "A2o": 0.75
+  },
+  "strategy": {
+    "99": {
+      "fold": 1
+    },
+    "AA": {
+      "call": 1
+    },
+    "AKs": {
+      "call": 1
+    },
+    "AQs": {
+      "fold": 1
+    },
+    "AKo": {
+      "fold": 0.75,
+      "call": 0.25
+    },
+    "KK": {
+      "call": 1
+    },
+    "KJs": {
+      "fold": 1
+    },
+    "KTs": {
+      "fold": 1
+    },
+    "K9s": {
+      "fold": 1
+    },
+    "K8s": {
+      "fold": 1
+    },
+    "K6s": {
+      "fold": 1
+    },
+    "K5s": {
+      "fold": 1
+    },
+    "K3s": {
+      "fold": 1
+    },
+    "K2s": {
+      "fold": 1
+    },
+    "QQ": {
+      "call": 1
+    },
+    "JJ": {
+      "fold": 0.333333,
+      "call": 0.666667
+    },
+    "TT": {
+      "fold": 1
+    },
+    "K8o": {
+      "fold": 1
+    },
+    "K7o": {
+      "fold": 1
+    },
+    "A2o": {
+      "fold": 1
+    }
+  },
+  "source": {
+    "title": "Leakproof Preflop Ranges v1.0.0 (6max-100bb-norake)",
+    "url": "https://github.com/a-hanamoto/leakproof-preflop-ranges",
+    "terms": "CC BY 4.0 — 署名 Leakproof，注明改动，链接 https://creativecommons.org/licenses/by/4.0/",
+    "note": "从 nodes.json 机器转换为本项目格式，频率未改动；commit b642f4fa35c78119333b07deb1016c87f4caa026"
+  }
+}
