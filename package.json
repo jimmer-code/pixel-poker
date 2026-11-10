@@ -5,7 +5,7 @@
   "packageManager": "pnpm@10.32.1",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -b packages/*",
+    "typecheck": "node scripts/typecheck.mjs",
     "check": "pnpm typecheck && pnpm test"
   },
   "devDependencies": {
