@@ -86,6 +86,25 @@ const PC_LAYOUT: RenderLayout = {
   seatOrder: [3, 2, 4, 1, 5, 0],
 };
 
+const TABLET_LAYOUT: RenderLayout = {
+  width: 425,
+  height: 340,
+  table: { cx: 212, cy: 174, rx: 200, ry: 143 },
+  plateW: 88,
+  plateH: 40,
+  seats: {
+    0: { x: 212, y: 306 },
+    1: { x: 48, y: 250 },
+    2: { x: 48, y: 92 },
+    3: { x: 212, y: 30 },
+    4: { x: 377, y: 92 },
+    5: { x: 377, y: 250 },
+  },
+  board: { cx: 212, cy: 156, w: 24, h: 32, gap: 4 },
+  pot: { x: 212, y: 198 },
+  seatOrder: [3, 2, 4, 1, 5, 0],
+};
+
 const MOBILE_LAYOUT: RenderLayout = {
   width: 270,
   height: 480,
@@ -227,7 +246,8 @@ export class TableRenderer {
     this.mode = mode;
     this.scale = scale;
     this.speed = speed;
-    this.layout = mode === "pc" ? PC_LAYOUT : MOBILE_LAYOUT;
+    this.layout =
+      mode === "pc" ? PC_LAYOUT : mode === "tablet" ? TABLET_LAYOUT : MOBILE_LAYOUT;
 
     const app = new Application();
     await app.init({
@@ -361,11 +381,8 @@ export class TableRenderer {
   private drawInfo(view: GameView): void {
     if (!this.content) return;
     const { width } = this.layout;
-    const title = makeText(
-      this.mode === "pc" ? "PIXEL POKER · 自由桌" : "自由桌",
-      COLORS.ink,
-      12,
-    );
+    const wide = this.mode === "pc" || this.mode === "tablet";
+    const title = makeText(wide ? "PIXEL POKER · 自由桌" : "自由桌", COLORS.ink, 12);
     title.position.set(8, 6);
     this.content.addChild(title);
 
@@ -373,7 +390,7 @@ export class TableRenderer {
     hand.position.set(width - 8, 6);
     this.content.addChild(hand);
 
-    if (this.mode === "pc") {
+    if (wide) {
       const blinds = makeText(`盲注 ${view.smallBlind}/${view.bigBlind}`, COLORS.ink3, 12, "right");
       blinds.position.set(width - 8, 20);
       this.content.addChild(blinds);
@@ -527,8 +544,14 @@ export class TableRenderer {
     }
 
     if (seat.winnerAmount > 0) {
-      const win = makeText(`+${seat.winnerAmount}`, COLORS.gold, 12, "center");
-      win.position.set(plateW / 2, -16);
+      // 赢得的筹码画在座位牌内部左下角，牌桌/底牌不会挡住
+      const badge = new Graphics()
+        .rect(3, plateH - 13, 34, 11)
+        .fill(COLORS.gold)
+        .stroke({ width: 1, color: COLORS.ink });
+      plate.addChild(badge);
+      const win = makeText(`+${seat.winnerAmount}`, COLORS.ink, 10);
+      win.position.set(5, plateH - 14);
       plate.addChild(win);
     }
     this.content.addChild(plate);

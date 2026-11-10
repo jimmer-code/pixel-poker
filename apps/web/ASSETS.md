@@ -30,8 +30,8 @@
 | react / react-dom | 19.2.x | MIT | 菜单、设置、操作区、结算面板 |
 | @pp/evaluator | workspace | AGPL-3.0-only | 牌力描述（`describeHand`）、CSPRNG、洗牌 |
 | @pp/engine | workspace | AGPL-3.0-only | 全部规则：发牌、下注轮、边池、摊牌 |
-| @pp/bots | workspace | AGPL-3.0-only | `Bot` 接口（占位 Bot 实现也在本应用内） |
+| @pp/bots | workspace | AGPL-3.0-only | `Bot` 接口、`createNoviceBot`、`botView` 公平性深拷贝 |
 
 开发依赖（不随产物分发）：Vite（MIT）、@vitejs/plugin-react（MIT）、TypeScript（Apache-2.0）、Vitest（MIT）、@playwright/test（Apache-2.0）、@types/*（MIT）。
 
-> 根目录的 `THIRD_PARTY_LICENSES.md` 不在本任务白名单内，未修改；合并时请把上表补进根文件。
+> 根目录的 `THIRD_PARTY_LICENSES.md` 已追加 React、react-dom、PixiJS 和 Fusion Pixel Font（OFL）登记。

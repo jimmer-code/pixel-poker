@@ -5,17 +5,19 @@ interface Props {
   result: HandResult | null;
   seats: SeatView[];
   heroSeat: number;
+  variant: "sidebar" | "drawer";
 }
 
-export function ResultPanel({ result, seats, heroSeat }: Props) {
+export function ResultPanel({ result, seats, heroSeat, variant }: Props) {
   if (!result) return null;
   const heroWon = result.winners.some((w) => w.seat === heroSeat);
   return (
     <div
-      className={`result-panel${heroWon ? " hero-won" : ""}`}
+      className={`result-panel result-panel--${variant}${heroWon ? " hero-won" : ""}`}
       data-testid="result-panel"
       data-showdown={result.showdowns.length}
       data-hand={result.handId}
+      data-variant={variant}
     >
       <div className="result-head">
         <span>

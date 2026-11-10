@@ -13,7 +13,9 @@ export interface DebugOptions {
  *   ?seed=42                  牌堆和 Bot 随机数可复现
  *   ?hold=showdown            摊牌后停留不进入下一手，方便截图
  */
-export function readDebugOptions(search: string): DebugOptions {
+export function readDebugOptions(search: string, enabled = false): DebugOptions {
+  // 生产构建里不认这些参数，避免 ?seed= 固定牌堆。
+  if (!enabled) return { autoplay: null, speed: null, seed: null, holdShowdown: false };
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const autoplayRaw = params.get("autoplay");
   const autoplayValue = Number(autoplayRaw);

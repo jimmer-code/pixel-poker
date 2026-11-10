@@ -13,3 +13,7 @@
 | fastify | 5.12.8 | MIT | 房间服务器 HTTP 框架（`apps/server`） | https://github.com/fastify/fastify |
 | ws | 8.22.1 | MIT | WebSocket 服务器（`apps/server`） | https://github.com/websockets/ws |
 | tsx | 4.23.15 | MIT | 直接运行 TS（`apps/server` 的 start 命令；仓库内 TS 包不经构建直接导出） | https://github.com/privatenumber/tsx |
+| React | 19.2.x | MIT | 前端菜单、设置、操作区、结算面板 | https://react.dev |
+| react-dom | 19.2.x | MIT | React DOM 渲染 | https://react.dev |
+| PixiJS | 8.22.x | MIT | 像素牌桌 WebGL 渲染（`apps/web`） | https://pixijs.com |
+| Fusion Pixel Font（fusion-pixel-12px-zh_hans） | 12px | SIL OFL 1.1 | 像素字体，随前端分发于 `apps/web/public/fonts/`，许可证全文同目录 `OFL-fusion-pixel.txt` | https://github.com/TakWolf/fusion-pixel-font |

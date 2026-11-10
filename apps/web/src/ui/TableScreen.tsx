@@ -3,7 +3,6 @@ import type { GameController, GameView, Speed } from "../game/controller";
 import { SPEED_LABELS } from "../game/controller";
 import { layoutFor, type LayoutMode } from "../game/layout";
 import { ActionBar } from "./ActionBar";
-import { MiniCard } from "./MiniCard";
 import { PokerCanvas } from "./PokerCanvas";
 import { ResultPanel } from "./ResultPanel";
 
@@ -39,6 +38,7 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
     controller.getSnapshot,
   );
   const mode = useLayoutMode();
+  const result = view.done ? null : view.result;
 
   return (
     <div
@@ -76,37 +76,48 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
           <aside className="coach-panel" data-testid="coach-panel">
             <div className="coach-head">
               <span>教练面板</span>
-              <span className="tag">即将推出</span>
+              <span className="tag">{result ? "本手结果" : "即将推出"}</span>
             </div>
-            <div className="coach-placeholder">
-              <div className="skeleton skeleton-line" />
-              <div className="skeleton skeleton-line short" />
-              <div className="skeleton skeleton-block" />
-              <div className="skeleton skeleton-line short" />
-              <div className="skeleton skeleton-block small" />
-              <p>HUD 教学面板不在本任务范围内，右侧先留空位。</p>
-            </div>
+            {result ? (
+              <ResultPanel
+                variant="sidebar"
+                result={result}
+                seats={view.seats}
+                heroSeat={view.heroSeat}
+              />
+            ) : (
+              <CoachPlaceholder />
+            )}
           </aside>
         )}
       </main>
 
-      {mode === "mobile" && (
-        <div className="mobile-drawer" data-testid="coach-drawer">
-          <div className="drawer-bar" aria-hidden="true" />
-          <div className="drawer-content">
-            <span>教练信息</span>
-            <span className="tag">即将推出</span>
-          </div>
+      {mode !== "pc" && (
+        <div
+          className={mode === "tablet" ? "tablet-drawer" : "mobile-drawer"}
+          data-testid="coach-drawer"
+        >
+          {!result && <div className="drawer-bar" aria-hidden="true" />}
+          {result ? (
+            <ResultPanel
+              variant="drawer"
+              result={result}
+              seats={view.seats}
+              heroSeat={view.heroSeat}
+            />
+          ) : (
+            <div className="drawer-content">
+              <span>教练信息</span>
+              <span className="tag">即将推出</span>
+              {mode === "tablet" && (
+                <span className="drawer-note">HUD 教学面板和手牌记录以后放这里</span>
+              )}
+            </div>
+          )}
         </div>
       )}
 
       <ActionBar view={view} mode={mode} onAction={(action) => controller.act(action)} />
-
-      <ResultPanel
-        result={view.done ? null : view.result}
-        seats={view.seats}
-        heroSeat={view.heroSeat}
-      />
 
       {view.needsRebuy && (
         <div className="overlay" role="dialog" aria-modal="true">
@@ -146,6 +157,19 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+function CoachPlaceholder() {
+  return (
+    <div className="coach-placeholder" data-testid="coach-placeholder">
+      <div className="skeleton skeleton-line" />
+      <div className="skeleton skeleton-line short" />
+      <div className="skeleton skeleton-block" />
+      <div className="skeleton skeleton-line short" />
+      <div className="skeleton skeleton-block small" />
+      <p>HUD 教学面板不在本任务范围内，右侧先留空位。</p>
     </div>
   );
 }

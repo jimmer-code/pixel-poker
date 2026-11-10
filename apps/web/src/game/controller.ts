@@ -1,6 +1,12 @@
 // 游戏控制器：纯 TS，不依赖 React / Pixi。异步主循环 + 可注入时钟，Node 里可单测。
 // AI 公平性（PLAN 6.4.1）：Bot 只拿到 observe() 的 Observation，控制器从不把 TableState 传出去。
-import type { Bot, BotDecision } from "@pp/bots";
+import {
+  botView,
+  createNoviceBot,
+  isLegalAction,
+  type Bot,
+  type BotDecision,
+} from "@pp/bots";
 import {
   applyAction,
   createTable,
@@ -16,7 +22,6 @@ import {
   type TableState,
 } from "@pp/engine";
 import { describeHand, type Card, type Rng } from "@pp/evaluator";
-import { PlaceholderBot } from "./placeholderBot";
 
 export type Speed = "slow" | "normal" | "fast" | "max";
 
@@ -39,7 +44,6 @@ const HAND_END_MS = 2000; // 一手结束停 2 秒展示结果（任务要求）
 const DEAL_MS = 280;
 const HERO_SEAT: SeatIndex = 0;
 const BOT_NAMES = ["岩石张", "疯子杰", "跟注鱼", "老手陈", "新手林"] as const;
-const BOT_AGGRESSION = [0.75, 1.3, 0.95, 1.05, 0.85] as const;
 
 export interface SeatView {
   seat: SeatIndex;
@@ -103,7 +107,7 @@ export interface GameView {
 
 export interface GameOptions {
   rng: Rng;
-  /** 5 个对手 Bot；不传就用占位 Bot，以后换 NoviceBot 只改这里。 */
+  /** 5 个对手 Bot；不传就用 createSeatBot（NoviceBot）。 */
   bots?: Bot[];
   heroName?: string;
   startingStack?: number;
@@ -129,10 +133,17 @@ const defaultSleep = (ms: number): Promise<void> =>
 
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
+/**
+ * 座位 → Bot 的唯一工厂。T-8 的风格 Bot 以后也接到这里，按 seat 返回不同画像。
+ * 自动打的玩家座位也用同一类 NoviceBot。
+ */
+export function createSeatBot(seat: SeatIndex): Bot {
+  const name = seat === HERO_SEAT ? "自动玩家" : (BOT_NAMES[seat - 1] ?? "新手");
+  return createNoviceBot({ name });
+}
+
 export function defaultBots(): Bot[] {
-  return BOT_NAMES.map(
-    (name, i) => new PlaceholderBot(name, { aggression: BOT_AGGRESSION[i] ?? 1 }),
-  );
+  return [1, 2, 3, 4, 5].map((seat) => createSeatBot(seat as SeatIndex));
 }
 
 export class GameController {
@@ -171,7 +182,7 @@ export class GameController {
     this.autoplayHands = opts.autoplay?.hands ?? null;
     this.holdShowdownMs = opts.holdShowdownMs ?? null;
     this.autoplayBot = opts.autoplay
-      ? (opts.autoplay.bot ?? new PlaceholderBot("自动玩家", { aggression: 1.1 }))
+      ? (opts.autoplay.bot ?? createSeatBot(HERO_SEAT))
       : null;
     this.heroAutoRebuy = opts.autoplay != null;
 
@@ -187,7 +198,7 @@ export class GameController {
       stack: opts.heroStack ?? this.startingStack,
     });
     for (let i = 0; i < 5; i++) {
-      const bot = bots[i] ?? new PlaceholderBot(BOT_NAMES[i] ?? `Bot ${i}`);
+      const bot = bots[i] ?? createSeatBot((i + 1) as SeatIndex);
       const seat = (i + 1) as SeatIndex;
       this.bots.set(seat, bot);
       table = sitDown(table, seat, {
@@ -239,7 +250,7 @@ export class GameController {
     if (this.phase !== "hero" || !this.heroResolve) return false;
     const la = legalActions(this.state);
     if (!la || la.seat !== HERO_SEAT) return false;
-    if (!isLegalChoice(la, action)) return false;
+    if (!isLegalAction(action, la)) return false;
     const resolve = this.heroResolve;
     this.heroResolve = null;
     resolve(action);
@@ -368,7 +379,7 @@ export class GameController {
         }
         let decision: BotDecision | null = null;
         try {
-          decision = bot.decide(obs, this.rng);
+          decision = bot.decide(botView(obs), this.rng);
         } catch (err) {
           this.recordError(`${bot.name} 决策失败：${messageOf(err)}`);
         }
@@ -454,7 +465,7 @@ export class GameController {
       const bot = st.seat === HERO_SEAT ? this.autoplayBot : this.bots.get(st.seat);
       if (!bot?.onHandEnd) continue;
       try {
-        bot.onHandEnd(observe(this.state, st.seat));
+        bot.onHandEnd(botView(observe(this.state, st.seat)));
       } catch (err) {
         this.recordError(`${bot.name} onHandEnd 失败：${messageOf(err)}`);
       }
@@ -613,29 +624,4 @@ function fallbackAction(la: LegalActions): Action {
   if (la.canCheck) return { type: "check" };
   if (la.callAmount > 0) return { type: "call" };
   return { type: "fold" };
-}
-
-/** 玩家 UI 传进来的动作先按 legal 校验，避免把非法动作送进引擎。 */
-export function isLegalChoice(la: LegalActions, action: Action): boolean {
-  switch (action.type) {
-    case "fold":
-      return la.canFold;
-    case "check":
-      return la.canCheck;
-    case "call":
-      return la.callAmount > 0;
-    case "bet":
-    case "raise": {
-      const range = la.betRange;
-      return (
-        range !== null &&
-        range.kind === action.type &&
-        Number.isInteger(action.to) &&
-        action.to >= range.min &&
-        action.to <= range.max
-      );
-    }
-    default:
-      return false;
-  }
 }

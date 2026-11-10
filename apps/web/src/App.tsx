@@ -8,7 +8,11 @@ import { SettingsDialog } from "./ui/SettingsDialog";
 import { TableScreen } from "./ui/TableScreen";
 
 export function App() {
-  const debug = useMemo(() => readDebugOptions(window.location.search), []);
+  const debugEnabled = import.meta.env.DEV || import.meta.env.VITE_E2E === "1";
+  const debug = useMemo(
+    () => readDebugOptions(window.location.search, debugEnabled),
+    [debugEnabled],
+  );
   const [speed, setSpeed] = useState<Speed>(() => debug.speed ?? loadSpeed());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [controller, setController] = useState<GameController | null>(null);

@@ -1,19 +1,26 @@
-// PC / 手机布局判定：只依赖视口尺寸，纯函数，方便单测和折叠屏实时切换。
-export type LayoutMode = "pc" | "mobile";
+// PC / 平板 / 手机布局判定：只依赖视口尺寸，纯函数，方便单测和折叠屏实时切换。
+export type LayoutMode = "pc" | "tablet" | "mobile";
 
 /**
- * PC：横向或接近方形的大屏（PLAN 10.2 的折叠屏展开 884×1000 也属于这里）。
- * 手机：竖屏窄屏（折叠状态 412×915、iPhone 375×812）。
+ * - tablet：接近方形的大屏（折叠屏展开 884×1000 等）。用 425×340 的基础分辨率 ×2，
+ *   让牌桌宽度达到视口 85% 以上；教练面板改为底部抽屉。
+ * - pc：横向大屏，480×270 ×整数倍 + 右侧教练面板。
+ * - mobile：竖屏窄屏，270×480 ×整数倍 + 底部抽屉。
  */
 export function layoutFor(width: number, height: number): LayoutMode {
   if (!(width > 0) || !(height > 0)) return "pc";
   const aspect = width / height;
+  // 425×340 的 2× 是 850×680，需要视口宽 ≥ 870、高 ≥ 990 才能放进底部抽屉。
+  if (aspect >= 0.78 && aspect <= 1.3 && width >= 870 && width <= 1000 && height >= 990) {
+    return "tablet";
+  }
   return aspect >= 0.8 && width >= 640 ? "pc" : "mobile";
 }
 
-/** 像素画布的基础分辨率（PLAN 10.2）。 */
+/** 像素画布的基础分辨率。 */
 export const BASE_SIZE: Record<LayoutMode, { width: number; height: number }> = {
   pc: { width: 480, height: 270 },
+  tablet: { width: 425, height: 340 },
   mobile: { width: 270, height: 480 },
 };
 

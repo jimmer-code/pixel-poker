@@ -7,7 +7,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const CASES = [
   { name: "pc-1280x800", width: 1280, height: 800, layout: "pc" },
   { name: "mobile-375x812", width: 375, height: 812, layout: "mobile" },
-  { name: "fold-open-884x1000", width: 884, height: 1000, layout: "pc" },
+  { name: "fold-open-884x1000", width: 884, height: 1000, layout: "tablet" },
   { name: "fold-closed-412x915", width: 412, height: 915, layout: "mobile" },
 ];
 
