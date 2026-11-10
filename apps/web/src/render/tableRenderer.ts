@@ -50,6 +50,10 @@ const STREET_LABEL: Record<string, string> = {
 
 const SPEED_ANIM: Record<Speed, number> = { slow: 1.4, normal: 1, fast: 0.5, max: 0 };
 
+/** 联机复用牌桌时追加的可选字段（不改变单机 GameView 的结构）。 */
+type TableView = GameView & { tableLabel?: string };
+type TableSeat = SeatView & { note?: string | null };
+
 interface SeatSlot {
   x: number;
   y: number;
@@ -357,6 +361,8 @@ export class TableRenderer {
     this.drawBoard(view, prev, anim);
     this.drawPot(view);
     for (const seat of this.sortSeats(view.seats)) this.drawSeat(view, seat, prev, anim);
+    // 下注额/筹码最后画：任何座位框或底牌都不能盖住它。
+    for (const seat of view.seats) this.drawBetChips(view, seat, prev, anim);
   }
 
   private sortSeats(seats: SeatView[]): SeatView[] {
@@ -382,7 +388,8 @@ export class TableRenderer {
     if (!this.content) return;
     const { width } = this.layout;
     const wide = this.mode === "pc" || this.mode === "tablet";
-    const title = makeText(wide ? "PIXEL POKER · 自由桌" : "自由桌", COLORS.ink, 12);
+    const label = (view as TableView).tableLabel ?? "自由桌";
+    const title = makeText(wide ? `PIXEL POKER · ${label}` : label, COLORS.ink, 12);
     title.position.set(8, 6);
     this.content.addChild(title);
 
@@ -451,15 +458,32 @@ export class TableRenderer {
     this.content.addChild(text);
   }
 
-  /** 底牌/亮牌的落点：自己放在座位上方；顶部座位放左侧，避免和公共牌挤在一起。 */
+  /**
+   * 底牌/亮牌的落点：自己优先放在座位上方；顶部座位放不下时放下方，
+   * 其他座位朝桌心方向放。最后统一夹到画布内，所有牌都完整可见。
+   */
   private cardSpot(seat: SeatView, slot: SeatSlot): { x: number; y: number } {
-    const { table, plateW, plateH } = this.layout;
-    if (seat.isHero) return { x: slot.x, y: slot.y - (plateH / 2 + 24) };
-    if (slot.y < table.cy) {
-      return { x: slot.x - (plateW / 2 + 18), y: slot.y + 8 };
+    const { table, plateW, plateH, width, height } = this.layout;
+    let spot: { x: number; y: number };
+    if (seat.isHero) {
+      const above = slot.y - (plateH / 2 + 24);
+      spot =
+        above > 24
+          ? { x: slot.x, y: above }
+          : { x: slot.x, y: slot.y + plateH / 2 + 24 };
+    } else if (slot.y < table.cy) {
+      spot = { x: slot.x - (plateW / 2 + 18), y: slot.y + 8 };
+    } else {
+      const dir = unitToward({ x: table.cx, y: table.cy }, slot);
+      spot = { x: slot.x + dir.x * 54, y: slot.y + dir.y * 54 };
     }
-    const dir = unitToward({ x: table.cx, y: table.cy }, slot);
-    return { x: slot.x + dir.x * 54, y: slot.y + dir.y * 54 };
+    // 自己的牌 22×30，别人的牌背 10×14；留出半张牌 + 边缘的余量。
+    const marginX = seat.isHero ? 24 : 12;
+    const marginY = seat.isHero ? 16 : 8;
+    return {
+      x: Math.min(width - marginX, Math.max(marginX, spot.x)),
+      y: Math.min(height - marginY, Math.max(marginY, spot.y)),
+    };
   }
 
   private drawSeat(view: GameView, seat: SeatView, prev: GameView | null, anim: boolean): void {
@@ -467,7 +491,6 @@ export class TableRenderer {
     const slot = this.layout.seats[seat.seat];
     if (!slot) return;
     const { plateW, plateH } = this.layout;
-    const dir = unitToward({ x: this.layout.table.cx, y: this.layout.table.cy }, slot);
     const plate = new Container();
     plate.position.set(slot.x - plateW / 2, slot.y - plateH / 2);
     plate.alpha = seat.folded ? 0.48 : 1;
@@ -536,10 +559,28 @@ export class TableRenderer {
       plate.addChild(d);
     }
 
-    if (seat.thinking) {
+    const note = (seat as TableSeat).note ?? null;
+    if (note !== null || seat.thinking) {
       const below = slot.y - plateH / 2 < 20;
-      const hint = makeText("思考中…", COLORS.accent, 12, "center");
-      hint.position.set(plateW / 2, below ? plateH + 6 : -16);
+      const offline = note !== null && note.startsWith("重连");
+      const hint = makeText(
+        note ?? "思考中…",
+        offline ? COLORS.red : COLORS.accent,
+        note !== null ? 10 : 12,
+        "center",
+      );
+      let hintY = below ? plateH + 6 : -16;
+      if (seat.isHero) {
+        // 自己座位的倒计时/状态不能被自己的手牌盖住：放在手牌的另一侧。
+        const spot = this.cardSpot(seat, slot);
+        const plateTop = slot.y - plateH / 2;
+        const cardHalf = seat.holeCards ? 15 : 0;
+        const absoluteY =
+          spot.y < slot.y ? spot.y - cardHalf - 12 : spot.y + cardHalf + 12;
+        hintY = absoluteY - plateTop;
+        hintY = Math.min(hintY, this.layout.height - 2 - plateTop);
+      }
+      hint.position.set(plateW / 2, hintY);
       plate.addChild(hint);
     }
 
@@ -555,41 +596,6 @@ export class TableRenderer {
       plate.addChild(win);
     }
     this.content.addChild(plate);
-
-    // 本街下注：筹码图标 + 数字，靠近桌心
-    if (seat.committedThisStreet > 0) {
-      const bx = slot.x + dir.x * 74;
-      const by = slot.y + dir.y * 74;
-      const bet = new Container();
-      const icon = chipIcon(8);
-      bet.addChild(icon);
-      const amount = makeText(`${seat.committedThisStreet}`, COLORS.cream, 12);
-      amount.position.set(11, 0);
-      bet.addChild(amount);
-      bet.position.set(bx - 14, by - 6);
-      this.content.addChild(bet);
-      if (
-        anim &&
-        prev &&
-        prev.handId === view.handId &&
-        seat.committedThisStreet > (prev.seats.find((s) => s.seat === seat.seat)?.committedThisStreet ?? 0)
-      ) {
-        const flying = chipIcon(8);
-        const from = { x: slot.x + dir.x * 10, y: slot.y + dir.y * 10 };
-        flying.position.set(from.x, from.y);
-        this.fx?.addChild(flying);
-        this.addTween(
-          flying,
-          from.x,
-          from.y,
-          this.layout.pot.x - 4,
-          this.layout.pot.y + 6,
-          260,
-          0.2,
-          true,
-        );
-      }
-    }
 
     // 底牌：自己看自己的；摊牌时对手亮牌；其余对手只画牌背。
     if (seat.holeCards) {
@@ -634,6 +640,51 @@ export class TableRenderer {
           true,
         );
       }
+    }
+  }
+
+  /** 本街下注：筹码图标 + 数字，靠近桌心；在全部座位之后绘制，避免被座位框遮挡。 */
+  private drawBetChips(
+    view: GameView,
+    seat: SeatView,
+    prev: GameView | null,
+    anim: boolean,
+  ): void {
+    if (!this.content || seat.committedThisStreet <= 0) return;
+    const slot = this.layout.seats[seat.seat];
+    if (!slot) return;
+    const dir = unitToward({ x: this.layout.table.cx, y: this.layout.table.cy }, slot);
+    const bx = slot.x + dir.x * 74;
+    const by = slot.y + dir.y * 74;
+    const bet = new Container();
+    const icon = chipIcon(8);
+    bet.addChild(icon);
+    const amount = makeText(`${seat.committedThisStreet}`, COLORS.cream, 12);
+    amount.position.set(11, 0);
+    bet.addChild(amount);
+    bet.position.set(bx - 14, by - 6);
+    this.content.addChild(bet);
+    if (
+      anim &&
+      prev &&
+      prev.handId === view.handId &&
+      seat.committedThisStreet >
+        (prev.seats.find((s) => s.seat === seat.seat)?.committedThisStreet ?? 0)
+    ) {
+      const flying = chipIcon(8);
+      const from = { x: slot.x + dir.x * 10, y: slot.y + dir.y * 10 };
+      flying.position.set(from.x, from.y);
+      this.fx?.addChild(flying);
+      this.addTween(
+        flying,
+        from.x,
+        from.y,
+        this.layout.pot.x - 4,
+        this.layout.pot.y + 6,
+        260,
+        0.2,
+        true,
+      );
     }
   }
 

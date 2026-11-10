@@ -144,6 +144,8 @@ export type RoomConfig = z.infer<typeof roomConfigSchema>;
 export const roomSnapshotSchema = z.object({
   roomId: z.string(),
   status: z.enum(["lobby", "running", "paused"]),
+  /** 真人掉线后服务器保留座位的宽限期（毫秒），前端据此显示「重连中 xx 秒」 */
+  reconnectGraceMs: z.number().int().positive(),
   hostId: z.string().nullable(),
   config: roomConfigSchema,
   /** 长度 = config.seats；空位为 null */

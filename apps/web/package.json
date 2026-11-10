@@ -18,6 +18,7 @@
     "@pp/engine": "workspace:*",
     "@pp/evaluator": "workspace:*",
     "@pp/progress": "workspace:*",
+    "@pp/protocol": "workspace:*",
     "@pp/solver": "workspace:*",
     "@pp/strategy": "workspace:*",
     "marked": "^18.2.0",

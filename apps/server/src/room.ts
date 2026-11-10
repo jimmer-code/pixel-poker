@@ -670,6 +670,7 @@ export class Room {
     return {
       roomId: this.id,
       status: this.running ? "running" : this.state.handId > 0 ? "paused" : "lobby",
+      reconnectGraceMs: this.defaults.reconnectGraceMs,
       hostId: host?.playerId ?? null,
       config: this.config,
       seats,

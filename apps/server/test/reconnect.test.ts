@@ -88,6 +88,8 @@ describe("断线重连", () => {
     expect(p2b.playerId).toBe(p2.playerId); // 同一玩家
     // 收到当前房间快照 + 自己的 obs（同一手牌自己的底牌还在）
     await drive(clock, () => p2b.lastRoom() != null && p2b.lastObs() != null);
+    // 宽限期由服务器下发，前端不再硬编码 60 秒
+    expect(p2b.lastRoom()!.snapshot.reconnectGraceMs).toBe(srv.gs.config.reconnectGraceMs);
     expect(seatOf(p2b, 1)?.playerId).toBe(p2.playerId);
     expect(p2b.lastObs()!.observation.handId).toBeGreaterThanOrEqual(handId1);
     p2b.autoPlay = true;
