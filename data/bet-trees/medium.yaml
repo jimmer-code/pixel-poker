@@ -1,0 +1,14 @@
+# 中等树：翻牌两种尺度，转牌/河牌各一种 + 河牌全下
+name: medium
+flop:
+  bet: "33%, 75%"
+  raise: "3x"
+turn:
+  bet: "66%"
+  raise: "3x"
+river:
+  bet: "75%, a"
+  raise: "3x"
+addAllinThreshold: 1.5
+forceAllinThreshold: 0.15
+mergingThreshold: 0.1

@@ -9,6 +9,7 @@ export const BOT_STYLE_LABELS: Record<BotStyle, string> = {
   maniac: "疯子",
   fish: "鱼",
   reg: "老手",
+  gto: "GTO",
 };
 
 export const BOT_DIFFICULTY_LABELS: Record<BotDifficulty, string> = {
