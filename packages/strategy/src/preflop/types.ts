@@ -43,5 +43,11 @@ export interface PreflopTable {
   reach?: Partial<Record<HandClass, number>>;
   /** 169 个类别中出现的项给出频率；未出现的类别 = 100% fold */
   strategy: Record<HandClass, ActionFrequencies>;
+  /**
+   * 合成兜底表标记：上游缺该条 line 时由查询层按近似规则生成
+   * （目前只有 vs-4bet 全下的 BTN-vs-UTG / BTN-vs-CO 两张）。
+   * 真实转换数据不带此字段；可用 isSyntheticPreflopTable 判定。
+   */
+  synthetic?: boolean;
   source: PreflopSource;
 }

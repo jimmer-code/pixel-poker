@@ -32,6 +32,41 @@ const TABLE_INDEX = new Map<string, PreflopTable>(
 );
 
 /**
+ * 上游缺 vs-4bet 全下线的位置对（BTN 被 UTG / CO 4bet 全下）用定尺表合成兜底：
+ * call = 原 call + 原 allin（以及原 raise 若有），fold = 原 fold；reach 沿用。
+ * 合成表只进查询索引——不写数据文件、不进 PREFLOP_TABLES_ALL；
+ * 标 synthetic:true、id 加 "-synth" 后缀，界面/调用方可据此标「近似」。
+ */
+const SYNTH_VS4BET_ALLIN = new Map<string, PreflopTable>();
+for (const t of PREFLOP_TABLES) {
+  if (t.spot.kind !== "vs-4bet") continue;
+  const key = spotKey({ ...t.spot, facing: "allin" as const });
+  if (TABLE_INDEX.has(key)) continue; // 上游有真表的位置对不合成
+  const strategy = {} as PreflopTable["strategy"];
+  for (const [hc, f] of Object.entries(t.strategy)) {
+    const freqs: ActionFrequencies = {};
+    const call = (f.call ?? 0) + (f.allin ?? 0) + (f.raise ?? 0);
+    if (f.fold !== undefined && f.fold > 0) freqs.fold = f.fold;
+    if (call > 0) freqs.call = call;
+    strategy[hc as HandClass] = freqs;
+  }
+  SYNTH_VS4BET_ALLIN.set(key, {
+    ...t,
+    id: `${t.id}-synth`,
+    spot: { ...t.spot, facing: "allin" as const },
+    raiseSizeBb: undefined, // 面对全下没有可加注尺度
+    synthetic: true,
+    strategy,
+  });
+}
+for (const [key, t] of SYNTH_VS4BET_ALLIN) TABLE_INDEX.set(key, t);
+
+/** 该表是否是查询层合成的兜底表（上游没有这条 line，用近似规则生成）。 */
+export function isSyntheticPreflopTable(t: PreflopTable): boolean {
+  return t.synthetic === true;
+}
+
+/**
  * T-4 的范围表集合（65 张，返回副本，外部修改不影响内部索引）。
  * 不含 vs-4bet 全下表（PREFLOP_TABLES_VS4BET_ALLIN）——它们仍能通过
  * getPreflopTable / preflopFrequencies / rangeOf 按 facing:"allin" 查询。

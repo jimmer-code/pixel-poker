@@ -150,7 +150,8 @@ export const PREFLOP_TABLES: PreflopTable[] = [
 
 /**
  * 面对 4bet 全下的表（T-23）：Leakproof 里与定尺 4bet 并行的 13 条全下线。
- * 上游 (BTN,UTG)、(BTN,CO) 两对没有全下节点，故比定尺表少 2 张。
+ * 上游 (BTN,UTG)、(BTN,CO) 两对没有全下节点，故比定尺表少 2 张；
+ * 这两对在查询层由定尺表合成兜底（见 query.ts，synthetic:true）。
  * 单独成列而不是并入 PREFLOP_TABLES：保持 T-4 的 65 张表集合（及
  * loadPreflopTables 返回长度）不变，所有查询 API 按 spot.facing 区分两条线。
  */

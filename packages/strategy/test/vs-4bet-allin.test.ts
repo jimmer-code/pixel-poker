@@ -14,6 +14,7 @@ import {
 import {
   classifyPreflopSpot,
   getPreflopTable,
+  isSyntheticPreflopTable,
   PREFLOP_TABLES_ALL,
   PREFLOP_TABLES_VS4BET_ALLIN,
   preflopFrequencies,
@@ -66,11 +67,21 @@ describe("vs-4bet 全下表", () => {
     }
   });
 
-  it("上游没有全下线的位置对返回 null（定尺表仍在）", () => {
+  it("上游没有全下线的位置对由定尺表合成兜底（synthetic:true）", () => {
     for (const [hero, fourBettor] of MISSING_PAIRS) {
-      expect(getPreflopTable(spot(hero, fourBettor, true))).toBeNull();
-      expect(getPreflopTable(spot(hero, fourBettor, false))).not.toBeNull();
+      const t = getPreflopTable(spot(hero, fourBettor, true));
+      expect(t, `${hero}-vs-${fourBettor}`).not.toBeNull();
+      expect(t!.synthetic).toBe(true);
+      expect(isSyntheticPreflopTable(t!)).toBe(true);
+      expect(t!.id).toMatch(/-synth$/);
+      expect(t!.spot).toEqual(spot(hero, fourBettor, true));
+      // 定尺表仍在，且真表不是合成表
+      const sized = getPreflopTable(spot(hero, fourBettor, false))!;
+      expect(isSyntheticPreflopTable(sized)).toBe(false);
     }
+    // PREFLOP_TABLES_ALL 保持 78 张真实转换表，不含合成表
+    expect(PREFLOP_TABLES_ALL).toHaveLength(78);
+    expect(PREFLOP_TABLES_ALL.every((t) => !isSyntheticPreflopTable(t))).toBe(true);
   });
 
   it("每张表只含 call / fold，频率和为 1", () => {
@@ -136,6 +147,49 @@ describe("vs-4bet 全下表", () => {
   });
 });
 
+describe("合成兜底表（上游缺线的 vs-4bet 全下）", () => {
+  it("两张合成表只含 call / fold，频率和为 1", () => {
+    for (const [hero, fourBettor] of MISSING_PAIRS) {
+      const t = getPreflopTable(spot(hero, fourBettor, true))!;
+      for (const [hc, freqs] of Object.entries(t.strategy)) {
+        for (const a of Object.keys(freqs)) {
+          expect(["call", "fold"], `${t.id} ${hc} ${a}`).toContain(a);
+        }
+        const sum = (freqs.call ?? 0) + (freqs.fold ?? 0);
+        expect(Math.abs(sum - 1), `${t.id} ${hc}`).toBeLessThan(1e-5);
+      }
+    }
+  });
+
+  it("常识点：AA 必跟、72o 必弃", () => {
+    for (const [hero, fourBettor] of MISSING_PAIRS) {
+      const s = spot(hero, fourBettor, true);
+      expect(preflopFrequencies(s, "AA"), `${hero}-vs-${fourBettor} AA`).toEqual({ call: 1 });
+      expect(preflopFrequencies(s, "72o"), `${hero}-vs-${fourBettor} 72o`).toEqual({ fold: 1 });
+    }
+  });
+
+  it("继续比例 = 定尺表 call+allin(+raise)，fold 与定尺表一致", () => {
+    for (const [hero, fourBettor] of MISSING_PAIRS) {
+      const sized = getPreflopTable(spot(hero, fourBettor, false))!;
+      const synth = getPreflopTable(spot(hero, fourBettor, true))!;
+      const classes = new Set([
+        ...Object.keys(sized.strategy),
+        ...Object.keys(synth.strategy),
+      ]) as Set<keyof typeof sized.strategy>;
+      for (const hc of classes) {
+        const sf = sized.strategy[hc] ?? {};
+        const yf = synth.strategy[hc] ?? {};
+        const continueShare = (sf.call ?? 0) + (sf.allin ?? 0) + (sf.raise ?? 0);
+        expect(yf.call ?? 0, `${synth.id} ${hc}`).toBeCloseTo(continueShare, 10);
+        expect(yf.fold ?? 0, `${synth.id} ${hc}`).toBeCloseTo(sf.fold ?? 0, 10);
+      }
+      // reach 沿用定尺表（同一条 3bet 路线）
+      expect(synth.reach).toBe(sized.reach);
+    }
+  });
+});
+
 // ── 用真实引擎构造 4bet 全下局面 ───────────────────────────────
 // 6 人桌 seats 0–5，button=0：0=BTN,1=SB,2=BB,3=UTG,4=HJ,5=CO。
 const UTG = 3, CO = 5;
@@ -164,6 +218,19 @@ function vs4betState(to: number, stacks: { hero?: number; villain?: number } = {
   s = applyAction(s, CO, raiseTo(90));
   for (const seat of [0, 1, 2] as SeatIndex[]) s = applyAction(s, seat, { type: "fold" });
   s = applyAction(s, UTG, raiseTo(to));
+  return s;
+}
+
+/** UTG 开池、BTN 3bet、UTG 4bet 全下，轮到 BTN 决策（上游缺此位置对的全下线）。 */
+function btnVsUtgJam(): TableState {
+  let s = table6();
+  s = applyAction(s, UTG, raiseTo(30));
+  s = applyAction(s, 4, { type: "fold" }); // HJ
+  s = applyAction(s, CO, { type: "fold" });
+  s = applyAction(s, 0, raiseTo(90)); // BTN 3bet
+  s = applyAction(s, 1, { type: "fold" }); // SB
+  s = applyAction(s, 2, { type: "fold" }); // BB
+  s = applyAction(s, UTG, raiseTo(1000)); // UTG 4bet 全下
   return s;
 }
 
@@ -211,6 +278,22 @@ describe("classifyPreflopSpot：4bet 全下识别", () => {
       fourBettor: "UTG",
       facing: "allin",
     });
+  });
+
+  it("上游缺线的位置对（BTN vs UTG）全下落到合成表", () => {
+    const obs = observe(btnVsUtgJam(), 0);
+    const s = classifyPreflopSpot(obs)!;
+    expect(s).toEqual({
+      kind: "vs-4bet",
+      hero: "BTN",
+      fourBettor: "UTG",
+      facing: "allin",
+    });
+    const t = getPreflopTable(s)!;
+    expect(isSyntheticPreflopTable(t)).toBe(true);
+    expect(preflopFrequencies(s, "AA")).toEqual({ call: 1 });
+    // 风格 Bot 走的 continue→allin 路径也能取到频率
+    expect(rangeOf(s, "call").length).toBeGreaterThan(0);
   });
 
   it("4bet 方短筹码：自己的整堆全下也算全下", () => {

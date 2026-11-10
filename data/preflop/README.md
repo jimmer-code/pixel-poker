@@ -9,7 +9,10 @@
   上游同一位置对有「定尺 4bet」和「4bet 全下」两条 line，全下线动作
   只有 fold/allin。转换时把 hero 的 `allin` 动作记为 `call`（面对全下，
   跟注就是全下，与引擎合法动作一致），表内只含 call/fold。
-  上游 (BTN,UTG)、(BTN,CO) 两对没有全下节点，故比定尺表少 2 张。
+  上游 (BTN,UTG)、(BTN,CO) 两对没有全下节点，故比定尺表少 2 张；
+  这两对在查询层由定尺表合成兜底（`call = 原 call+allin(+raise)`，
+  `fold = 原 fold`，标 `synthetic:true`、id 加 `-synth`），
+  不写成本目录的数据文件。
 
 ## 来源与署名
 
