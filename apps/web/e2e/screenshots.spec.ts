@@ -29,6 +29,7 @@ for (const item of CASES) {
     // 1) 轮到玩家行动（固定 seed，Bot 在极速下瞬间行动，画面停在玩家决策点）
     await page.goto("/?seed=3&speed=max");
     await page.getByTestId("start-game").click();
+    await page.getByTestId("roster-start").click();
     await page.waitForSelector("[data-testid=action-bar][data-waiting=true]");
     await expect(page.locator("[data-layout]")).toHaveAttribute("data-layout", item.layout);
     await page.waitForTimeout(800);

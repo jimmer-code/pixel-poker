@@ -8,6 +8,7 @@ test("生产构建里调试参数（autoplay/seed/hold/speed）完全无效", as
   await expect(page.getByTestId("autoplay-status")).toHaveCount(0);
 
   await page.getByTestId("start-game").click();
+  await page.getByTestId("roster-start").click();
   await expect(page.locator("[data-layout]")).toBeVisible();
   await expect(page.getByTestId("speed-chip")).toHaveText("正常");
   await expect(page.getByTestId("autoplay-status")).toHaveCount(0);

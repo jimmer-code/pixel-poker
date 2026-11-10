@@ -40,11 +40,18 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
   const mode = useLayoutMode();
   const result = view.done ? null : view.result;
 
+  // 名字画在 Pixi 画布里，DOM 断言用 data-opponents 拿 5 个对手的座位名（T-21 e2e）。
+  const opponentNames = view.seats
+    .filter((seat) => !seat.isHero)
+    .map((seat) => seat.name)
+    .join("|");
+
   return (
     <div
       className="game-screen"
       data-layout={mode}
       data-autoplay={view.autoplayTarget !== null ? "true" : undefined}
+      data-opponents={opponentNames}
     >
       <header className="topbar">
         <button type="button" className="btn btn-ghost" data-testid="back-menu" onClick={onExit}>

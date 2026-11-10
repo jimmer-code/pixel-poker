@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cryptoRng, seededRng } from "@pp/evaluator";
 import { readDebugOptions } from "./debug";
 import { GameController, type Speed } from "./game/controller";
-import { loadSpeed, saveSpeed } from "./settings";
+import { rosterBots, type TableRoster } from "./game/roster";
+import { loadSpeed, loadTableRoster, saveSpeed } from "./settings";
 import { MenuScreen } from "./ui/MenuScreen";
 import { SettingsDialog } from "./ui/SettingsDialog";
 import { TableScreen } from "./ui/TableScreen";
 import { LearnScreen } from "./learn/LearnScreen";
 import { OnlineScreen } from "./online/OnlineScreen";
+import { AboutScreen } from "./about/AboutScreen";
 
 export function App() {
   const debugEnabled = import.meta.env.DEV || import.meta.env.VITE_E2E === "1";
@@ -18,24 +20,29 @@ export function App() {
   const [speed, setSpeed] = useState<Speed>(() => debug.speed ?? loadSpeed());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [controller, setController] = useState<GameController | null>(null);
-  const [screen, setScreen] = useState<"menu" | "learn" | "online">(() =>
+  const [screen, setScreen] = useState<"menu" | "learn" | "online" | "about">(() =>
     // 邀请链接 /?room=<id> 直接进联机流程（T-15），其余仍是主菜单。
     new URLSearchParams(window.location.search).has("room") ? "online" : "menu",
   );
   const controllerRef = useRef<GameController | null>(null);
 
-  const startGame = useCallback(() => {
-    controllerRef.current?.stop();
-    const next = new GameController({
-      rng: debug.seed !== null ? seededRng(debug.seed) : cryptoRng(),
-      speed,
-      ...(debug.autoplay !== null ? { autoplay: { hands: debug.autoplay } } : {}),
-      holdShowdownMs: debug.holdShowdown ? 60_000 : null,
-    });
-    controllerRef.current = next;
-    setController(next);
-    next.start();
-  }, [debug, speed]);
+  const startGame = useCallback(
+    (roster?: TableRoster) => {
+      controllerRef.current?.stop();
+      const next = new GameController({
+        rng: debug.seed !== null ? seededRng(debug.seed) : cryptoRng(),
+        speed,
+        // 选对手界面传进来的阵容；调试参数自动开局时用本地记住的那桌。
+        bots: rosterBots(roster ?? loadTableRoster()),
+        ...(debug.autoplay !== null ? { autoplay: { hands: debug.autoplay } } : {}),
+        holdShowdownMs: debug.holdShowdown ? 60_000 : null,
+      });
+      controllerRef.current = next;
+      setController(next);
+      next.start();
+    },
+    [debug, speed],
+  );
 
   const exitToMenu = useCallback(() => {
     controllerRef.current?.stop();
@@ -73,12 +80,15 @@ export function App() {
         <LearnScreen onExit={() => setScreen("menu")} />
       ) : screen === "online" ? (
         <OnlineScreen onExit={() => setScreen("menu")} />
+      ) : screen === "about" ? (
+        <AboutScreen onExit={() => setScreen("menu")} />
       ) : (
         <MenuScreen
           onStart={startGame}
           onSettings={() => setSettingsOpen(true)}
           onLearn={() => setScreen("learn")}
           onOnline={() => setScreen("online")}
+          onAbout={() => setScreen("about")}
         />
       )}
       {settingsOpen && (

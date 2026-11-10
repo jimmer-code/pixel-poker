@@ -88,6 +88,8 @@ export function HostControls({ view, client }: Props) {
           <select
             data-testid="online-bot-difficulty"
             value={difficulty}
+            disabled={style === "gto"}
+            title={style === "gto" ? "GTO 没有难度档" : undefined}
             onChange={(event) => setDifficulty(event.target.value as BotDifficulty)}
           >
             {BOT_DIFFICULTIES.map((item) => (
