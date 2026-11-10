@@ -1,0 +1,33 @@
+# 一句话原因模板（PLAN 6.1B）：reasonKey → 中文句子。
+# {name} 是占位符，由 grade()/heuristics 的参数填入。数字一律来自引擎。
+templates:
+  # —— 评级（有 EV）——
+  grade.best: "这手牌就该这么打，EV 损失约 {lossPct}% 底池（{lossBb}bb），基本为零。"
+  grade.mixed: "GTO 在这里是混合策略，{action} 占 {freq}%：选哪个都算最佳，但要保持混合，别永远打同一招。"
+  grade.ok: "EV 损失约 {lossPct}% 底池（{lossBb}bb），可接受；GTO 更常选 {best}。"
+  grade.mistake: "EV 损失约 {lossPct}% 底池（{lossBb}bb）：这里更好的选择是 {best}。"
+  grade.blunder: "EV 损失高达 {lossPct}% 底池（{lossBb}bb）：{action} 在这里是大错，应该 {best}。"
+  # —— 评级（L1 翻前表无 EV，按频率）——
+  l1.freq.best: "翻前范围表里 {action} 是标准打法（频率 {freq}%）。"
+  l1.freq.mixed: "翻前表里这手牌是混合打法（{action} 占 {freq}%），这么打没问题。"
+  l1.freq.low: "翻前表里 {action} 只占 {freq}%：低频打法，更常规的选择是 {best}。"
+  l1.freq.zero: "翻前范围里从不 {action}（频率 0%），标准打法是 {best}。"
+  # —— 尺度映射 ——
+  size.mapped: "你的下注尺度不在抽象树里，已按 {sizes} 近似。"
+  # —— 概念 / 推理链 ——
+  range.advantage: "这个牌面你的整体范围比对手强（范围优势），GTO 倾向高频小注。"
+  nut.advantage: "这个牌面你有坚果优势（最强的牌更可能在你这边），GTO 倾向用大尺度。"
+  mdf.call: "对手下注后你的 MDF 约 {mdf}%：弃太多会被随便诈唬剥削，需要继续防守。"
+  potodds.enough: "跟注 {call} 争 {pot} 的底池需要 {need}% 胜率；你有约 {equity}%，跟注不亏。"
+  potodds.short: "需要 {need}% 胜率才够跟注，你只有约 {equity}%，该弃牌。"
+  multiway.bluff-down: "多人底池里有人有牌的概率大增，诈唬频率要显著降低。"
+  multiway.value-up: "多人底池价值下注门槛提高：更可能被跟住，只拿强牌下注。"
+  spr.low: "SPR 只有 {spr}：顶对级别的牌倾向直接全下或弃牌，别慢慢打。"
+  river.bluffcatch: "你的牌只能赢诈唬；要跟注，得判断对手在这里的诈唬够不够多。"
+  texture.dry: "牌面干燥、连接性差：c-bet 可以高频小注。"
+  texture.wet: "牌面湿润、听牌多：下注频率要降，尺度反而要大一些。"
+  monotone.caution: "单色面：没同花时很容易被反超，下注要更谨慎。"
+  thin.value: "河牌权益够高但不算坚果，适合中等尺度拿薄价值。"
+  value.raise: "权益约 {equity}% 够强：跟注之外混一部分加注，把价值拿满。"
+  giveup.weak: "牌太弱又没赔率，多人底池直接放弃，把诈唬留给更好的机会。"
+  heuristic.l4: "多人底池没有精确的 GTO 解，以上是启发式建议（标注 L4）。"
