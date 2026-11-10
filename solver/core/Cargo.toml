@@ -1,0 +1,10 @@
+[package]
+name = "pp-solver-core"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "pixel-poker solver wrapper: shared spec parsing, solve loop and result extraction"
+
+[dependencies]
+postflop-solver = { path = "../vendor/postflop-solver", default-features = false }
+serde = { version = "1", features = ["derive"] }

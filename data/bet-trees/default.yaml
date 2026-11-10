@@ -1,0 +1,17 @@
+# 默认下注树（PLAN.md 7.2「下注尺度抽象（初版）」）
+# bet/raise 字符串语法沿用 postflop-solver 的 BetSizeOptions：
+#   "33%" = 底池的 33%，"3x" = 上一次下注额的 3 倍，"a" = 全下
+name: default
+flop:
+  bet: "33%, 75%"
+  raise: "3x"
+turn:
+  bet: "50%, 100%"
+  raise: "3x"
+river:
+  bet: "50%, 100%, 150%, a"
+  raise: "3x"
+# 同 postflop-solver TreeConfig 的阈值字段
+addAllinThreshold: 1.5    # 最大下注尺度 <= 1.5 倍底池时追加全下动作
+forceAllinThreshold: 0.15 # 对手跟注后 SPR <= 0.15 时只剩全下
+mergingThreshold: 0.1     # 合并接近的下注尺度（PioSOLVER 同款算法）
