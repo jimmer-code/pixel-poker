@@ -1,0 +1,23 @@
+{
+  "type": "design",
+  "designSystems": [],
+  "primaryDesignSystem": null,
+  "assets": {
+    "HUD 效果图": {
+      "versions": [
+        {
+          "path": "HUD 效果图.html",
+          "createdAt": "2026-11-10T03:35:27.661Z",
+          "status": "needs-review"
+        },
+        {
+          "path": "HUD 效果图 v2.html",
+          "createdAt": "2026-11-10T08:45:07.549Z",
+          "status": "needs-review"
+        }
+      ]
+    }
+  },
+  "createdAt": "2026-11-10T03:35:27.665Z",
+  "updatedAt": "2026-11-10T08:45:07.553Z"
+}

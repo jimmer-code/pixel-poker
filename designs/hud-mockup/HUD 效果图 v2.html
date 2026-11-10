@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Poker · HUD 效果图 v2</title>
+<style>
+@font-face {
+  font-family: "DTS Pixel";
+  src: url("fonts/fusion-pixel-12px-zh_hans.woff2") format("woff2");
+  font-display: swap;
+}
+:root {
+  --paper: #f7f1de; --canvas: #f3ecd9; --surface: #fffaf0; --surface-2: #f1e8d2;
+  --ink: #241d12; --ink-2: #5f5138; --ink-3: #8a795d; --ink-4: #a99878;
+  --edge: #241d12; --edge-soft: rgba(36,29,18,.32); --grid: rgba(36,29,18,.05);
+  --shadow: rgba(36,29,18,.92); --shadow-soft: rgba(36,29,18,.35);
+  --accent: #d95f2b; --accent-soft: rgba(217,95,43,.14);
+  /* action colours — fixed site-wide (PLAN 6.5.2) */
+  --a-fold: #6f8aa6; --a-call: #2f7d4f; --a-raise: #d0442b; --a-allin: #7d1f12;
+  /* four-colour deck */
+  --s-s: #241d12; --s-h: #c8321f; --s-d: #2f6f9f; --s-c: #2c7a4b;
+  --felt: #2f6b4a; --felt-2: #285c40; --felt-edge: #17392a;
+  --font: "DTS Pixel", "PingFang SC", "Hiragino Sans GB", monospace;
+}
+*, *::before, *::after { box-sizing: border-box; border-radius: 0 !important; }
+html, body { margin: 0; background: var(--canvas); color: var(--ink); font-family: var(--font);
+  font-size: 13px; line-height: 1.5; -webkit-font-smoothing: none; }
+body {
+  background-image:
+    repeating-linear-gradient(to right, var(--grid) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(to bottom, var(--grid) 0 1px, transparent 1px 32px);
+}
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+
+/* ---------- page chrome ---------- */
+.page { padding: 40px 48px 80px; display: flex; flex-direction: column; gap: 56px; min-width: 1560px; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.page-head h1 { margin: 0; font-size: 28px; line-height: 1.2; }
+.page-head p { margin: 6px 0 0; color: var(--ink-2); max-width: 760px; }
+.global-switch { display: flex; align-items: center; gap: 12px; }
+.global-switch .label { color: var(--ink-2); }
+.section-title { display: flex; align-items: baseline; gap: 14px; margin: 0 0 16px; }
+.section-title h2 { margin: 0; font-size: 20px; }
+.section-title span { color: var(--ink-3); }
+.note { color: var(--ink-3); font-size: 12px; }
+
+/* ---------- generic pixel atoms ---------- */
+.box { background: var(--surface); border: 2px solid var(--edge); box-shadow: 4px 4px 0 var(--shadow); }
+.seg { display: inline-flex; border: 2px solid var(--edge); background: var(--surface); box-shadow: 3px 3px 0 var(--shadow); }
+.seg button { padding: 6px 14px; }
+.seg button + button { border-left: 2px solid var(--edge); }
+.seg button.on { background: var(--ink); color: var(--paper); }
+.tag { display: inline-block; padding: 1px 6px; border: 2px solid currentColor; font-size: 12px; line-height: 1.4; }
+.kbd { display: inline-block; min-width: 18px; padding: 0 4px; border: 2px solid currentColor; font-size: 12px; line-height: 14px; text-align: center; opacity: .8; }
+.dots { color: var(--ink-3); border-bottom: 2px dotted var(--ink-4); cursor: help; }
+
+/* ---------- cards ---------- */
+.card { width: 46px; height: 64px; background: #fffdf6; border: 2px solid var(--edge); box-shadow: 3px 3px 0 var(--shadow);
+  display: flex; flex-direction: column; justify-content: space-between; padding: 3px 5px; font-size: 18px; line-height: 1; }
+.card .r { font-size: 18px; }
+.card .s { font-size: 26px; align-self: flex-end; }
+.card.s-s { color: var(--s-s); } .card.s-h { color: var(--s-h); } .card.s-d { color: var(--s-d); } .card.s-c { color: var(--s-c); }
+.card.sm { width: 34px; height: 46px; padding: 2px 3px; box-shadow: 2px 2px 0 var(--shadow); }
+.card.sm .r { font-size: 14px; } .card.sm .s { font-size: 18px; }
+.card.back { background:
+  repeating-linear-gradient(45deg, #b8442a 0 4px, #d95f2b 4px 8px); }
+.card.back > * { display: none; }
+
+/* ---------- table ---------- */
+.table-wrap { position: relative; }
+.felt { position: absolute; filter: drop-shadow(6px 6px 0 var(--shadow)); --c: 36px; }
+.felt::before, .felt::after { content: ""; position: absolute; }
+.felt::before { inset: 0; background: var(--felt-edge);
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c)); }
+.felt::after { inset: 8px; --i: calc(var(--c) - 4px); background: var(--felt);
+  background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 2px, transparent 2px 4px);
+  box-shadow: inset 0 0 0 4px var(--felt-2);
+  clip-path: polygon(var(--i) 0, calc(100% - var(--i)) 0, 100% var(--i), 100% calc(100% - var(--i)), calc(100% - var(--i)) 100%, var(--i) 100%, 0 calc(100% - var(--i)), 0 var(--i)); }
+.board { position: absolute; display: flex; gap: 8px; }
+.pot { position: absolute; color: #f7f1de; text-align: center; }
+.pot b { font-size: 16px; }
+.seat { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 112px; }
+.seat .plate { width: 100%; background: var(--surface); border: 2px solid var(--edge); box-shadow: 3px 3px 0 var(--shadow); padding: 4px 6px; text-align: center; }
+.seat .name { font-size: 12px; }
+.seat .stack { font-size: 12px; color: var(--ink-2); }
+.seat .pos { position: absolute; top: -10px; right: -8px; background: var(--ink); color: var(--paper); font-size: 12px; padding: 0 4px; }
+.seat.folded { opacity: .38; }
+.seat.active .plate { outline: 3px solid var(--accent); outline-offset: 2px; }
+.seat .avatar { width: 40px; height: 40px; border: 2px solid var(--edge); display: grid; place-items: center; font-size: 16px; color: var(--paper); box-shadow: 2px 2px 0 var(--shadow); }
+.seat .holes { display: flex; gap: 4px; }
+.bet-chip { position: absolute; display: flex; align-items: center; gap: 6px; color: #f7f1de; font-size: 13px; }
+.bet-chip i { width: 14px; height: 14px; background: var(--a-raise); border: 2px solid var(--edge); box-shadow: inset 0 0 0 2px #f0a071; display: inline-block; }
+.dealer { position: absolute; width: 20px; height: 20px; background: #fffaf0; border: 2px solid var(--edge); font-size: 12px; display: grid; place-items: center; }
+.thinking { position: absolute; color: #f7f1de; font-size: 12px; }
+
+/* ---------- action buttons ---------- */
+.actions { display: flex; gap: 12px; }
+.act { flex: 1; border: 2px solid var(--edge); box-shadow: 4px 4px 0 var(--shadow); padding: 10px 12px; color: #fffaf0; text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.act .t { font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+.act .sub { font-size: 12px; opacity: .85; }
+.act.fold { background: var(--a-fold); } .act.call { background: var(--a-call); } .act.raise { background: var(--a-raise); } .act.allin { background: var(--a-allin); }
+.act .gto { margin-top: 4px; height: 6px; background: rgba(0,0,0,.25); position: relative; }
+.act .gto i { position: absolute; inset: 0 auto 0 0; background: #fffaf0; }
+.size-row { display: flex; gap: 8px; align-items: center; }
+.size-row button { border: 2px solid var(--edge); background: var(--surface); padding: 4px 10px; box-shadow: 2px 2px 0 var(--shadow); }
+.size-row button.on { background: var(--a-raise); color: #fffaf0; }
+
+/* ---------- coach components ---------- */
+.coach { display: flex; flex-direction: column; gap: 14px; }
+.layer { background: var(--surface); border: 2px solid var(--edge); box-shadow: 4px 4px 0 var(--shadow); }
+.layer-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 2px solid var(--edge); background: var(--surface-2); }
+.layer-head .lv { display: flex; align-items: center; gap: 8px; }
+.layer-head .lv b { display: inline-grid; place-items: center; width: 20px; height: 20px; background: var(--ink); color: var(--paper); font-size: 12px; }
+.layer-head .toggle { color: var(--ink-2); font-size: 12px; }
+.layer-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.collapsed .layer-body { display: none; }
+.collapsed .layer-head { border-bottom: 0; }
+
+.verdict { font-size: 16px; line-height: 1.45; }
+.verdict em { font-style: normal; color: var(--a-raise); }
+.verdict .why { display: block; margin-top: 4px; font-size: 13px; color: var(--ink-2); }
+.mixed { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; background: var(--accent-soft); border: 2px dashed var(--accent); font-size: 12px; color: var(--ink-2); }
+.mixed b { color: var(--accent); white-space: nowrap; }
+
+.freq { display: flex; height: 28px; border: 2px solid var(--edge); }
+.freq > div { display: flex; align-items: center; justify-content: center; color: #fffaf0; font-size: 12px; white-space: nowrap; overflow: hidden; }
+.freq .f-fold { background: var(--a-fold); } .freq .f-call { background: var(--a-call); } .freq .f-raise { background: var(--a-raise); } .freq .f-allin { background: var(--a-allin); }
+.freq-legend { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); }
+.freq-legend .pro { display: none; }
+
+.metric-title { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+.metric-title .how { font-size: 12px; color: var(--accent); cursor: pointer; }
+.odds { position: relative; height: 22px; border: 2px solid var(--edge); background: repeating-linear-gradient(90deg, var(--surface-2) 0 10%, var(--surface) 10% 20%); margin: 22px 0 18px; }
+.odds .need { position: absolute; top: -2px; bottom: -2px; left: 30%; width: 3px; background: var(--ink); }
+.odds .need span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; color: var(--ink); margin-bottom: 2px; }
+.odds .have { position: absolute; inset: 0 auto 0 0; width: 32.6%; background: var(--a-call); }
+.odds .have span { position: absolute; top: 100%; right: -1px; transform: translateX(50%); white-space: nowrap; font-size: 12px; color: var(--a-call); margin-top: 2px; }
+.odds-verdict { font-size: 12px; color: var(--a-call); }
+.formula { display: none; font-size: 12px; color: var(--ink-2); background: var(--surface-2); border: 2px solid var(--edge-soft); padding: 6px 8px; }
+
+.outs { display: grid; grid-template-columns: 16px repeat(13, 1fr); gap: 2px; font-size: 12px; }
+.outs .h { text-align: center; color: var(--ink-3); }
+.outs .c { height: 18px; border: 1px solid var(--edge-soft); background: var(--surface); }
+.outs .c.known { background: var(--ink); border-color: var(--ink); }
+.outs .c.out { background: var(--a-call); border-color: var(--edge); }
+.outs .c.dirty { background: repeating-linear-gradient(45deg, var(--a-call) 0 2px, var(--surface) 2px 4px); border-color: var(--edge); opacity: .7; }
+.outs-legend { display: flex; gap: 12px; font-size: 12px; color: var(--ink-2); flex-wrap: wrap; }
+.outs-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; border: 1px solid var(--edge); }
+
+.ev-list { display: flex; flex-direction: column; gap: 6px; }
+.ev-row { display: grid; grid-template-columns: 70px 1fr 82px; align-items: center; gap: 8px; font-size: 12px; }
+.ev-row .bar { height: 12px; background: var(--surface-2); border: 2px solid var(--edge-soft); position: relative; }
+.ev-row .bar i { position: absolute; inset: 0 auto 0 0; }
+.ev-row .v { text-align: right; }
+.ev-row.best .v { color: var(--a-call); }
+
+/* range */
+.range-tabs { display: flex; gap: 0; }
+.buckets { display: flex; flex-direction: column; gap: 8px; }
+.bucket { display: grid; grid-template-columns: 92px 1fr 36px; gap: 8px; align-items: center; font-size: 12px; }
+.bucket .freq { height: 16px; border-width: 2px; }
+.bucket.me .bname { color: var(--accent); }
+.bucket.me .bname::after { content: " ◀ 你"; }
+.vs { display: grid; grid-template-columns: 1fr 72px 1fr; gap: 6px; align-items: center; font-size: 12px; }
+.vs .l, .vs .r { height: 12px; position: relative; }
+.vs .l i, .vs .r i { position: absolute; top: 0; bottom: 0; }
+.vs .l i { right: 0; background: var(--accent); }
+.vs .r i { left: 0; background: var(--a-fold); }
+.vs .mid { text-align: center; color: var(--ink-2); }
+.vs-head { display: grid; grid-template-columns: 1fr 72px 1fr; font-size: 12px; color: var(--ink-3); }
+.vs-head span:first-child { text-align: right; } .vs-head span:last-child { text-align: left; }
+
+.grid13 { display: grid; grid-template-columns: repeat(13, 1fr); gap: 1px; background: var(--edge); border: 2px solid var(--edge); }
+.grid13 .g { position: relative; aspect-ratio: 1; background: var(--surface-2); overflow: hidden; }
+.grid13 .g .fill { position: absolute; inset: 0; display: flex; flex-direction: column-reverse; }
+.grid13 .g .fill i { display: block; }
+.grid13 .g span { position: absolute; left: 2px; top: 1px; font-family: Menlo, monospace; font-size: 9px; line-height: 1; color: rgba(255,250,240,.95); text-shadow: 1px 1px 0 rgba(0,0,0,.4); }
+.grid13 .g.out span { color: var(--ink-4); text-shadow: none; }
+.grid13 .g.me { outline: 3px solid var(--accent); outline-offset: -1px; z-index: 1; }
+.grid-tip { position: relative; background: var(--surface); border: 2px solid var(--edge); box-shadow: 3px 3px 0 var(--shadow); padding: 8px 10px; font-size: 12px; }
+.grid-tip .freq { height: 14px; margin-top: 6px; }
+.grid-legend { display: flex; gap: 12px; font-size: 12px; color: var(--ink-2); }
+.grid-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; border: 1px solid var(--edge); }
+.sample-flag { font-size: 12px; color: var(--ink-3); }
+
+/* mode visibility: [data-mode] on each device frame */
+[data-mode="simple"] .pro-only { display: none !important; }
+[data-mode="pro"] .simple-only { display: none !important; }
+[data-mode="pro"] .freq-legend .pro { display: inline; }
+[data-mode="pro"] .formula { display: block; }
+
+/* ---------- PC frame ---------- */
+.pc { width: 1440px; height: 900px; background: var(--paper); border: 2px solid var(--edge); box-shadow: 8px 8px 0 var(--shadow); display: grid; grid-template-columns: 1fr 470px; grid-template-rows: 52px 1fr; overflow: hidden; position: relative; }
+.topbar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; border-bottom: 2px solid var(--edge); background: var(--surface); }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.brand i { width: 26px; height: 26px; background: var(--accent); border: 2px solid var(--edge); box-shadow: 2px 2px 0 var(--shadow); display: grid; place-items: center; color: #fffaf0; font-style: normal; font-size: 14px; }
+.crumbs { color: var(--ink-2); display: flex; gap: 16px; align-items: center; }
+.pc-main { position: relative; border-right: 2px solid var(--edge); display: flex; flex-direction: column; }
+.pc-table { position: relative; flex: 1; }
+.pc-bottom { padding: 14px 22px 18px; border-top: 2px solid var(--edge); background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
+.pc-coach { overflow: hidden; padding: 14px; background: var(--canvas); }
+.pc-coach .coach-scroll { height: 100%; overflow-y: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 14px; }
+.coach-top { display: flex; justify-content: space-between; align-items: center; }
+.coach-top h3 { margin: 0; font-size: 16px; }
+
+/* ---------- phone frames ---------- */
+.phones { display: flex; gap: 48px; align-items: flex-start; }
+.phone-col { display: flex; flex-direction: column; gap: 12px; width: 390px; }
+.phone-col .cap b { display: block; font-size: 15px; }
+.phone-col .cap span { color: var(--ink-3); font-size: 12px; }
+.phone { width: 390px; height: 844px; background: var(--paper); border: 2px solid var(--edge); box-shadow: 8px 8px 0 var(--shadow); position: relative; overflow: hidden; display: flex; flex-direction: column; }
+.statusbar { height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 12px; }
+.m-top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 8px; border-bottom: 2px solid var(--edge); background: var(--surface); }
+.m-top .seg button { padding: 3px 10px; font-size: 12px; }
+.m-table { position: relative; flex: 1; }
+.m-dock { flex: none; background: var(--surface); border-top: 2px solid var(--edge); padding: 10px 12px 26px; display: flex; flex-direction: column; gap: 8px; }
+.m-dock .actions { gap: 8px; }
+.m-dock .act { padding: 10px 8px; align-items: center; text-align: center; }
+.m-dock .act .t { font-size: 15px; justify-content: center; }
+.drawer { position: absolute; left: 0; right: 0; background: var(--surface); border-top: 2px solid var(--edge); box-shadow: 0 -4px 0 var(--shadow-soft); display: flex; flex-direction: column; }
+.drawer .grip { align-self: center; width: 44px; height: 6px; background: var(--ink-4); margin: 8px 0 4px; }
+.drawer .d-body { padding: 4px 14px 12px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.drawer .hint { text-align: center; font-size: 12px; color: var(--ink-3); }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 14px 8px; border-bottom: 2px solid var(--edge); }
+.sheet-head b { font-size: 15px; }
+.mini-table { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: var(--felt); color: #f7f1de; border-bottom: 2px solid var(--edge); font-size: 12px; }
+.mini-table .cards { display: flex; gap: 3px; }
+.mini-table .card { width: 24px; height: 32px; padding: 1px 2px; box-shadow: none; border-width: 1px; }
+.mini-table .card .r { font-size: 12px; } .mini-table .card .s { font-size: 12px; }
+
+.annot { font-size: 12px; color: var(--ink-2); background: var(--surface); border: 2px dashed var(--ink-3); padding: 8px 10px; }
+.annot b { color: var(--accent); }
+
+/* ================= v2: 讲法 A–D ================= */
+.box-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 2px solid var(--edge); background: var(--surface-2); }
+.box-head b { font-size: 14px; }
+.box-head .note { font-size: 12px; }
+.koujue { display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--paper); padding: 8px 12px; font-size: 14px; }
+.koujue .k { background: var(--accent); color: #fffaf0; padding: 0 6px; font-size: 12px; flex: none; }
+.koujue .book { margin-left: auto; background: var(--paper); color: var(--ink); }
+.chain { position: relative; padding: 4px 0 0 24px; display: flex; flex-direction: column; gap: 14px; }
+.chain::before { content: ""; position: absolute; left: 8px; top: 12px; bottom: 12px; width: 0; border-left: 2px dashed var(--ink-4); }
+.step { position: relative; font-size: 14px; line-height: 1.6; }
+.step::before { content: ""; position: absolute; left: -22px; top: 6px; width: 12px; height: 12px; background: var(--surface); border: 2px solid var(--ink); }
+.step.ok::before { background: var(--a-call); }
+.step.ok > .line { color: var(--a-call); }
+.step .n { background: var(--accent-soft); border-bottom: 2px solid var(--accent); padding: 0 3px; color: var(--ink); white-space: nowrap; }
+.step.ok .n { background: rgba(47,125,79,.14); border-bottom-color: var(--a-call); color: var(--a-call); }
+.step .sub { display: block; font-size: 12px; color: var(--ink-2); margin-top: 2px; }
+.step .exact { display: block; font-size: 12px; color: var(--ink-3); margin-top: 4px; padding-left: 8px; border-left: 2px solid var(--ink-4); }
+.term { color: var(--accent-ink, #8f3610); border-bottom: 2px dotted var(--accent); }
+.book { display: inline-block; font-size: 12px; line-height: 16px; padding: 0 5px; margin-left: 4px; background: var(--ink); color: var(--paper); vertical-align: 1px; cursor: pointer; }
+.expand-link { color: var(--accent); font-size: 12px; cursor: pointer; white-space: nowrap; margin-left: 6px; }
+.slots { position: relative; display: flex; gap: 3px; margin: 10px 0 26px; }
+.slots .slot { width: 26px; height: 16px; border: 2px solid var(--edge); background: var(--surface); }
+.slots .slot.full { background: var(--a-call); }
+.slots .slot.part { background: linear-gradient(90deg, var(--a-call) 0 26%, var(--surface) 26% 100%); }
+.slots .be { position: absolute; left: calc(3 * 29px - 3px); top: -6px; bottom: -6px; width: 3px; background: var(--ink); }
+.slots .be span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; margin-top: 2px; }
+.slots .tail { margin-left: 8px; font-size: 12px; color: var(--ink-2); align-self: center; }
+.outgroups { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 4px; }
+.outgroup { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.outgroup .lbl { width: 122px; white-space: nowrap; flex: none; color: var(--ink-2); }
+.outgroup .row { display: flex; gap: 3px; flex-wrap: wrap; }
+.card.xs { width: 22px; height: 30px; padding: 1px 2px; border-width: 2px; box-shadow: 1px 1px 0 var(--shadow); }
+.card.xs .r { font-size: 12px; } .card.xs .s { font-size: 12px; }
+.card.xs.dirty { opacity: .45; }
+.ledger { margin-top: 8px; border: 2px solid var(--edge); background: var(--surface-2); font-size: 13px; }
+.ledger .lh { padding: 6px 10px; border-bottom: 2px solid var(--edge); font-size: 12px; color: var(--ink-2); }
+.ledger .row { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 6px 10px; border-bottom: 2px dashed var(--edge-soft); }
+.ledger .row.total { border-bottom: 0; background: var(--surface); font-size: 14px; }
+.ledger .plus { color: var(--a-call); } .ledger .minus { color: var(--a-raise); }
+.ledger .lf { padding: 6px 10px; border-top: 2px solid var(--edge); font-size: 12px; color: var(--ink-2); background: var(--surface); }
+.step:not(.open) .ledger { display: none; }
+.counter { margin-top: 2px; padding: 8px 12px; border: 2px dashed var(--ink-3); font-size: 13px; line-height: 1.6; color: var(--ink-2); background: var(--surface); }
+.counter b { color: var(--ink); }
+.counter .flip { color: var(--a-fold); }
+.box-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+
+/* handbook */
+.hb { width: 1180px; height: 640px; background: var(--paper); border: 2px solid var(--edge); box-shadow: 8px 8px 0 var(--shadow); display: grid; grid-template-columns: 250px 1fr; grid-template-rows: 52px 1fr; overflow: hidden; }
+.hb-nav { border-right: 2px solid var(--edge); background: var(--surface-2); padding: 14px 0; display: flex; flex-direction: column; gap: 2px; }
+.hb-nav .vol { padding: 6px 16px; color: var(--ink-3); font-size: 12px; }
+.hb-nav a { padding: 6px 16px 6px 24px; font-size: 13px; color: var(--ink-2); }
+.hb-nav a.on { background: var(--ink); color: var(--paper); }
+.hb-nav a.lock { color: var(--ink-4); }
+.hb-page { padding: 26px 40px; overflow: hidden; display: flex; flex-direction: column; gap: 16px; }
+.hb-page h2 { margin: 0; font-size: 24px; line-height: 1.3; }
+.hb-page h3 { margin: 0 0 6px; font-size: 15px; }
+.hb-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.hb-one { font-size: 16px; line-height: 1.6; padding: 12px 14px; background: var(--surface); border: 2px solid var(--edge); box-shadow: 4px 4px 0 var(--shadow); }
+.hb-one b { color: var(--accent); }
+.ticket { display: flex; gap: 14px; align-items: center; padding: 12px 14px; border: 2px dashed var(--ink-3); background: var(--surface); font-size: 13px; line-height: 1.6; }
+.ticket .tk { flex: none; width: 74px; height: 48px; background: var(--accent); color: #fffaf0; border: 2px solid var(--edge); box-shadow: 3px 3px 0 var(--shadow); display: grid; place-items: center; font-size: 13px; text-align: center; line-height: 1.2; }
+.hb-steps { margin: 0; padding-left: 22px; font-size: 14px; line-height: 1.9; }
+.hb-steps .n { background: var(--accent-soft); border-bottom: 2px solid var(--accent); padding: 0 3px; }
+.formula-box { padding: 10px 14px; background: var(--ink); color: var(--paper); font-size: 15px; }
+.formula-box small { display: block; margin-top: 4px; font-size: 12px; color: var(--ink-4); }
+.qt { border-collapse: collapse; width: 100%; font-size: 13px; background: var(--surface); }
+.qt th, .qt td { border: 2px solid var(--edge); padding: 5px 6px; text-align: center; }
+.qt th { background: var(--surface-2); font-weight: normal; color: var(--ink-2); }
+.qt td.hl { background: var(--accent-soft); }
+.hb-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--ink-2); }
+.hb-foot .btn { border: 2px solid var(--edge); background: var(--surface); padding: 4px 12px; box-shadow: 2px 2px 0 var(--shadow); color: var(--ink); }
+.warn { font-size: 12px; color: var(--ink-2); padding: 8px 10px; border-left: 4px solid var(--a-raise); background: var(--surface); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="page-head">
+    <div>
+      <h1>Pixel Poker · HUD 效果图 v2（静态）</h1>
+      <p>同一手牌，换了讲法：<b>口诀 → 推理链 → 账本 → 反事实</b>，数字都嵌在推理链里按顺序讲，术语旁边的"手册"跳到《扑克手册》。局面：按钮位 K♦8♦ 对大盲，牌面 T♦9♦6♥Q♣，大盲下注 150 到 200 的底池。底池赔率、outs、账本是按公式算的真实数字；<b>GTO 频率、求解器 EV、对手弃牌率和范围图是示意数据。</b></p>
+    </div>
+    <div class="global-switch">
+      <span class="label">两类用户看同一手牌：</span>
+      <div class="seg" id="globalMode">
+        <button data-set="simple" class="on">简明模式</button>
+        <button data-set="pro">专业模式</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== PC ===================== -->
+  <section>
+    <div class="section-title"><h2>PC · 1440×900</h2><span>牌桌在左，教练面板常驻右侧；三层信息从上到下依次排开</span></div>
+    <div class="pc" data-mode="simple" data-screen-label="PC HUD">
+      <div class="topbar">
+        <div class="brand"><i>♠</i>Pixel Poker <span class="note">自由桌 · 6max · 10/20</span></div>
+        <div class="crumbs"><span>第 2 章 赔率赌场</span><span>辅助档位 <span class="tag">L3 全辅助</span></span><span>⚙</span></div>
+      </div>
+
+      <div class="pc-main">
+        <div class="pc-table">
+          <div class="felt" style="left:70px; top:70px; width:830px; height:420px;"></div>
+          <div class="pot" style="left:425px; top:170px; width:120px;">底池<br><b>200</b></div>
+          <div class="board" style="left:358px; top:236px;">
+            <div class="card s-d"><span class="r">T</span><span class="s">♦</span></div>
+            <div class="card s-d"><span class="r">9</span><span class="s">♦</span></div>
+            <div class="card s-h"><span class="r">6</span><span class="s">♥</span></div>
+            <div class="card s-c"><span class="r">Q</span><span class="s">♣</span></div>
+            <div class="card back"><span class="r"></span></div>
+          </div>
+          <div class="thinking" style="left:400px; top:320px;">转牌 · 轮到你行动 · 剩 24s</div>
+
+          <!-- seats: hero BTN bottom, SB bottom-left, BB top-left, UTG top, HJ top-right, CO bottom-right -->
+          <div class="seat" style="left:428px; top:450px;">
+            <div class="holes">
+              <div class="card s-d"><span class="r">K</span><span class="s">♦</span></div>
+              <div class="card s-d"><span class="r">8</span><span class="s">♦</span></div>
+            </div>
+            <div class="plate"><div class="name">你</div><div class="stack">1,700</div><span class="pos">BTN</span></div>
+          </div>
+          <div class="dealer" style="left:560px; top:448px;">D</div>
+          <div class="seat folded" style="left:120px; top:400px;">
+            <div class="avatar" style="background:#7a6a52;">鱼</div>
+            <div class="plate"><div class="name">跟注站</div><div class="stack">1,990</div><span class="pos">SB</span></div>
+          </div>
+          <div class="seat active" style="left:110px; top:60px;">
+            <div class="avatar" style="background:#2f6f9f;">老</div>
+            <div class="plate"><div class="name">老手 Bot</div><div class="stack">1,550</div><span class="pos">BB</span></div>
+          </div>
+          <div class="bet-chip" style="left:240px; top:178px;"><i></i>下注 150</div>
+          <div class="seat folded" style="left:428px; top:8px;">
+            <div class="avatar" style="background:#8a795d;">石</div>
+            <div class="plate"><div class="name">岩石</div><div class="stack">2,000</div><span class="pos">UTG</span></div>
+          </div>
+          <div class="seat folded" style="left:740px; top:60px;">
+            <div class="avatar" style="background:#b8442a;">疯</div>
+            <div class="plate"><div class="name">疯子</div><div class="stack">2,240</div><span class="pos">HJ</span></div>
+          </div>
+          <div class="seat folded" style="left:750px; top:400px;">
+            <div class="avatar" style="background:#5f5138;">新</div>
+            <div class="plate"><div class="name">新手 Bot</div><div class="stack">1,860</div><span class="pos">CO</span></div>
+          </div>
+        </div>
+
+        <div class="pc-bottom">
+          <div class="size-row">
+            <span class="note">加注尺度</span>
+            <button>2.5x · 375</button><button class="on">3x · 450</button><button>4x · 600</button>
+            <span class="note" style="margin-left:auto;">按钮下方的白条 = GTO 选这个动作的频率</span>
+          </div>
+          <div class="actions">
+            <button class="act fold"><span class="t">弃牌 <span class="kbd">F</span></span><span class="sub">GTO 7%</span><span class="gto"><i style="width:7%"></i></span></button>
+            <button class="act call"><span class="t">跟注 150 <span class="kbd">C</span></span><span class="sub">GTO 52%</span><span class="gto"><i style="width:52%"></i></span></button>
+            <button class="act raise"><span class="t">加注到 450 <span class="kbd">R</span></span><span class="sub">GTO 41%</span><span class="gto"><i style="width:41%"></i></span></button>
+            <button class="act allin"><span class="t">全下 1,700 <span class="kbd">A</span></span><span class="sub">GTO 0%</span><span class="gto"><i style="width:0%"></i></span></button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="pc-coach">
+        <div class="coach-scroll">
+          <div class="coach-top">
+            <h3>教练</h3>
+            <div class="seg local-mode">
+              <button data-set="simple" class="on">简明</button>
+              <button data-set="pro">专业</button>
+            </div>
+          </div>
+
+          <!-- 结论 -->
+          <div class="layer">
+            <div class="box-head"><b>结论</b><span class="note">总是显示</span></div>
+            <div class="box-body">
+              <div class="verdict"><em>跟注或加注都对，别弃牌。</em></div>
+              <div>
+                <div class="freq">
+                  <div class="f-fold" style="width:7%"></div>
+                  <div class="f-call" style="width:52%">跟注 52%</div>
+                  <div class="f-raise" style="width:41%">加注 41%</div>
+                </div>
+                <div class="freq-legend" style="margin-top:4px;">
+                  <span>弃牌 7%</span>
+                  <span class="simple-only">100 次里约 52 次跟注、41 次加注</span>
+                  <span class="pro">求解器 EV：弃 0 · 跟 +12.4 · 加 +13.1</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 为什么：口诀 + 推理链 + 账本 + 反事实 -->
+          <div class="layer">
+            <div class="box-head"><b>为什么</b><span class="note">从上往下读，一步一行</span></div>
+            <div class="koujue"><span class="k">口诀</span><span>我的胜算 &gt; 需要的胜算 → 可以跟</span><span class="book">手册</span></div>
+            <div class="box-body">
+              <div class="chain">
+                <div class="step">
+                  <span class="line">对手往 <span class="n">200</span> 的底池里下注 <span class="n">150</span>。</span>
+                </div>
+                <div class="step">
+                  <span class="line">你跟注要出 <span class="n">150</span>，赢了能拿走整个底池 <span class="n">500</span>。</span>
+                  <span class="sub">500 = 原来的 200 + 对手的 150 + 你的 150。相当于出 1 份钱，争 3.3 份。</span>
+                </div>
+                <div class="step">
+                  <span class="line">所以 <span class="n">10 次里赢 3 次</span> 就不亏。</span>
+                  <div class="slots">
+                    <i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i>
+                    <span class="be"><span>保本线</span></span>
+                  </div>
+                  <span class="sub">这条保本线就叫 <span class="term">底池赔率</span><span class="book">手册</span></span>
+                  <span class="exact pro-only">需要的胜算 = 150 ÷ (200 + 150 + 150) = 30.0%</span>
+                </div>
+                <div class="step">
+                  <span class="line">你有 <span class="n">15 张牌</span> 能成牌：</span>
+                  <div class="outgroups">
+                    <div class="outgroup"><span class="lbl">方块 9 张 → 同花</span>
+                      <div class="row">
+                        <div class="card xs s-d"><span class="r">A</span><span class="s">♦</span></div>
+                        <div class="card xs s-d dirty"><span class="r">Q</span><span class="s">♦</span></div>
+                        <div class="card xs s-d"><span class="r">J</span><span class="s">♦</span></div>
+                        <div class="card xs s-d"><span class="r">7</span><span class="s">♦</span></div>
+                        <div class="card xs s-d dirty"><span class="r">6</span><span class="s">♦</span></div>
+                        <div class="card xs s-d"><span class="r">5</span><span class="s">♦</span></div>
+                        <div class="card xs s-d"><span class="r">4</span><span class="s">♦</span></div>
+                        <div class="card xs s-d"><span class="r">3</span><span class="s">♦</span></div>
+                        <div class="card xs s-d"><span class="r">2</span><span class="s">♦</span></div>
+                      </div>
+                    </div>
+                    <div class="outgroup"><span class="lbl">J、7 共 6 张 → 顺子</span>
+                      <div class="row">
+                        <div class="card xs s-c"><span class="r">J</span><span class="s">♣</span></div>
+                        <div class="card xs s-h"><span class="r">J</span><span class="s">♥</span></div>
+                        <div class="card xs s-s"><span class="r">J</span><span class="s">♠</span></div>
+                        <div class="card xs s-c"><span class="r">7</span><span class="s">♣</span></div>
+                        <div class="card xs s-h"><span class="r">7</span><span class="s">♥</span></div>
+                        <div class="card xs s-s"><span class="r">7</span><span class="s">♠</span></div>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="sub">变淡的 Q♦、6♦ 会让牌面成对，也可能帮对手成葫芦。</span>
+                  <span class="line">河牌发到它们：<span class="n">10 次约 3.3 次</span>。</span>
+                  <div class="slots">
+                    <i class="slot full"></i><i class="slot full"></i><i class="slot full"></i><i class="slot part"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i><i class="slot"></i>
+                    <span class="be"><span>保本线</span></span>
+                  </div>
+                  <span class="sub">这些牌叫 <span class="term">outs</span><span class="book">手册</span>　速算：15 张 × 2 ≈ 3 成</span>
+                  <span class="exact pro-only">15 ÷ 46 = 32.6%（转牌后还有 46 张没见过的牌）；2 法则 30%，低估 2.6%</span>
+                  <div class="outs pro-only" id="outsPC" style="margin-top:6px;"></div>
+                </div>
+                <div class="step ok open">
+                  <span class="line"><span class="n">3.3 &gt; 3</span>，跟注不亏。 <span class="expand-link ledger-toggle">收起账本 ▴</span></span>
+                  <div class="ledger">
+                    <div class="lh">假设同样的局面，你跟注 10 次：</div>
+                    <div class="row"><span>赢 3.26 次 × 每次赢 350（对手的 150 + 原来的 200）</span><span class="plus">+1,141</span></div>
+                    <div class="row"><span>输 6.74 次 × 每次输 150（你跟的注）</span><span class="minus">−1,011</span></div>
+                    <div class="row total"><span>10 次合计，平均每次</span><span class="plus">+130 · 每次 +13</span></div>
+                    <div class="lf">"平均每次能赚多少"就叫 <span class="term">EV（期望值）</span><span class="book">手册</span>。弃牌的 EV 是 0，跟注 +13，所以跟注比弃牌好。</div>
+                  </div>
+                  <span class="exact pro-only">EV(跟注) = 0.326 × 350 − 0.674 × 150 = +13.0（只算河牌这一张；求解器的 +12.4 还算上了河牌的后续下注）</span>
+                </div>
+                <div class="step ok">
+                  <span class="line">加注还多一种赢法：对手 <span class="n">10 次约 4 次</span> 会直接弃牌。</span>
+                  <span class="sub">所以跟注、加注都赚，而且赚得差不多。两种混着用，对手才猜不透你手里是什么。</span>
+                  <span class="exact pro-only">加注 EV +13.1：对手弃牌（约 40%）时直接赢下 350；被跟注时你多投入了筹码，再靠 15 张 outs 追。两部分加起来，和跟注几乎相等</span>
+                </div>
+              </div>
+              <div class="counter">
+                <b>换个条件试试：</b>要是没有同花听牌（比如 K♣8♣），只剩 8 张 outs，10 次赢不到 2 次 → <span class="flip">该弃牌</span>。
+                <span class="pro-only" style="display:block;">要是对手下注 400（2 倍底池），要 10 次赢 4 次才不亏 → <span class="flip">也该弃牌</span>。</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 专业：范围 -->
+          <div class="layer pro-only">
+            <div class="box-head"><b>范围视图</b><span class="sample-flag">示意数据</span></div>
+            <div class="box-body">
+              <div class="metric-title"><span>BTN 面对转牌 75% 下注 · 13×13</span></div>
+              <div class="grid13" id="gridPC"></div>
+              <div class="grid-legend"><span><i style="background:var(--a-raise)"></i>加注</span><span><i style="background:var(--a-call)"></i>跟注</span><span><i style="background:var(--a-fold)"></i>弃牌</span><span><i style="background:var(--surface-2)"></i>不在范围</span><span style="margin-left:auto;">橙框 = 你的手牌</span></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== MOBILE ===================== -->
+  <section>
+    <div class="section-title"><h2>手机 · 390×844</h2><span>收起时只看结论和口诀；上拉看完整推理链；点"手册"跳到手册页</span></div>
+    <div class="phones">
+
+      <div class="phone-col">
+        <div class="cap"><b>① 抽屉收起（默认）</b><span>结论 + 口诀，一眼看完</span></div>
+        <div class="phone" data-mode="simple" data-screen-label="Phone collapsed v2">
+          <div class="statusbar"><span>9:41</span><span>▮▮▮ ▰</span></div>
+          <div class="m-top">
+            <span style="font-size:14px;">♠ 自由桌 · 10/20</span>
+            <div class="seg local-mode"><button data-set="simple" class="on">简明</button><button data-set="pro">专业</button></div>
+          </div>
+          <div class="m-table">
+            <div class="felt" style="left:56px; top:40px; width:278px; height:340px;"></div>
+            <div class="seat active" style="left:8px; top:86px; width:88px;"><div class="avatar" style="background:#2f6f9f;">老</div><div class="plate"><div class="name">老手</div><div class="stack">1,550</div><span class="pos">BB</span></div></div>
+            <div class="bet-chip" style="left:100px; top:118px;"><i></i>150</div>
+            <div class="seat folded" style="left:151px; top:0px; width:88px;"><div class="plate"><div class="name">岩石</div><span class="pos">UTG</span></div></div>
+            <div class="seat folded" style="left:290px; top:86px; width:84px;"><div class="plate"><div class="name">疯子</div><span class="pos">HJ</span></div></div>
+            <div class="seat folded" style="left:8px; top:280px; width:88px;"><div class="plate"><div class="name">跟注站</div><span class="pos">SB</span></div></div>
+            <div class="seat folded" style="left:290px; top:280px; width:84px;"><div class="plate"><div class="name">新手</div><span class="pos">CO</span></div></div>
+            <div class="pot" style="left:145px; top:140px; width:100px;">底池 <b>200</b></div>
+            <div class="board" style="left:95px; top:184px; gap:5px;">
+              <div class="card sm s-d"><span class="r">T</span><span class="s">♦</span></div>
+              <div class="card sm s-d"><span class="r">9</span><span class="s">♦</span></div>
+              <div class="card sm s-h"><span class="r">6</span><span class="s">♥</span></div>
+              <div class="card sm s-c"><span class="r">Q</span><span class="s">♣</span></div>
+              <div class="card sm back"><span class="r"></span></div>
+            </div>
+            <div class="seat" style="left:139px; top:300px;">
+              <div class="holes"><div class="card s-d"><span class="r">K</span><span class="s">♦</span></div><div class="card s-d"><span class="r">8</span><span class="s">♦</span></div></div>
+              <div class="plate"><div class="name">你 · 1,700</div><span class="pos">BTN</span></div>
+            </div>
+            <div class="drawer" style="bottom:0;">
+              <div class="grip"></div>
+              <div class="d-body">
+                <div class="verdict" style="font-size:14px;"><em>跟注或加注都对，别弃牌。</em></div>
+                <div class="freq" style="height:22px;"><div class="f-fold" style="width:7%"></div><div class="f-call" style="width:52%">跟 52%</div><div class="f-raise" style="width:41%">加 41%</div></div>
+                <div class="koujue" style="font-size:13px; padding:6px 10px;"><span class="k">口诀</span><span>我的胜算 &gt; 需要的胜算 → 可以跟</span></div>
+                <div class="hint">▴ 上拉看为什么（6 步）</div>
+              </div>
+            </div>
+          </div>
+          <div class="m-dock">
+            <div class="actions">
+              <button class="act fold"><span class="t">弃牌</span><span class="gto"><i style="width:7%"></i></span></button>
+              <button class="act call"><span class="t">跟注 150</span><span class="gto"><i style="width:52%"></i></span></button>
+              <button class="act raise"><span class="t">加注 ▾</span><span class="gto"><i style="width:41%"></i></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone-col">
+        <div class="cap"><b>② 上拉：完整推理链</b><span>账本默认收起，点"看账本"展开</span></div>
+        <div class="phone" data-mode="simple" data-screen-label="Phone chain v2">
+          <div class="statusbar"><span>9:41</span><span>▮▮▮ ▰</span></div>
+          <div class="m-top">
+            <span style="font-size:14px;">♠ 自由桌 · 10/20</span>
+            <div class="seg local-mode"><button data-set="simple" class="on">简明</button><button data-set="pro">专业</button></div>
+          </div>
+          <div class="mini-table">
+            <div class="cards"><div class="card s-d"><span class="r">K</span><span class="s">♦</span></div><div class="card s-d"><span class="r">8</span><span class="s">♦</span></div></div>
+            <span>|</span>
+            <div class="cards"><div class="card s-d"><span class="r">T</span><span class="s">♦</span></div><div class="card s-d"><span class="r">9</span><span class="s">♦</span></div><div class="card s-h"><span class="r">6</span><span class="s">♥</span></div><div class="card s-c"><span class="r">Q</span><span class="s">♣</span></div></div>
+            <span style="margin-left:auto; text-align:right;">BB 下注 150<br>底池 200</span>
+          </div>
+          <div class="m-table" style="background:var(--surface); overflow-y:auto;">
+            <div style="padding:10px 12px; display:flex; flex-direction:column; gap:10px;">
+              <div class="verdict" style="font-size:14px;"><em>跟注或加注都对，别弃牌。</em></div>
+              <div class="koujue" style="font-size:13px; padding:6px 10px;"><span class="k">口诀</span><span>我的胜算 &gt; 需要的胜算 → 可以跟</span></div>
+              <div class="chain" style="gap:10px;">
+                <div class="step" style="font-size:13px;"><span class="line">你出 <span class="n">150</span>，争 <span class="n">500</span> 的底池</span></div>
+                <div class="step" style="font-size:13px;"><span class="line"><span class="n">10 次赢 3 次</span> 就不亏</span>
+                  <span class="sub">这叫 <span class="term">底池赔率</span><span class="book">手册</span></span>
+                  <span class="exact pro-only">150 ÷ 500 = 30.0%</span></div>
+                <div class="step" style="font-size:13px;"><span class="line">你有 <span class="n">15 张牌</span> 能成 <span class="expand-link">看是哪些 ▾</span></span>
+                  <span class="sub">方块 9 张 → 同花；J、7 共 6 张 → 顺子</span>
+                  <span class="line"><span class="n">10 次约赢 3.3 次</span></span>
+                  <div class="slots" style="margin:8px 0 24px;">
+                    <i class="slot full" style="width:22px"></i><i class="slot full" style="width:22px"></i><i class="slot full" style="width:22px"></i><i class="slot part" style="width:22px"></i><i class="slot" style="width:22px"></i><i class="slot" style="width:22px"></i><i class="slot" style="width:22px"></i><i class="slot" style="width:22px"></i><i class="slot" style="width:22px"></i><i class="slot" style="width:22px"></i>
+                    <span class="be" style="left:72px;"><span>保本线</span></span>
+                  </div>
+                  <span class="exact pro-only">15 ÷ 46 = 32.6%</span></div>
+                <div class="step ok" style="font-size:13px;"><span class="line"><span class="n">3.3 &gt; 3</span>，跟注不亏 <span class="expand-link">看账本 ▾</span></span>
+                  <span class="exact pro-only">EV +13.0（只算河牌）</span></div>
+                <div class="step ok" style="font-size:13px;"><span class="line">加注时对手 <span class="n">10 次约 4 次</span> 弃牌</span>
+                  <span class="sub">跟注、加注赚得差不多，混着用</span></div>
+              </div>
+              <div class="counter" style="font-size:12px;"><b>换个条件：</b>没有同花听牌 → 只剩 8 张 outs → <span class="flip">该弃牌</span></div>
+            </div>
+          </div>
+          <div class="m-dock">
+            <div class="actions">
+              <button class="act fold"><span class="t">弃牌</span></button>
+              <button class="act call"><span class="t">跟注 150</span></button>
+              <button class="act raise"><span class="t">加注 ▾</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone-col">
+        <div class="cap"><b>③ 点"手册"：底池赔率这一页</b><span>用你刚才那手牌讲，看完点"返回"回到牌桌</span></div>
+        <div class="phone" data-mode="simple" data-screen-label="Phone handbook">
+          <div class="statusbar"><span>9:41</span><span>▮▮▮ ▰</span></div>
+          <div class="sheet-head"><span>← 返回牌桌</span><b>扑克手册 · 第 1 册</b><span class="note">1/7</span></div>
+          <div class="m-table" style="background:var(--paper); overflow-y:auto;">
+            <div style="padding:14px; display:flex; flex-direction:column; gap:12px;">
+              <h2 style="margin:0; font-size:20px;">底池赔率：跟注划不划算</h2>
+              <div class="hb-one" style="font-size:14px;">底池赔率就是"<b>出多少钱，争多大的底池</b>"。它决定你至少要赢几次，跟注才不亏。</div>
+              <div class="ticket" style="font-size:12px;"><div class="tk" style="width:60px; height:42px; font-size:12px;">票价<br>150</div><span>像买一张 150 的彩票，中了拿回 500。只要中奖机会够高，这张票就值得买。</span></div>
+              <div><h3 style="margin:0 0 4px; font-size:14px;">用你刚才那手牌算</h3>
+                <ol class="hb-steps" style="font-size:13px; line-height:1.8;">
+                  <li>你跟注出 <span class="n">150</span></li>
+                  <li>底池变成 200 + 150 + 150 = <span class="n">500</span></li>
+                  <li>150 ÷ 500 = <span class="n">30%</span></li>
+                  <li>也就是 <span class="n">10 次赢 3 次</span> 就不亏</li>
+                </ol>
+              </div>
+              <div class="formula-box" style="font-size:14px;">需要的胜算 = b ÷ (p + 2b)<small>p = 下注前的底池，b = 对手的下注</small></div>
+              <div class="warn">最常见的错误：写成 b ÷ (p + b)，会算出 43%，让你弃掉很多该跟的牌。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===================== HANDBOOK PC ===================== -->
+  <section>
+    <div class="section-title"><h2>扑克手册 · PC</h2><span>从讲解面板点任意一个"手册"标签，翻到对应的一页；也可以从主菜单从头读</span></div>
+    <div class="hb" data-screen-label="Handbook PC">
+      <div class="topbar">
+        <div class="brand"><i>♠</i>扑克手册 <span class="note">第 1 册 · EV 和底池赔率</span></div>
+        <div class="crumbs"><span class="tag">← 返回牌桌</span></div>
+      </div>
+      <nav class="hb-nav">
+        <div class="vol">第 1 册 · EV 和底池赔率</div>
+        <a>0. 示例牌</a>
+        <a class="on">1. 底池赔率：跟注划不划算</a>
+        <a>2. 你的胜算从哪来：outs</a>
+        <a>3. 把两者放在一起</a>
+        <a>4. EV：长期能赚多少</a>
+        <a>5. 底池赔率和 EV 的关系</a>
+        <a>6. 常见误区</a>
+        <a>7. 练习题</a>
+        <div class="vol" style="margin-top:10px;">第 2 册 · outs 与胜率估算</div>
+        <a class="lock">完成第 2 章后解锁</a>
+        <div class="vol">第 3 册 · 位置与翻前范围</div>
+        <a class="lock">完成第 1 章后解锁</a>
+      </nav>
+      <div class="hb-page">
+        <h2>1. 底池赔率：跟注划不划算</h2>
+        <div class="hb-cols">
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="hb-one">底池赔率就是"<b>你要出多少钱，去争多大的底池</b>"。它决定了你至少要赢多少次，跟注才不亏。</div>
+            <div class="ticket"><div class="tk">票价<br>150</div><span>就像买彩票：一张票 150，中奖能拿回 500（包括你自己的 150）。只要中奖概率够高，这张票就值得买。</span></div>
+            <div>
+              <h3>用你刚才那手牌算（K♦8♦，对手下注 150 到 200 的底池）</h3>
+              <ol class="hb-steps">
+                <li>你跟注，要出 <span class="n">150</span></li>
+                <li>跟注后底池 = 200 + 150 + 150 = <span class="n">500</span></li>
+                <li>需要赢的比例 = 150 ÷ 500 = <span class="n">30%</span></li>
+                <li>换成次数：<span class="n">10 次里只要赢 3 次</span>，就不亏</li>
+              </ol>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="formula-box">需要的胜算 = b ÷ (p + 2b)<small>p = 下注前的底池，b = 对手的下注。分母里是 2b：一份对手的注，一份你的跟注。</small></div>
+            <div class="warn">最常见的错误：写成 b ÷ (p + b)。那样会算出 43%，让你弃掉很多其实该跟的牌。</div>
+            <div>
+              <h3>速查表：对手下注越大，你需要的胜算越高</h3>
+              <table class="qt">
+                <tr><th>对手下注</th><th>1/3 池</th><th>1/2 池</th><th>2/3 池</th><th>3/4 池</th><th>1 池</th><th>2 倍池</th></tr>
+                <tr><th>需要的胜算</th><td>20%</td><td>25%</td><td>28.6%</td><td class="hl">30%</td><td>33.3%</td><td>40%</td></tr>
+                <tr><th>换成次数</th><td>10 赢 2</td><td>10 赢 2.5</td><td>10 赢 2.9</td><td class="hl">10 赢 3</td><td>3 赢 1</td><td>10 赢 4</td></tr>
+              </table>
+              <div class="note" style="margin-top:6px;">橙色 = 你刚才那手牌（对手下注 3/4 池）</div>
+            </div>
+            <div class="koujue"><span class="k">口诀</span><span>我的胜算 &gt; 需要的胜算 → 可以跟</span></div>
+          </div>
+        </div>
+        <div class="hb-foot"><span class="btn">← 0. 示例牌</span><span>完整文稿：docs/handbook/01-ev-and-pot-odds.md</span><span class="btn">2. 你的胜算从哪来：outs →</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title"><h2>v2 改了什么</h2></div>
+    <div class="annot" style="max-width:1100px; line-height:1.8;">
+      1. <b>不再分"关键数字"和"范围"两块</b>，改成一条从上往下的<b>推理链</b>，底池赔率、outs、EV 都嵌在推理链里按顺序讲。<br>
+      2. <b>口诀</b>放在最上面一行；<b>账本</b>放在"跟注不亏"那一步里，可以展开收起；<b>反事实</b>放在最下面。<br>
+      3. 概率一律说成"<b>10 次里几次</b>"，配 10 格的小图和一条保本线；outs 直接摆出牌面。<br>
+      4. 术语都是讲明白之后才点名，旁边的黑色"手册"标签会跳到手册对应页。<br>
+      5. 专业模式：推理链每一步下面多一行精确算式，另外显示 52 格 outs 网格和 13×13 范围图。<br>
+      另外修正了 v1 的一个错误：转牌之后还有 46 张没见过的牌，不是 44 张，所以胜算是 15 ÷ 46 = 32.6%，不是 34%。
+    </div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  const R = 'AKQJT98765432'.split('');
+  const SUITS = [['s', '♠'], ['h', '♥'], ['d', '♦'], ['c', '♣']];
+  const known = new Set(['Td', '9d', '6h', 'Qc', 'Kd', '8d']);
+  const clean = new Set(['Ad', 'Jd', '7d', '5d', '4d', '3d', '2d', 'Jc', 'Jh', 'Js', '7c', '7h', '7s']);
+  const dirty = new Set(['Qd', '6d']);
+
+  function buildOuts(el) {
+    let html = '<span></span>' + R.map(r => `<span class="h">${r}</span>`).join('');
+    for (const [s, sym] of SUITS) {
+      html += `<span class="h" style="color:var(--s-${s})">${sym}</span>`;
+      for (const r of R) {
+        const k = r + s;
+        const cls = known.has(k) ? 'known' : clean.has(k) ? 'out' : dirty.has(k) ? 'dirty' : '';
+        html += `<span class="c ${cls}" title="${r}${sym}"></span>`;
+      }
+    }
+    el.innerHTML = html;
+  }
+
+  // illustrative range for BTN facing a turn bet on Td9d6h Qc (not solver output)
+  const strong = ['KJ', 'J8', '87', 'QQ', 'TT', '99', '66', 'QT', 'Q9', 'T9', 'T6', '96'];
+  const good = ['AQ', 'KQ', 'QJ', 'Q8', 'Q7', 'Q6', 'Q5', 'Q4', 'Q3', 'Q2', 'AT', 'KT'];
+  const draws = ['AK', 'K8', 'A8', 'J7', 'AJ', 'J9', 'JT', 'A7', '75', '85', '97'];
+  function hand(i, j) {
+    const a = R[Math.min(i, j)], b = R[Math.max(i, j)];
+    return i === j ? a + a : a + b + (i < j ? 's' : 'o');
+  }
+  function freqs(i, j) {
+    const h = hand(i, j), base = h.slice(0, 2), suited = i < j, pair = i === j;
+    const hi = Math.min(i, j), lo = Math.max(i, j);
+    if (h === 'K8s') return [41, 52, 7];
+    if (strong.includes(base)) return pair || suited ? [68, 32, 0] : [55, 45, 0];
+    if (draws.includes(base) && suited) return [36, 50, 14];
+    if (good.includes(base)) return [8, 82, 10];
+    if (draws.includes(base)) return [10, 55, 35];
+    if (pair) return hi <= 1 ? [20, 80, 0] : hi === 3 ? [5, 85, 10] : hi <= 7 ? [0, 66, 34] : [0, 28, 72];
+    if (base.includes('T') || base.includes('9')) return [4, 58, 38];
+    if (suited && hi <= 1) return [22, 10, 68];
+    if (suited && lo <= 9 && lo - hi <= 2) return [16, 6, 78];
+    if (!suited && hi <= 1 && lo <= 5) return [12, 4, 84];
+    return null;
+  }
+  function buildGrid(el) {
+    let html = '';
+    for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) {
+      const f = freqs(i, j), h = hand(i, j);
+      const me = h === 'K8s' ? ' me' : '';
+      if (!f) { html += `<div class="g out${me}"><span>${h.replace(/[so]$/, '')}</span></div>`; continue; }
+      const [r, c, fo] = f;
+      html += `<div class="g${me}" title="${h}  加注 ${r}% · 跟注 ${c}% · 弃牌 ${fo}%"><div class="fill"><i style="height:${fo}%;background:var(--a-fold)"></i><i style="height:${c}%;background:var(--a-call)"></i><i style="height:${r}%;background:var(--a-raise)"></i></div><span>${h.replace(/[so]$/, '')}</span></div>`;
+    }
+    el.innerHTML = html;
+  }
+
+  ['outsPC', 'outsM'].forEach(id => { const el = document.getElementById(id); if (el) buildOuts(el); });
+  ['gridPC', 'gridM'].forEach(id => { const el = document.getElementById(id); if (el) buildGrid(el); });
+  document.querySelectorAll('.ledger-toggle').forEach(t => t.addEventListener('click', () => {
+    const st = t.closest('.step'), open = st.classList.toggle('open');
+    t.textContent = open ? '收起账本 ▴' : '看账本 ▾';
+  }));
+
+  function applyMode(frame, mode) {
+    frame.dataset.mode = mode;
+    frame.querySelectorAll('.local-mode button').forEach(b => b.classList.toggle('on', b.dataset.set === mode));
+    frame.querySelectorAll('.collapsible').forEach(l => {
+      const collapse = mode === 'simple' && l.dataset.defaultSimple === 'collapsed';
+      l.classList.toggle('collapsed', collapse);
+      l.querySelector('.toggle').textContent = collapse ? '展开 ▾' : '收起 ▴';
+    });
+  }
+  const frames = [...document.querySelectorAll('[data-mode]')];
+  const initial = location.hash.startsWith('#pro') ? 'pro' : 'simple';
+  frames.forEach(f => applyMode(f, initial));
+  document.querySelectorAll('#globalMode button').forEach(x => x.classList.toggle('on', x.dataset.set === initial));
+  document.querySelectorAll('#globalMode button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#globalMode button').forEach(x => x.classList.toggle('on', x === b));
+    frames.forEach(f => applyMode(f, b.dataset.set));
+  }));
+  document.querySelectorAll('.local-mode button').forEach(b => b.addEventListener('click', () => applyMode(b.closest('[data-mode]'), b.dataset.set)));
+  document.querySelectorAll('.collapsible .layer-head').forEach(h => h.addEventListener('click', () => {
+    const l = h.parentElement, c = l.classList.toggle('collapsed');
+    h.querySelector('.toggle').textContent = c ? '展开 ▾' : '收起 ▴';
+  }));
+})();
+</script>
+</body>
+</html>
