@@ -5,7 +5,14 @@
 //
 // 注意：本文件不顶层 import node:*，让 @pp/advisor 入口在浏览器打包时仍可加载
 // （本模块被 index.ts 再导出，但只在被调用时才碰文件系统）。
-import { decodeFlopFile, loadFlopIndex, representativeOf, solve, solveSpec } from "@pp/solver";
+import {
+  decodeFlopFile,
+  loadFlopIndex,
+  representativeOf,
+  solve,
+  solveSpec,
+  startSessionSpec,
+} from "@pp/solver";
 import { createAdvisor } from "../advisor";
 import type { TrackLimits } from "../tracker";
 import type { Advisor, FlopSolutionHit, SolverLike } from "../types";
@@ -43,7 +50,8 @@ export function createNodeAdvisor(opts: NodeAdvisorOptions = {}): Advisor {
         return { exact: rep.exact, flop: rep.flop, solution: await decodeFlopFile(bytes) };
       },
     },
-    solver: { solve, solveSpec } satisfies SolverLike,
+    // 带分步会话：求解按小批迭代、批间让出事件循环，服务端不会被一次求解卡住几秒（T-19）。
+    solver: { solve, solveSpec, startSession: startSessionSpec } satisfies SolverLike,
     limits: opts.limits,
   });
 }
