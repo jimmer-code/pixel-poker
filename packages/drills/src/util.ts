@@ -144,6 +144,24 @@ export function isTopPairOrBetter(hole: HoleCards, board: readonly Card[]): bool
  * 「当前牌面 + 该牌」上的牌力。严格领先记 1 张 out；能提升自己的牌型
  * 但仍落后的记为脏 outs。返回明细供出题和自洽校验。
  */
+/**
+ * 「脏 outs」只算真正让自己牌型升级的牌：牌型类别（高牌→一对→两对…）变高，
+ * 而且不是单纯把公共牌配成对（那样对手同样受益，不是你的听牌）。
+ * 只是踢脚变大（求值分数变高但类别不变）不算。
+ */
+function isRealImprovement(hero: HoleCards, board: readonly Card[], c: Card): boolean {
+  const before = catRank(categoryOf([...hero, ...board]));
+  const after = catRank(categoryOf([...hero, ...board, c]));
+  if (after <= before) return false;
+  const r = rankIndex(c);
+  const pairsBoardOnly =
+    board.some((b) => rankIndex(b) === r) && !hero.some((h) => rankIndex(h) === r);
+  const suitedWithHero = hero.some((h) => h[1] === c[1]);
+  // 配对公共牌带来的升级（一对/两对/三条）不算；同花、顺子等需要用到自己手牌的升级照算。
+  if (pairsBoardOnly && !(suitedWithHero && after >= catRank("flush"))) return false;
+  return true;
+}
+
 export function enumerateOuts(
   hero: HoleCards,
   villain: HoleCards,
@@ -160,7 +178,7 @@ export function enumerateOuts(
     const h = evaluate([...hero, ...board, c]);
     const v = evaluate([...villain, ...board, c]);
     if (h > v) outs.push(c);
-    else if (h > heroNow) dirty.push(c);
+    else if (isRealImprovement(hero, board, c)) dirty.push(c);
   }
   return { outs, dirty, live: liveN };
 }
