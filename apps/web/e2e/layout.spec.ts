@@ -12,6 +12,7 @@ test("四种视口选择正确布局且没有横向溢出", async ({ page }) => 
     await page.setViewportSize({ width: item.width, height: item.height });
     await page.goto("/?seed=3&speed=max");
     await page.getByTestId("start-game").click();
+    await page.getByTestId("roster-start").click();
     await page.waitForSelector("[data-testid=action-bar][data-waiting=true]");
     await expect(page.locator("[data-layout]")).toHaveAttribute("data-layout", item.layout);
 
@@ -30,6 +31,7 @@ test("折叠/展开时无需刷新即可切换布局", async ({ page }) => {
   await page.setViewportSize({ width: 884, height: 1000 });
   await page.goto("/?seed=3&speed=max");
   await page.getByTestId("start-game").click();
+  await page.getByTestId("roster-start").click();
   const root = page.locator("[data-layout]");
   await expect(root).toHaveAttribute("data-layout", "tablet");
 
@@ -44,6 +46,7 @@ test("手机全下要二次确认，取消后不改变底池", async ({ page }) 
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/?seed=3&speed=max");
   await page.getByTestId("start-game").click();
+  await page.getByTestId("roster-start").click();
   await page.waitForSelector("[data-testid=action-bar][data-waiting=true]");
 
   await page.getByTestId("preset-全下").click();
@@ -60,6 +63,7 @@ test("键盘 C 可以过牌/跟注", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/?seed=3&speed=slow");
   await page.getByTestId("start-game").click();
+  await page.getByTestId("roster-start").click();
   await page.waitForSelector("[data-testid=action-bar][data-waiting=true]");
   await page.keyboard.press("c");
   await expect(page.getByTestId("action-bar")).toHaveAttribute("data-waiting", "false");
@@ -69,6 +73,7 @@ test("884×1000 牌桌宽度至少占视口 85%", async ({ page }) => {
   await page.setViewportSize({ width: 884, height: 1000 });
   await page.goto("/?seed=3&speed=max");
   await page.getByTestId("start-game").click();
+  await page.getByTestId("roster-start").click();
   await page.waitForSelector("[data-testid=action-bar][data-waiting=true]");
   await expect(page.locator("[data-layout]")).toHaveAttribute("data-layout", "tablet");
   const ratio = await page.evaluate(() => {

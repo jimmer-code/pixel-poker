@@ -22,6 +22,7 @@ import {
   type TableState,
 } from "@pp/engine";
 import { describeHand, type Card, type Rng } from "@pp/evaluator";
+import { DEFAULT_ROSTER, rosterBots, seatName } from "./roster";
 
 export type Speed = "slow" | "normal" | "fast" | "max";
 
@@ -43,7 +44,6 @@ export const SPEED_FACTOR: Record<Speed, number> = {
 const HAND_END_MS = 2000; // 一手结束停 2 秒展示结果（任务要求）
 const DEAL_MS = 280;
 const HERO_SEAT: SeatIndex = 0;
-const BOT_NAMES = ["岩石张", "疯子杰", "跟注鱼", "老手陈", "新手林"] as const;
 
 export interface SeatView {
   seat: SeatIndex;
@@ -107,7 +107,7 @@ export interface GameView {
 
 export interface GameOptions {
   rng: Rng;
-  /** 5 个对手 Bot；不传就用 createSeatBot（NoviceBot）。 */
+  /** 5 个对手 Bot（自由桌按选好的阵容创建）；不传就是 5 个 NoviceBot。 */
   bots?: Bot[];
   heroName?: string;
   startingStack?: number;
@@ -134,16 +134,17 @@ const defaultSleep = (ms: number): Promise<void> =>
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 /**
- * 座位 → Bot 的唯一工厂。T-8 的风格 Bot 以后也接到这里，按 seat 返回不同画像。
- * 自动打的玩家座位也用同一类 NoviceBot。
+ * 座位 → 兜底 Bot 的唯一工厂：始终是 NoviceBot（自动打的玩家座位也用它）。
+ * 自由桌的真实阵容由 roster.ts 的 rosterBots() 按玩家选择创建。
  */
 export function createSeatBot(seat: SeatIndex): Bot {
-  const name = seat === HERO_SEAT ? "自动玩家" : (BOT_NAMES[seat - 1] ?? "新手");
+  const name = seat === HERO_SEAT ? "自动玩家" : seatName("novice", seat);
   return createNoviceBot({ name });
 }
 
+/** 没传 bots 时的默认自由桌：新手桌。 */
 export function defaultBots(): Bot[] {
-  return [1, 2, 3, 4, 5].map((seat) => createSeatBot(seat as SeatIndex));
+  return rosterBots(DEFAULT_ROSTER);
 }
 
 export class GameController {

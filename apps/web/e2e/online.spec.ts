@@ -303,6 +303,37 @@ test("联机全流程：建房/加入/3 手/断网重连/踢人，控制台干�
   }
 });
 
+test("房主加 GTO AI：难度下拉禁用，GTO 以 AI 身份入座", async ({ browser }) => {
+  const errors: string[] = [];
+  const { host, guest, hostContext, guestContext } = await openPages(
+    browser,
+    { width: 1280, height: 800 },
+    errors,
+  );
+  try {
+    await fillCreateForm(host, { name: "房主阿旺" });
+    await submitCreate(host);
+    await enterAsHost(host);
+
+    await host.getByTestId("online-bot-style").selectOption("gto");
+    // GTO 没有难度档：选 GTO 时难度下拉禁用，座位状态也不显示难度。
+    await expect(host.getByTestId("online-bot-difficulty")).toBeDisabled();
+    await host.getByTestId("online-add-bot").click();
+
+    const botSeat = host.locator('[data-testid^="online-seat-"][data-kind="bot"]');
+    await expect(botSeat).toHaveCount(1, { timeout: 10_000 });
+    await expect(botSeat).toContainText("GTO·");
+    await expect(botSeat).toContainText("AI · GTO");
+    await expect(botSeat).not.toContainText("普通");
+    await expect(host.getByTestId("online-add-bot")).toBeEnabled();
+
+    expect(unexpectedErrors(errors)).toEqual([]);
+  } finally {
+    await hostContext.close();
+    await guestContext.close();
+  }
+});
+
 test("三档尺寸截图：建房页/大厅/轮到自己/对手掉线重连", async ({ browser }) => {
   test.setTimeout(240_000);
   const sizes = [

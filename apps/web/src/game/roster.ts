@@ -1,0 +1,119 @@
+// 自由桌的对手阵容：新手桌 / 混合桌 / 自选。纯数据 + Bot 工厂，不依赖 React。
+// 选择由 settings.ts 存进 localStorage；座位名和联机一致：「岩石·2」（风格 + 座位号）。
+import {
+  createNoviceBot,
+  createStyleBot,
+  type Bot,
+  type Difficulty,
+  type Persona,
+} from "@pp/bots";
+
+/** 本地对手风格。GTO 暂不可选（浏览器端 GTO 环境由别的任务接入）。 */
+export type RosterStyle = "novice" | Persona;
+export type RosterMode = "beginner" | "mixed" | "custom";
+
+export interface TableRoster {
+  mode: RosterMode;
+  /** 自选阵容的 5 个座位（从牌桌座位 2 到 6）。新手桌 / 混合桌用固定阵容。 */
+  seats: RosterStyle[];
+  /** 自选阵容的统一难度；新手没有难度档，新手桌 / 混合桌固定普通。 */
+  difficulty: Difficulty;
+}
+
+export const ROSTER_STYLES: readonly RosterStyle[] = ["novice", "rock", "maniac", "fish", "reg"];
+
+export const ROSTER_STYLE_LABELS: Record<RosterStyle, string> = {
+  novice: "新手",
+  rock: "岩石",
+  maniac: "疯子",
+  fish: "鱼",
+  reg: "老手",
+};
+
+export const ROSTER_MODES: { value: RosterMode; label: string; hint: string }[] = [
+  { value: "beginner", label: "新手桌", hint: "5 个新手，先熟悉节奏" },
+  { value: "mixed", label: "混合桌", hint: "岩石 / 疯子 / 鱼 / 老手 / 新手 各一" },
+  { value: "custom", label: "自选", hint: "5 个座位各选风格，难度统一" },
+];
+
+export const DIFFICULTIES: readonly Difficulty[] = ["easy", "normal", "hard"];
+
+export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
+  easy: "简单",
+  normal: "普通",
+  hard: "困难",
+};
+
+/** 混合桌：5 个风格各一，新手坐最后一个座位。 */
+export const MIXED_SEATS: readonly RosterStyle[] = ["rock", "maniac", "fish", "reg", "novice"];
+
+export const DEFAULT_ROSTER: TableRoster = {
+  mode: "beginner",
+  seats: ["novice", "novice", "novice", "novice", "novice"],
+  difficulty: "normal",
+};
+
+export function defaultRoster(): TableRoster {
+  return { ...DEFAULT_ROSTER, seats: [...DEFAULT_ROSTER.seats] };
+}
+
+const isMode = (value: unknown): value is RosterMode =>
+  value === "beginner" || value === "mixed" || value === "custom";
+
+const isStyle = (value: unknown): value is RosterStyle =>
+  ROSTER_STYLES.includes(value as RosterStyle);
+
+const isDifficulty = (value: unknown): value is Difficulty =>
+  value === "easy" || value === "normal" || value === "hard";
+
+/** 从 localStorage 读出来的任意 JSON 的安全校验（坏数据回落到默认阵容）。 */
+export function isTableRoster(value: unknown): value is TableRoster {
+  if (typeof value !== "object" || value === null) return false;
+  const roster = value as Partial<TableRoster>;
+  return (
+    isMode(roster.mode) &&
+    isDifficulty(roster.difficulty) &&
+    Array.isArray(roster.seats) &&
+    roster.seats.length === 5 &&
+    roster.seats.every(isStyle)
+  );
+}
+
+export function normalizeRoster(value: unknown): TableRoster {
+  return isTableRoster(value) ? { ...value, seats: [...value.seats] } : defaultRoster();
+}
+
+/** 牌桌实际使用的 5 个座位（座位 2–6）。 */
+export function seatsOf(roster: TableRoster): RosterStyle[] {
+  if (roster.mode === "mixed") return [...MIXED_SEATS];
+  if (roster.mode === "custom") return [...roster.seats];
+  return ["novice", "novice", "novice", "novice", "novice"];
+}
+
+/** 新手桌 / 混合桌固定普通；自选用玩家选的统一难度。 */
+export function difficultyOf(roster: TableRoster): Difficulty {
+  return roster.mode === "custom" ? roster.difficulty : "normal";
+}
+
+/** 座位名：风格 + 1 基座位号，和联机服务器 `岩石·2` 的命名一致。 */
+export function seatName(style: RosterStyle, seat: number): string {
+  return `${ROSTER_STYLE_LABELS[style]}·${seat + 1}`;
+}
+
+/** 自由桌 5 个对手的 Bot；座号 1–5（0 号是玩家）。 */
+export function rosterBots(roster: TableRoster): Bot[] {
+  const seats = seatsOf(roster);
+  const difficulty = difficultyOf(roster);
+  return seats.map((style, index) => {
+    const seat = index + 1;
+    const name = seatName(style, seat);
+    return style === "novice"
+      ? createNoviceBot({ name })
+      : createStyleBot({ persona: style, difficulty, name });
+  });
+}
+
+/** 选对手界面 / 测试用的对手名列表。 */
+export function opponentNames(roster: TableRoster): string[] {
+  return seatsOf(roster).map((style, index) => seatName(style, index + 1));
+}

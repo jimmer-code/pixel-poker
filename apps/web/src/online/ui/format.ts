@@ -1,6 +1,6 @@
 import type { BotDifficulty, BotStyle, SeatInfo } from "@pp/protocol";
 
-export const BOT_STYLES: BotStyle[] = ["novice", "rock", "maniac", "fish", "reg"];
+export const BOT_STYLES: BotStyle[] = ["novice", "rock", "maniac", "fish", "reg", "gto"];
 export const BOT_DIFFICULTIES: BotDifficulty[] = ["easy", "normal", "hard"];
 
 export const BOT_STYLE_LABELS: Record<BotStyle, string> = {
@@ -66,6 +66,8 @@ export interface SeatStatusOptions {
 export function seatStatusText(info: SeatInfo, opts: SeatStatusOptions): string {
   if (info.kind === "bot") {
     const style = styleLabel(info.style);
+    // GTO 没有难度档，座位状态不显示难度（和加 AI 时的禁用逻辑一致）。
+    if (info.style === "gto") return `AI · ${style}`;
     const diff = difficultyLabel(info.difficulty);
     return `AI · ${style}${diff ? ` · ${diff}` : ""}`;
   }

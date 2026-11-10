@@ -310,12 +310,250 @@ input {
 .menu-foot {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px 12px;
   margin-top: 20px;
   padding-top: 12px;
   border-top: 2px dashed var(--edge-soft);
   color: var(--ink-3);
   font-size: 10px;
+}
+
+.menu-about {
+  margin-left: auto;
+  border-bottom: 2px dashed var(--edge-soft);
+  color: var(--ink-2);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* ---------- 选对手 ---------- */
+
+.menu-screen.roster-screen {
+  /* 内容比视口短时垂直居中；比视口高时从顶部开始（safe 防止滚不到顶）。 */
+  align-items: safe center;
+  justify-content: center;
+}
+
+.roster-card {
+  width: min(680px, 100%);
+  background: var(--surface);
+  border: 3px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--shadow);
+  padding: clamp(16px, 3vw, 26px);
+}
+
+.roster-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.roster-title {
+  margin: 12px 0 4px;
+  font-size: 26px;
+  letter-spacing: 1px;
+}
+
+.roster-sub {
+  margin: 0 0 16px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.roster-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.roster-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  background: var(--surface-2);
+  box-shadow: 3px 3px 0 var(--shadow);
+  text-align: left;
+}
+
+.roster-mode b {
+  font-size: 15px;
+}
+
+.roster-mode small {
+  color: var(--ink-3);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.roster-mode.on {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 3px 3px 0 var(--accent);
+}
+
+.roster-mode.on small {
+  color: var(--paper);
+  opacity: 0.75;
+}
+
+.roster-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.roster-chip {
+  border: 2px solid var(--ink);
+  background: var(--surface-2);
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.roster-chip[data-style="rock"] {
+  background: #dfe9f2;
+}
+
+.roster-chip[data-style="maniac"] {
+  background: #f6ded8;
+}
+
+.roster-chip[data-style="fish"] {
+  background: #dff0e5;
+}
+
+.roster-chip[data-style="reg"] {
+  background: #ece4d2;
+}
+
+.roster-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.roster-seat-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.roster-seat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.roster-seat-row select {
+  width: 100%;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 4px;
+}
+
+.roster-label {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.roster-difficulty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.roster-diff-group {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(300px, 100%);
+}
+
+.roster-diff-group .seg-btn {
+  padding: 7px 4px;
+  font-size: 12px;
+}
+
+.roster-hint {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.roster-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--edge-soft);
+}
+
+.roster-start {
+  flex: 0 0 auto;
+  min-width: 132px;
+}
+
+@media (max-width: 560px) {
+  .roster-title {
+    font-size: 22px;
+  }
+
+  .roster-modes {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .roster-mode {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 10px;
+  }
+
+  .roster-mode b {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .roster-mode small {
+    font-size: 9px;
+    text-align: right;
+  }
+
+  .roster-seat-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .roster-difficulty {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .roster-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .roster-start {
+    width: 100%;
+  }
 }
 
 /* ---------- 牌桌页面 ---------- */

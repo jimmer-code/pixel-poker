@@ -1,11 +1,36 @@
+import { useState } from "react";
+import { loadTableRoster, saveTableRoster } from "../settings";
+import type { TableRoster } from "../game/roster";
+import { OpponentPicker } from "./OpponentPicker";
+
 interface Props {
-  onStart: () => void;
+  onStart: (roster: TableRoster) => void;
   onSettings: () => void;
   onLearn: () => void;
   onOnline: () => void;
+  onAbout: () => void;
 }
 
-export function MenuScreen({ onStart, onSettings, onLearn, onOnline }: Props) {
+export function MenuScreen({ onStart, onSettings, onLearn, onOnline, onAbout }: Props) {
+  const [roster, setRoster] = useState<TableRoster>(() => loadTableRoster());
+  const [picking, setPicking] = useState(false);
+
+  const changeRoster = (next: TableRoster): void => {
+    setRoster(next);
+    saveTableRoster(next);
+  };
+
+  if (picking) {
+    return (
+      <OpponentPicker
+        roster={roster}
+        onChange={changeRoster}
+        onStart={() => onStart(roster)}
+        onBack={() => setPicking(false)}
+      />
+    );
+  }
+
   return (
     <div className="menu-screen">
       <div className="menu-card">
@@ -20,10 +45,10 @@ export function MenuScreen({ onStart, onSettings, onLearn, onOnline }: Props) {
             type="button"
             className="btn btn-primary menu-btn"
             data-testid="start-game"
-            onClick={onStart}
+            onClick={() => setPicking(true)}
           >
             <span>开始自由桌</span>
-            <small>100bb / 盲注 1/2</small>
+            <small>选对手 · 100bb / 盲注 1/2</small>
           </button>
           <button type="button" className="btn menu-btn" onClick={onSettings}>
             <span>设置</span>
@@ -47,6 +72,9 @@ export function MenuScreen({ onStart, onSettings, onLearn, onOnline }: Props) {
           <span>AGPL-3.0</span>
           <span>素材由代码生成</span>
           <span>键盘 F/C/R · 1–5 选下注尺度</span>
+          <button type="button" className="menu-about" data-testid="open-about" onClick={onAbout}>
+            关于 · 致谢
+          </button>
         </div>
       </div>
     </div>
