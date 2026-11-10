@@ -6,3 +6,7 @@ coverage/
 .env
 .env.*
 *.tsbuildinfo
+# Rust / WASM 产物（T-6）
+solver/target/
+solver/vendor/postflop-solver/target/
+packages/solver/wasm/

@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = ["core", "batch", "wasm"]
+exclude = ["vendor/postflop-solver"]
+
+[profile.release]
+lto = true

@@ -1,0 +1,14 @@
+# 精简下注树：每街一个尺度，给慢设备用（求解耗时约为 default 的 1/3）
+name: lite
+flop:
+  bet: "75%"
+  raise: "3x"
+turn:
+  bet: "66%"
+  raise: "3x"
+river:
+  bet: "75%, a"
+  raise: "3x"
+addAllinThreshold: 1.5
+forceAllinThreshold: 0.15
+mergingThreshold: 0.1

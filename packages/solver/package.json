@@ -1,0 +1,17 @@
+{
+  "name": "@pp/solver",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./worker": "./src/worker.ts"
+  },
+  "dependencies": {
+    "@pp/evaluator": "workspace:*",
+    "yaml": "^2.8.0"
+  }
+}
