@@ -11,3 +11,4 @@ export {
   type PersonaConfig,
   type PreflopRule,
 } from "./style";
+export { createGtoBot, type AdvisorLike, type GtoBot, type GtoBotOptions } from "./gto";

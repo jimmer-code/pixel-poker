@@ -1,0 +1,313 @@
+// createAdvisor：策略调度层入口（PLAN 7.1）。
+// 每次 advise = 回放公开历史收窄范围（tracker）→ 按层取当前点的 SpotStrategy：
+//   L1 翻前表 → L2 翻牌解库 → L3 转/河实时求解 → L4 启发式（兜底）。
+// 解库、求解器、场景清单、点评数据全部经 AdvisorDeps 注入（测试用假实现）。
+import { cryptoRng, type Rng, type WeightedCombo } from "@pp/evaluator";
+import type { Observation, SeatIndex } from "@pp/engine";
+import { classifyPreflopSpot, type PreflopSpot } from "@pp/strategy";
+import {
+  loadBetTree,
+  loadFlopSolution,
+  solve,
+  solveSpec,
+  type SolveResult,
+} from "@pp/solver";
+import {
+  heuristicInputFromObservation,
+  heuristicSpot,
+  loadCoachData,
+  spotFromActions,
+  spotFromNode,
+  spotFromPreflop,
+  suggestActionL4,
+  type CoachData,
+  type SpotContext,
+  type SpotStrategy,
+} from "@pp/coach";
+import { trackHand, type TrackEnv, type TrackLimits, type TrackResult } from "./tracker";
+import { loadScenarios } from "./scenarios";
+import type {
+  Advice,
+  Advisor,
+  AdvisorDeps,
+  FlopSolutionHit,
+  ScenarioSpec,
+  SolverLike,
+} from "./types";
+
+const DEFAULT_LIMITS = {
+  maxMemoryBytes: 1 << 30, // 1 GiB
+  maxCombosTotal: 3000,
+  scenarioPotTolerance: 0.15,
+  scenarioStackTolerance: 0.15,
+  equityIterations: 4000,
+  solve: {
+    targetExploitabilityPct: 0.5,
+    maxIterations: 600,
+    expandDepth: 2,
+  },
+} satisfies { solve: TrackLimits["solve"] } & Omit<TrackLimits, "solve"> & {
+  equityIterations: number;
+};
+
+interface Resolved {
+  solveLib: NonNullable<AdvisorDeps["solveLib"]>;
+  solver: SolverLike | null;
+  limits: TrackLimits & { equityIterations: number };
+  rng: Rng;
+  scenarios: ScenarioSpec[] | null;
+  coachData: CoachData | null;
+}
+
+function dedupe(xs: readonly string[]): string[] {
+  return [...new Set(xs)];
+}
+
+/**
+ * 翻前未覆盖局面 → 最近主线表近似：
+ * - hero 面对加注但 classify 识别不了（溜入后加注、冷 4bet 等）：当作面对最后加注者的 vs-rfi。
+ * - 表仍不存在时逐级放松：vs-5bet→vs-4bet→vs-3bet→vs-rfi→rfi（英雄位置不变、对手取最终加注者）。
+ */
+function relaxedSpots(spot: PreflopSpot): PreflopSpot[] {
+  const hero = spot.hero;
+  const rfi: PreflopSpot = { kind: "rfi", hero };
+  switch (spot.kind) {
+    case "rfi":
+      return [spot];
+    case "vs-rfi":
+      return [spot, rfi];
+    case "vs-3bet":
+      return [spot, { kind: "vs-rfi", hero, opener: spot.threeBettor }, rfi];
+    case "vs-4bet":
+      return [
+        spot,
+        { kind: "vs-3bet", hero, threeBettor: spot.fourBettor },
+        { kind: "vs-rfi", hero, opener: spot.fourBettor },
+        rfi,
+      ];
+    case "vs-5bet":
+      return [
+        spot,
+        { kind: "vs-4bet", hero, fourBettor: spot.fiveBettor },
+        { kind: "vs-3bet", hero, threeBettor: spot.fiveBettor },
+        { kind: "vs-rfi", hero, opener: spot.fiveBettor },
+        rfi,
+      ];
+  }
+}
+
+/** classifyPreflopSpot 返回 null 时给兜底局面（limp 底池→rfi；面对加注→对最后加注者 vs-rfi）。 */
+function approximatePreflopSpot(
+  obs: Observation,
+  track: TrackResult,
+): PreflopSpot | null {
+  if (!track.positions) return null;
+  const heroPos = track.positions.get(obs.seat);
+  if (!heroPos) return null;
+  if (track.lastRaiser === null || track.preflopRaises === 0) {
+    return { kind: "rfi", hero: heroPos };
+  }
+  const opener = track.positions.get(track.lastRaiser);
+  return opener ? { kind: "vs-rfi", hero: heroPos, opener } : null;
+}
+
+function preflopFallback(
+  obs: Observation,
+  track: TrackResult,
+  ctx: SpotContext,
+  notes: string[],
+): SpotStrategy {
+  const hole = obs.holeCards!;
+  const guess = approximatePreflopSpot(obs, track);
+  if (guess) {
+    for (const s of relaxedSpots(guess)) {
+      const sp = spotFromPreflop(s, hole, ctx);
+      if (sp) {
+        notes.push("翻前未覆盖线：按最近主线表近似");
+        return {
+          ...sp,
+          source: "L4",
+          approximate: true,
+          approximations: ["启发式", "翻前未覆盖：按最近主线表近似"],
+        };
+      }
+    }
+  }
+  notes.push("翻前无可用范围表：固定兜底频率");
+  return spotFromActions(
+    "L4",
+    [
+      { action: { kind: "fold" }, freq: 0.8, ev: null },
+      { action: { kind: "call" }, freq: 0.15, ev: null },
+      { action: { kind: "raise" }, freq: 0.05, ev: null },
+    ],
+    ctx,
+    { approximations: ["启发式", "翻前未覆盖：固定兜底"] },
+  );
+}
+
+/**
+ * 建一个策略调度器。deps 全可注入：
+ * - solveLib 缺省 = @pp/solver loadFlopSolution（配 deps.solveLibOptions）；
+ * - solver 缺省 = @pp/solver solve/solveSpec；传 null 表示本部署不跑实时求解
+ *   （PLAN 9.3：服务端只读解库，不跑 solver）；
+ * - scenarios 缺省读 data/scenarios/6max-100bb.yaml；
+ * - coachData 缺省 loadCoachData()（L4 规则表 + 理由表）。
+ */
+export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
+  const resolved: Resolved = {
+    solveLib: deps.solveLib ?? {
+      load: (id, flop) => loadFlopSolution(id, flop, deps.solveLibOptions),
+    },
+    solver:
+      deps.solver === undefined
+        ? { solve, solveSpec }
+        : deps.solver,
+    limits: {
+      maxMemoryBytes: deps.limits?.maxMemoryBytes ?? DEFAULT_LIMITS.maxMemoryBytes,
+      maxCombosTotal: deps.limits?.maxCombosTotal ?? DEFAULT_LIMITS.maxCombosTotal,
+      scenarioPotTolerance:
+        deps.limits?.scenarioPotTolerance ?? DEFAULT_LIMITS.scenarioPotTolerance,
+      scenarioStackTolerance:
+        deps.limits?.scenarioStackTolerance ?? DEFAULT_LIMITS.scenarioStackTolerance,
+      solve: { ...DEFAULT_LIMITS.solve, ...deps.limits?.solve },
+      equityIterations: deps.limits?.equityIterations ?? DEFAULT_LIMITS.equityIterations,
+    },
+    rng: deps.rng ?? cryptoRng(),
+    scenarios: deps.scenarios ?? null,
+    coachData: deps.coachData ?? null,
+  };
+
+  const libCache = new Map<string, Promise<FlopSolutionHit>>();
+  const solveCache = new Map<string, Promise<SolveResult>>();
+  let lastHandId: number | null = null;
+  let coachP: Promise<CoachData> | null = null;
+  let scenariosP: Promise<ScenarioSpec[]> | null = null;
+
+  const ensureScenarios = () => {
+    if (resolved.scenarios) return Promise.resolve(resolved.scenarios);
+    scenariosP ??= loadScenarios();
+    return scenariosP;
+  };
+  const ensureCoach = () => {
+    if (resolved.coachData) return Promise.resolve(resolved.coachData);
+    coachP ??= loadCoachData();
+    return coachP;
+  };
+  const envFor = (scenarios: ScenarioSpec[]): TrackEnv => ({
+    solveLib: resolved.solveLib,
+    solver: resolved.solver,
+    scenarios,
+    limits: resolved.limits,
+    libCache,
+    solveCache,
+    loadBetTree,
+  });
+  const bumpHand = (handId: number) => {
+    if (handId !== lastHandId) {
+      lastHandId = handId;
+      solveCache.clear(); // 子博弈求解只在本手内有效
+      if (libCache.size > 128) libCache.clear();
+    }
+  };
+
+  const l4Postflop = async (
+    obs: Observation,
+    track: TrackResult,
+    ctx: SpotContext,
+  ): Promise<SpotStrategy> => {
+    const cd = await ensureCoach();
+    const input = heuristicInputFromObservation(obs, track.ranges, resolved.rng, {
+      iterations: resolved.limits.equityIterations,
+    });
+    return heuristicSpot(suggestActionL4(input, cd.heuristics, cd.reasons), ctx);
+  };
+
+  const advise = async (obs: Observation, heroSeat: SeatIndex = obs.seat): Promise<Advice> => {
+    const t0 = performance.now();
+    if (heroSeat !== obs.seat) {
+      throw new Error("advise: obs 不是 heroSeat 视角（公平性：只评自己这一侧）");
+    }
+    if (obs.toAct !== heroSeat || !obs.legal) {
+      throw new Error("advise: 当前不是该座位的决策点");
+    }
+    if (!obs.holeCards) throw new Error("advise: 该座位本手无底牌");
+    bumpHand(obs.handId);
+
+    const track = await trackHand(obs, envFor(await ensureScenarios()));
+    const ctx: SpotContext = { pot: obs.pot, bigBlind: obs.bigBlind };
+    const notes: string[] = [...track.notes];
+    let spot: SpotStrategy | null = null;
+
+    if (obs.street === "preflop") {
+      const ps = classifyPreflopSpot(obs);
+      if (ps) spot = spotFromPreflop(ps, obs.holeCards, ctx);
+      if (!spot) spot = preflopFallback(obs, track, ctx, notes);
+    } else {
+      const heroSide =
+        track.oopSeat === heroSeat ? "oop" : track.ipSeat === heroSeat ? "ip" : null;
+      const nodeReady =
+        track.node !== null &&
+        track.node.kind === "decision" &&
+        track.node.player === heroSide &&
+        track.heroHandName !== null;
+      if (!track.headsUp) {
+        notes.push("多人底池：启发式兜底");
+      } else if (!track.scenario) {
+        notes.push("解库未覆盖该线/深度/场景：启发式兜底");
+      } else if (obs.street === "flop") {
+        if (nodeReady) {
+          const approx: string[] = [];
+          if (track.libHit && !track.libHit.exact) approx.push("近似翻牌");
+          try {
+            spot = spotFromNode(track.node!, track.heroHandName!, ctx, {
+              source: "L2",
+              approximations: approx,
+            });
+          } catch {
+            notes.push("手牌不在解库范围：启发式兜底");
+          }
+        } else {
+          notes.push("解库树未覆盖当前决策点：启发式兜底");
+        }
+      } else if (nodeReady) {
+        try {
+          spot = spotFromNode(track.node!, track.heroHandName!, ctx, {
+            source: "L3",
+            approximations: [],
+          });
+        } catch {
+          notes.push("手牌不在求解范围：启发式兜底");
+        }
+      } else {
+        notes.push(track.solveGated ?? "求解树未覆盖当前决策点：启发式兜底");
+      }
+      if (!spot) spot = await l4Postflop(obs, track, ctx);
+    }
+
+    if (track.offGtoLine) notes.push("行动线偏离 GTO 主线，范围与频率为近似");
+    const approximations = dedupe([...spot.approximations, ...notes]);
+    const ranges: Record<SeatIndex, WeightedCombo[]> = {};
+    for (const [seat, r] of track.ranges) ranges[seat] = r;
+    return {
+      spot,
+      layer: spot.source,
+      approx: spot.approximate || track.offGtoLine || approximations.length > 0,
+      approximations,
+      offGtoLine: track.offGtoLine,
+      ranges,
+      timing: { totalMs: performance.now() - t0, solveMs: track.solveMs },
+    };
+  };
+
+  return {
+    advise,
+    /** 预热：一手牌发下后即调用，把本手会用到的解库/子博弈求解先跑起来。尽力而为。 */
+    prewarm(obs: Observation): void {
+      bumpHand(obs.handId);
+      void ensureScenarios()
+        .then((sc) => trackHand(obs, envFor(sc)))
+        .catch(() => {});
+    },
+  };
+}
