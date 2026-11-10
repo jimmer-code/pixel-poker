@@ -17,3 +17,4 @@
 | react-dom | 19.2.x | MIT | React DOM 渲染 | https://react.dev |
 | PixiJS | 8.22.x | MIT | 像素牌桌 WebGL 渲染（`apps/web`） | https://pixijs.com |
 | Fusion Pixel Font（fusion-pixel-12px-zh_hans） | 12px | SIL OFL 1.1 | 像素字体，随前端分发于 `apps/web/public/fonts/`，许可证全文同目录 `OFL-fusion-pixel.txt` | https://github.com/TakWolf/fusion-pixel-font |
+| half / flate2 | 见 `solver/Cargo.lock` | MIT / Apache-2.0 | 解库 float16 量化与 gzip 压缩（`solver/core`、`solver/batch`） | crates.io |
