@@ -1,7 +1,7 @@
 // 翻前范围表查询：局面识别、频率查询、加权范围。所有函数都是纯函数，不修改输入。
 import { combosOf, type HandClass, type WeightedCombo } from "@pp/evaluator";
 import type { Observation, SeatIndex } from "@pp/engine";
-import { PREFLOP_TABLES } from "./tables";
+import { PREFLOP_TABLES, PREFLOP_TABLES_ALL } from "./tables";
 import type {
   ActionFrequencies,
   Position6,
@@ -21,17 +21,21 @@ function spotKey(s: PreflopSpot): string {
     case "vs-3bet":
       return `vs-3bet|${s.hero}|${s.threeBettor}`;
     case "vs-4bet":
-      return `vs-4bet|${s.hero}|${s.fourBettor}`;
+      return `vs-4bet|${s.hero}|${s.fourBettor}|${s.facing ?? "sized"}`;
     case "vs-5bet":
       return `vs-5bet|${s.hero}|${s.fiveBettor}`;
   }
 }
 
 const TABLE_INDEX = new Map<string, PreflopTable>(
-  PREFLOP_TABLES.map((t) => [spotKey(t.spot), t]),
+  PREFLOP_TABLES_ALL.map((t) => [spotKey(t.spot), t]),
 );
 
-/** 所有可用的范围表（返回副本，外部修改不影响内部索引） */
+/**
+ * T-4 的范围表集合（65 张，返回副本，外部修改不影响内部索引）。
+ * 不含 vs-4bet 全下表（PREFLOP_TABLES_VS4BET_ALLIN）——它们仍能通过
+ * getPreflopTable / preflopFrequencies / rangeOf 按 facing:"allin" 查询。
+ */
 export function loadPreflopTables(): PreflopTable[] {
   return PREFLOP_TABLES.slice();
 }
@@ -108,8 +112,20 @@ export function positionOf(
 // ── 局面识别 ───────────────────────────────────────────────────
 
 /**
+ * 4bet 视作全下的阈值：4bet「加到」的数额 ≥ 有效筹码（hero 与 4bet 方
+ * 开局筹码的较小者）× 本比例。取 90% 而非 100%：留零头的接近全下
+ * （如 100bb 里加到 95bb）在策略结构上等价于全下——剩余筹码不够再
+ * 做任何有意义的动作；Leakproof 的全下 4bet 是整堆推（100bb），
+ * 定尺 4bet 最大约 29.5bb/100bb，两类离阈值都很远。
+ */
+export const VS_4BET_ALLIN_MIN_EFFECTIVE_RATIO = 0.9;
+
+/**
  * 从 Observation 判断当前翻前局面。只用公开事件（hand-start 名单 +
  * preflop action 序列），不依赖任何隐藏信息。
+ * vs-4bet 局面会额外区分 4bet 形态：全下（事件 allIn 或加到 ≥ 有效筹码
+ * ×VS_4BET_ALLIN_MIN_EFFECTIVE_RATIO）→ spot.facing="allin"；否则缺省
+ * （=面对定尺 4bet，行为与旧版一致）。
  * 以下情况返回 null：
  * - 不在翻前 / 数据是 6 人桌以外的人数 / 该座位不在本手
  * - 出现过 call（溜入、冷跟、跟注 3bet 等多人入池路径都不在主线）
@@ -123,6 +139,8 @@ export function classifyPreflopSpot(obs: Observation): PreflopSpot | null {
   const activeSeats = start.seats.map((s) => s.seat);
   if (activeSeats.length < 2 || activeSeats.length > 6) return null;
   if (!activeSeats.includes(obs.seat)) return null;
+  const stackOf = (seat: SeatIndex): number =>
+    start.seats.find((s) => s.seat === seat)?.stack ?? 0;
 
   const acts = obs.events.filter(
     (e): e is Extract<typeof e, { type: "action" }> =>
@@ -133,9 +151,10 @@ export function classifyPreflopSpot(obs: Observation): PreflopSpot | null {
   }
   if (acts.some((e) => e.action.type === "call")) return null;
 
-  const raisers = acts
-    .filter((e) => e.action.type === "raise" || e.action.type === "bet")
-    .map((e) => e.seat);
+  const raiseEvents = acts.filter(
+    (e) => e.action.type === "raise" || e.action.type === "bet",
+  );
+  const raisers = raiseEvents.map((e) => e.seat);
   const pos = (s: SeatIndex): Position6 => positionOf(s, obs.button, activeSeats);
 
   switch (raisers.length) {
@@ -149,10 +168,21 @@ export function classifyPreflopSpot(obs: Observation): PreflopSpot | null {
       return raisers[0] === obs.seat
         ? { kind: "vs-3bet", hero: pos(obs.seat), threeBettor: pos(raisers[1]!) }
         : null;
-    case 3:
-      return raisers[1] === obs.seat
-        ? { kind: "vs-4bet", hero: pos(obs.seat), fourBettor: pos(raisers[2]!) }
-        : null;
+    case 3: {
+      if (raisers[1] !== obs.seat) return null;
+      const fourBet = raiseEvents[2]!.action;
+      const effective = Math.min(stackOf(obs.seat), stackOf(raisers[2]!));
+      const allin =
+        raiseEvents[2]!.allIn ||
+        ((fourBet.type === "raise" || fourBet.type === "bet") &&
+          fourBet.to >= effective * VS_4BET_ALLIN_MIN_EFFECTIVE_RATIO);
+      return {
+        kind: "vs-4bet",
+        hero: pos(obs.seat),
+        fourBettor: pos(raisers[2]!),
+        ...(allin ? { facing: "allin" as const } : {}),
+      };
+    }
     case 4:
       return raisers[2] === obs.seat
         ? { kind: "vs-5bet", hero: pos(obs.seat), fiveBettor: pos(raisers[3]!) }

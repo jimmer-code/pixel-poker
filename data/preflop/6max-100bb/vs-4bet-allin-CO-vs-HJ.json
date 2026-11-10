@@ -1,0 +1,101 @@
+{
+  "id": "6max-100bb/vs-4bet-allin/CO-vs-HJ",
+  "game": "6max-cash-100bb",
+  "spot": {
+    "kind": "vs-4bet",
+    "hero": "CO",
+    "fourBettor": "HJ",
+    "facing": "allin"
+  },
+  "reach": {
+    "A9s": 0.25,
+    "A8s": 0.25,
+    "K9s": 0.5,
+    "ATo": 0.75
+  },
+  "strategy": {
+    "66": {
+      "fold": 1
+    },
+    "77": {
+      "fold": 1
+    },
+    "88": {
+      "fold": 1
+    },
+    "99": {
+      "fold": 1
+    },
+    "AA": {
+      "call": 1
+    },
+    "AKs": {
+      "call": 1
+    },
+    "AQs": {
+      "fold": 1
+    },
+    "AJs": {
+      "fold": 1
+    },
+    "ATs": {
+      "fold": 1
+    },
+    "A9s": {
+      "fold": 1
+    },
+    "A8s": {
+      "fold": 1
+    },
+    "AKo": {
+      "fold": 0.75,
+      "call": 0.25
+    },
+    "KK": {
+      "call": 1
+    },
+    "KQs": {
+      "fold": 1
+    },
+    "KJs": {
+      "fold": 1
+    },
+    "KTs": {
+      "fold": 1
+    },
+    "K9s": {
+      "fold": 1
+    },
+    "AQo": {
+      "fold": 1
+    },
+    "KQo": {
+      "fold": 1
+    },
+    "QQ": {
+      "call": 1
+    },
+    "QJs": {
+      "fold": 1
+    },
+    "AJo": {
+      "fold": 1
+    },
+    "JJ": {
+      "call": 1
+    },
+    "ATo": {
+      "fold": 1
+    },
+    "TT": {
+      "fold": 0.166667,
+      "call": 0.833333
+    }
+  },
+  "source": {
+    "title": "Leakproof Preflop Ranges v1.0.0 (6max-100bb-norake)",
+    "url": "https://github.com/a-hanamoto/leakproof-preflop-ranges",
+    "terms": "CC BY 4.0 — 署名 Leakproof，注明改动，链接 https://creativecommons.org/licenses/by/4.0/",
+    "note": "从 nodes.json 机器转换为本项目格式，频率未改动；commit b642f4fa35c78119333b07deb1016c87f4caa026"
+  }
+}
