@@ -1,0 +1,215 @@
+// Fastify + ws：POST /api/rooms 建房、GET /healthz、/ws WebSocket。
+// 房间状态只在内存；每个 WS 连接先 join 绑定到玩家，之后按 ClientMessage 分发。
+import Fastify, { type FastifyInstance } from "fastify";
+import { WebSocketServer, WebSocket, type RawData } from "ws";
+import {
+  clientMessageSchema,
+  createRoomRequestSchema,
+  type CreateRoomResponse,
+  type ErrorCode,
+  type RoomConfig,
+  type ServerMessage,
+} from "@pp/protocol";
+import { cryptoRng, type Rng } from "@pp/evaluator";
+import type { Clock } from "./clock";
+import { systemClock } from "./clock";
+import { configFromEnv, type ServerConfig } from "./env";
+import { RoomManager } from "./manager";
+import { RoomError } from "./room";
+import { createBot } from "./bots/stub";
+import type { BotFactory } from "./room";
+
+export interface GameServerOptions {
+  clock?: Clock;
+  rng?: Rng;
+  /** 默认是 stub Bot 工厂（src/bots/stub.ts）；T-3 合并后在这里换正式实现 */
+  botFactory?: BotFactory;
+}
+
+export interface GameServer {
+  app: FastifyInstance;
+  manager: RoomManager;
+  config: ServerConfig;
+  close(): Promise<void>;
+}
+
+interface Conn {
+  ws: WebSocket;
+  roomId: string | null;
+  playerId: string | null;
+}
+
+export function createGameServer(
+  config: ServerConfig,
+  opts: GameServerOptions = {},
+): GameServer {
+  const clock = opts.clock ?? systemClock;
+  const rng = opts.rng ?? cryptoRng();
+  const botFactory = opts.botFactory ?? ((style, difficulty) => createBot(style, difficulty));
+  const app = Fastify({ logger: false });
+
+  const conns = new Map<number, Conn>();
+  let nextConnId = 1;
+
+  const send = (ws: WebSocket, msg: ServerMessage) => {
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
+  };
+  const sendError = (ws: WebSocket, code: ErrorCode, message: string) =>
+    send(ws, { type: "error", code, message });
+
+  const roomIo = (roomId: string) => ({
+    sendTo(playerId: string, msg: ServerMessage): void {
+      for (const c of conns.values()) {
+        if (c.playerId === playerId && c.roomId === roomId) send(c.ws, msg);
+      }
+    },
+    broadcast(msg: ServerMessage): void {
+      for (const c of conns.values()) {
+        if (c.roomId === roomId) send(c.ws, msg);
+      }
+    },
+    disconnect(connId: number): void {
+      conns.get(connId)?.ws.close(4000, "disconnect");
+    },
+  });
+
+  const manager = new RoomManager(
+    clock,
+    roomIo,
+    rng,
+    {
+      reconnectGraceMs: config.reconnectGraceMs,
+      roomIdleMs: config.roomIdleMs,
+      nextHandDelayMs: config.nextHandDelayMs,
+      botThinkScale: config.botThinkScale,
+    },
+    botFactory,
+    config.maxRooms,
+  );
+
+  app.post("/api/rooms", (req, reply) => {
+    const parsed = createRoomRequestSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return reply.code(400).send({ error: "bad-request", detail: parsed.error.issues });
+    }
+    const r = parsed.data;
+    if (r.bigBlind <= r.smallBlind) {
+      return reply.code(400).send({ error: "bad-request", detail: "bigBlind must exceed smallBlind" });
+    }
+    if (r.startStack < r.bigBlind) {
+      return reply.code(400).send({ error: "bad-request", detail: "startStack below one big blind" });
+    }
+    try {
+      const roomConfig: RoomConfig = {
+        seats: 6,
+        smallBlind: r.smallBlind,
+        bigBlind: r.bigBlind,
+        startStack: r.startStack,
+        actionTimeoutMs: r.actionTimeoutMs ?? config.actionTimeoutMs,
+        allowRebuy: r.allowRebuy,
+        maxStack: r.maxStack ?? r.startStack,
+      };
+      const { roomId, hostToken } = manager.createRoom(roomConfig);
+      const res: CreateRoomResponse = { roomId, hostToken, config: roomConfig };
+      return reply.send(res);
+    } catch {
+      return reply.code(503).send({ error: "room-limit" });
+    }
+  });
+
+  app.get("/healthz", () => ({ ok: true }));
+
+  const wss = new WebSocketServer({ noServer: true, maxPayload: config.wsMaxPayload });
+  app.server.on("upgrade", (req, socket, head) => {
+    const path = new URL(req.url ?? "/", "http://x").pathname;
+    if (path !== "/ws") {
+      socket.destroy();
+      return;
+    }
+    wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
+  });
+
+  wss.on("connection", (ws) => {
+    const connId = nextConnId++;
+    const conn: Conn = { ws, roomId: null, playerId: null };
+    conns.set(connId, conn);
+    const joinTimer = clock.setTimeout(() => {
+      if (conn.playerId === null) ws.close(4001, "join-timeout");
+    }, 10_000);
+
+    ws.on("message", (data: RawData) => {
+      let raw: unknown;
+      try {
+        raw = JSON.parse(data.toString());
+      } catch {
+        sendError(ws, "bad-message", "not JSON");
+        return;
+      }
+      const parsed = clientMessageSchema.safeParse(raw);
+      if (!parsed.success) {
+        sendError(ws, "bad-message", "invalid message shape");
+        return;
+      }
+      const msg = parsed.data;
+      if (conn.playerId === null) {
+        if (msg.type !== "join") {
+          sendError(ws, "not-joined", "send join first");
+          return;
+        }
+        const room = manager.rooms.get(msg.roomId);
+        if (!room) {
+          sendError(ws, "bad-room", "no such room");
+          return;
+        }
+        let player;
+        try {
+          player = room.join(msg.name, msg.token);
+        } catch (e) {
+          if (e instanceof RoomError) sendError(ws, e.code, e.message);
+          else sendError(ws, "internal", "join failed");
+          return;
+        }
+        conn.roomId = room.id;
+        conn.playerId = player.playerId;
+        send(ws, {
+          type: "joined",
+          playerId: player.playerId,
+          sessionToken: player.sessionToken,
+          seat: player.seat,
+        });
+        room.attach(player, connId);
+        return;
+      }
+      const room = manager.rooms.get(conn.roomId!);
+      const player = room?.playerById(conn.playerId);
+      if (!room || !player) {
+        sendError(ws, "bad-room", "room is gone");
+        ws.close(4002, "room-gone");
+        return;
+      }
+      room.handle(player, msg);
+    });
+
+    ws.on("close", () => {
+      clock.clearTimeout(joinTimer);
+      conns.delete(connId);
+      if (conn.playerId !== null && conn.roomId !== null) {
+        const room = manager.rooms.get(conn.roomId);
+        const player = room?.playerById(conn.playerId);
+        if (room && player) room.detach(player, connId);
+      }
+    });
+  });
+
+  return {
+    app,
+    manager,
+    config,
+    async close() {
+      manager.destroyAll();
+      for (const c of conns.values()) c.ws.terminate();
+      wss.close();
+      await app.close();
+    },
+  };
+}

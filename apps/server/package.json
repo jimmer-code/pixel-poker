@@ -1,0 +1,12 @@
+{ "name": "server", "version": "0.0.0", "private": true, "type": "module", "license": "AGPL-3.0-only",
+  "scripts": { "start": "tsx src/index.ts" },
+  "dependencies": {
+    "@pp/bots": "workspace:*",
+    "@pp/engine": "workspace:*",
+    "@pp/evaluator": "workspace:*",
+    "@pp/protocol": "workspace:*",
+    "fastify": "5.12.8",
+    "tsx": "4.23.15",
+    "ws": "8.22.1"
+  },
+  "devDependencies": { "@types/ws": "8.18.2" } }
