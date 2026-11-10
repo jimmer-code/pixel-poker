@@ -23,6 +23,9 @@ importers:
 
   apps/server:
     dependencies:
+      '@pp/advisor':
+        specifier: workspace:*
+        version: link:../../packages/advisor
       '@pp/bots':
         specifier: workspace:*
         version: link:../../packages/bots

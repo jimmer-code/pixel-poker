@@ -16,10 +16,11 @@ import {
   startHand,
   type Action,
   type HandHistory,
+  type Observation,
   type SeatIndex,
   type TableState,
 } from "@pp/engine";
-import type { Bot } from "@pp/bots";
+import type { Bot, BotDecision } from "@pp/bots";
 import type { Rng } from "@pp/evaluator";
 import type {
   BotDifficulty,
@@ -31,6 +32,13 @@ import type {
   ServerMessage,
 } from "@pp/protocol";
 import type { Clock, TimerHandle } from "./clock";
+import { Semaphore } from "./bots/slots";
+
+/** 实现了可选异步接口的 Bot（GTO Bot）：decideAsync 是完整路径，onHandStart 预热。 */
+interface AsyncCapableBot extends Bot {
+  decideAsync?(obs: Observation, rng: Rng): Promise<BotDecision>;
+  onHandStart?(obs: Observation): void;
+}
 
 /** Room 不直接碰 WebSocket，便于测试；由 server 实现。 */
 export interface RoomIO {
@@ -46,6 +54,10 @@ export interface RoomDefaults {
   roomIdleMs: number;
   nextHandDelayMs: number;
   botThinkScale: number;
+  /** 异步 Bot 决策的等待上限（毫秒），超时走同步 decide 兜底；缺省 8000 */
+  botThinkLimitMs?: number;
+  /** 进程内共享的异步决策槽（PLAN 9.3：L3 求解 CPU 密集，默认容量 1）；缺省每房间自建 */
+  thinkSlots?: Semaphore;
 }
 
 export type BotFactory = (style: BotStyle, difficulty: BotDifficulty) => Bot;
@@ -112,6 +124,10 @@ export class Room {
   private handEndHandled = 0;
   private lastHistory: HandHistory | null = null;
   private destroyed = false;
+  /** 异步 Bot 决策等待上限（超时走同步 decide 兜底）。 */
+  private readonly thinkLimitMs: number;
+  /** 进程内共享的异步决策槽。 */
+  private readonly thinkSlots: Semaphore;
 
   constructor(
     readonly id: string,
@@ -129,6 +145,8 @@ export class Room {
       smallBlind: config.smallBlind,
       bigBlind: config.bigBlind,
     });
+    this.thinkLimitMs = Math.max(0, defaults.botThinkLimitMs ?? 8_000);
+    this.thinkSlots = defaults.thinkSlots ?? new Semaphore(1);
     // 建房后若房主一直不进来，房间也要能回收
     this.scheduleIdleDestroy();
   }
@@ -496,6 +514,18 @@ export class Room {
   private tryStartHand(): boolean {
     if (this.handLive() || this.participants().length < 2) return false;
     this.state = startHand(this.state, this.rng);
+    // 手牌开始即通知有 onHandStart 的 Bot（GTO Bot 用它预热解库/求解）。
+    const h = this.state.hand;
+    for (const [seat, b] of this.bots) {
+      if (!h?.holeCards[seat]) continue;
+      const bot = b.bot as AsyncCapableBot;
+      if (!bot.onHandStart) continue;
+      try {
+        bot.onHandStart(structuredClone(observe(this.state, seat)));
+      } catch {
+        /* Bot 内部错误不影响牌局 */
+      }
+    }
     return true;
   }
 
@@ -544,18 +574,31 @@ export class Room {
     if (bot && !pending) {
       // AI 只能看 observe() 的深拷贝（PLAN 6.4.1）
       const obs = structuredClone(observe(this.state, seat));
-      let action: Action | null = null;
-      let think = 0;
-      try {
-        const d = bot.bot.decide(obs, this.rng);
-        action = d.action;
-        think = d.thinkMs;
-      } catch {
-        action = null;
+      const asyncBot = bot.bot as AsyncCapableBot;
+      if (asyncBot.decideAsync) {
+        // 异步 Bot（GTO）：先经共享求解槽 await 结果，再按 thinkMs 行动。
+        // 等待上限 thinkLimitMs——超时/出错走同步 decide 兜底，绝不卡住牌桌。
+        const handId = h.id;
+        delay = this.thinkLimitMs;
+        timer = this.clock.setTimeout(
+          () => this.asyncBotFallback(bot, seat, handId, key, timer, obs),
+          delay,
+        );
+        void this.runAsyncBot(bot, seat, handId, key, timer, obs).catch(() => {});
+      } else {
+        let action: Action | null = null;
+        let think = 0;
+        try {
+          const d = bot.bot.decide(obs, this.rng);
+          action = d.action;
+          think = d.thinkMs;
+        } catch {
+          action = null;
+        }
+        delay = Math.max(0, Math.round(think * this.defaults.botThinkScale));
+        const handId = h.id;
+        timer = this.clock.setTimeout(() => this.playAuto(seat, handId, action), delay);
       }
-      delay = Math.max(0, Math.round(think * this.defaults.botThinkScale));
-      const handId = h.id;
-      timer = this.clock.setTimeout(() => this.playAuto(seat, handId, action), delay);
     } else {
       delay = pending ? 0 : this.config.actionTimeoutMs;
       const handId = h.id;
@@ -563,6 +606,61 @@ export class Room {
     }
     this.turn = { key, seat, timer, deadlineAt: this.clock.now() + delay, pending };
     this.io.broadcast({ type: "turn", seat, deadlineMs: delay });
+  }
+
+  /**
+   * 异步 Bot 决策：排队拿共享求解槽后 await decideAsync。
+   * await 回来后必须重新确认还是同一个回合——期间玩家可能离开、房间可能销毁、
+   * 超时兜底可能已经行动、同一决策点也可能因 pending 变化被重排过；
+   * 用「key 相同 + 计时器还是原来那个」判定没动过，否则丢弃结果。
+   */
+  private async runAsyncBot(
+    b: BotSeat,
+    seat: SeatIndex,
+    handId: number,
+    key: string,
+    turnTimer: TimerHandle,
+    obs: Observation,
+  ): Promise<void> {
+    const decide = (b.bot as AsyncCapableBot).decideAsync!;
+    let d: BotDecision;
+    try {
+      d = await this.thinkSlots.run(() => decide.call(b.bot, obs, this.rng));
+    } catch {
+      this.asyncBotFallback(b, seat, handId, key, turnTimer, obs);
+      return;
+    }
+    const t = this.turn;
+    const h = this.state.hand;
+    if (this.destroyed || !t || t.key !== key || t.timer !== turnTimer) return;
+    if (!h || h.finished || h.id !== handId || h.toAct !== seat) return;
+    this.clock.clearTimeout(t.timer);
+    const delay = Math.max(0, Math.round(d.thinkMs * this.defaults.botThinkScale));
+    const timer = this.clock.setTimeout(() => this.playAuto(seat, handId, d.action), delay);
+    this.turn = { ...t, timer, deadlineAt: this.clock.now() + delay };
+    this.io.broadcast({ type: "turn", seat, deadlineMs: delay });
+  }
+
+  /** 异步决策超时/失败的兜底：同步 decide（GTO 有 Advice 缓存与翻前 L1 表）。 */
+  private asyncBotFallback(
+    b: BotSeat,
+    seat: SeatIndex,
+    handId: number,
+    key: string,
+    turnTimer: TimerHandle,
+    obs: Observation,
+  ): void {
+    const t = this.turn;
+    if (this.destroyed || !t || t.key !== key || t.timer !== turnTimer) return;
+    const h = this.state.hand;
+    if (!h || h.finished || h.id !== handId || h.toAct !== seat) return;
+    let action: Action | null = null;
+    try {
+      action = b.bot.decide(obs, this.rng).action;
+    } catch {
+      action = null;
+    }
+    this.playAuto(seat, handId, action);
   }
 
   /** 该座位的行动者已离场（被踢/宽限到期/待移除 bot）——回合由服务器立即代打 */

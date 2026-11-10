@@ -25,3 +25,5 @@ export {
   solverCardId,
   solverHandOf,
 } from "./ranges";
+export { createNodeAdvisor, type NodeAdvisorOptions } from "./env/node";
+export { createBrowserAdvisor, type BrowserAdvisorOptions } from "./env/browser";
