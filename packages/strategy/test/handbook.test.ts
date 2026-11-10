@@ -9,9 +9,11 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  combosOf,
   describeHand,
   equityExact,
   equityVsRanges,
+  FULL_DECK,
   parseCards,
   parseRange,
   rangeVsRange,
@@ -19,6 +21,7 @@ import {
   seededRng,
   type Card,
   type HandCategory,
+  type HandClass,
   type WeightedCombo,
 } from "@pp/evaluator";
 import {
@@ -169,6 +172,25 @@ const FUNCS: Record<string, (a: Arg[]) => number> = {
   // ── 评估器 ──
   C: (a) => nCr(num(a, 0), num(a, 1)),
   countCards: (a) => new Set(parseCards(str(a, 0))).size,
+  // 起手牌类别的组合数：对子 6 / 同花 4 / 不同花 12
+  combos: (a) => combosOf(str(a, 0) as HandClass).length,
+  // 范围（文本范围或 "rfi/BTN" 这类表范围）里不与 dead 冲突的组合数（不按权重）
+  unblocked: (a) => removeBlocked(rangeOfSpec(str(a, 0)), cardsOf(str(a, 1))).length,
+  // 某花色两手牌组合数（"任意两张 ♦"），去掉 dead 里的同花色牌
+  suitCombos: (a) => {
+    const dead = new Set(cardsOf(str(a, 1)));
+    const liveSuit = FULL_DECK.filter((c) => c[1] === str(a, 0) && !dead.has(c));
+    return nCr(liveSuit.length, 2);
+  },
+  // 含某个点数的组合数（"任意一张 K 配任意牌"），去掉 dead
+  rankHit: (a) => {
+    const dead = new Set(cardsOf(str(a, 1)));
+    const liveCards = FULL_DECK.filter((c) => !dead.has(c));
+    const ks = liveCards.filter((c) => c[0] === str(a, 0)).length;
+    return ks * (liveCards.length - ks) + nCr(ks, 2);
+  },
+  // 纯诈唬的 EV：弃牌率 f 时赢 p，被跟注输 b（诈唬/加注诈唬通用）
+  evBluff: (a) => num(a, 2) * num(a, 0) - (1 - num(a, 2)) * num(a, 1),
   equity: (a) =>
     equityExact([pair(str(a, 0)), pair(str(a, 1))], cardsOf(optStr(a, 2))).equity[0]!,
   equityVs: (a) =>

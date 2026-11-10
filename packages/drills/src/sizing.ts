@@ -1,0 +1,71 @@
+// 底池赔率题与 MDF/诈唬比题：给底池和下注尺度，算所需胜率 / MDF / 极化诈唬占比。
+// 数值题，答案为百分数，±1 个百分点算对。
+import type { Rng } from "@pp/evaluator";
+import { mdf, polarizedBluffShare, potOdds } from "@pp/strategy";
+import type { Difficulty, Drill } from "./types";
+import { pick, pickIndex, pct } from "./util";
+
+/** 按难度生成 (pot, bet)。easy 用整齐分数，hard 用任意整数。 */
+function sizing(difficulty: Difficulty, rng: Rng): { p: number; b: number } {
+  if (difficulty === "easy") {
+    const p = pick(rng, [100, 200]);
+    return { p, b: p * pick(rng, [0.5, 1]) };
+  }
+  if (difficulty === "medium") {
+    const p = pick(rng, [120, 150, 200, 300]);
+    return { p, b: Math.round(p * pick(rng, [1 / 3, 2 / 3, 3 / 4, 1.5])) };
+  }
+  const p = 40 + pickIndex(rng, 361); // 40–400
+  const b = 20 + pickIndex(rng, Math.max(1, Math.round(2 * p) - 19)); // 20–2p
+  return { p, b };
+}
+
+export function genPotOdds(difficulty: Difficulty, rng: Rng): Drill {
+  const { p, b } = sizing(difficulty, rng);
+  const need = potOdds(p, b);
+  const explanation =
+    `所需胜率 = 跟注 ÷ 跟注后总底池 = ${b} ÷ (${p} + 2×${b}) = ${pct(need)}，` +
+    `10 次里约赢 ${(need * 10).toFixed(1)} 次才不亏。`;
+
+  return {
+    kind: "pot-odds",
+    difficulty,
+    prompt: `底池 ${p}，对手下注 ${b}。你跟注至少需要多少胜率才不亏？（答百分数，如 25；±1 个百分点算对）`,
+    answerKind: "number",
+    answer: Math.round(need * 1000) / 10,
+    meta: { p, b, need, explanation },
+  };
+}
+
+export function genMdfBluff(difficulty: Difficulty, rng: Rng): Drill {
+  const { p, b } = sizing(difficulty, rng);
+  const askMdf = rng.next() < 0.5;
+  if (askMdf) {
+    const v = mdf(p, b);
+    const explanation =
+      `MDF = 底池 ÷（底池 + 下注）= ${p} ÷ ${p + b} = ${pct(v)}，` +
+      `你的范围至少要用这么多继续，否则对手拿空气下注就赚。`;
+    return {
+      kind: "mdf-bluff",
+      difficulty,
+      prompt: `底池 ${p}，对手下注 ${b}。你的 MDF（最小防守频率）是多少？（答百分数；±1 个百分点算对）`,
+      answerKind: "number",
+      answer: Math.round(v * 1000) / 10,
+      meta: { p, b, ask: "mdf", answer: v, explanation },
+    };
+  }
+  const v = polarizedBluffShare(p, b);
+  const explanation =
+    `极化下注的诈唬占比 = 下注 ÷（底池 + 2×下注）= ${b} ÷ ${p + 2 * b} = ${pct(v)}，` +
+    `正好是对手跟注需要的抓诈胜率。`;
+  return {
+    kind: "mdf-bluff",
+    difficulty,
+    prompt:
+      `河牌圈底池 ${p}，你极化下注 ${b}（要么稳赢、要么纯诈唬）。` +
+      `要让对手的抓诈不赚不亏，你的下注范围里诈唬应占多少？（答百分数；±1 个百分点算对）`,
+    answerKind: "number",
+    answer: Math.round(v * 1000) / 10,
+    meta: { p, b, ask: "bluff", answer: v, explanation },
+  };
+}
