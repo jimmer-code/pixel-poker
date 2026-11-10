@@ -42,9 +42,6 @@ export interface OnlineView {
   lastMessageAt: number;
 }
 
-/** 服务器默认给断线座位保留 60 秒（PLAN 9.2）；快照里没有这个字段，客户端按默认值显示。 */
-export const RECONNECT_GRACE_MS = 60_000;
-
 export function initialOnlineView(): OnlineView {
   return {
     status: "idle",

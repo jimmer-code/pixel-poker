@@ -25,6 +25,10 @@ import { initialOnlineView, type OnlineView } from "./types";
 const HEARTBEAT_MS = 15_000;
 /** 这么久没收到任何服务器消息就判定连接已死，主动重连。 */
 const STALE_MS = 45_000;
+/** TCP/WS 握手超时：长时间停在 CONNECTING 也要重试，不能卡死在某个状态。 */
+const CONNECT_TIMEOUT_MS = 10_000;
+/** 服务器 join 超时是 10s，这里稍长一点做兜底。 */
+const JOIN_TIMEOUT_MS = 12_000;
 const MAX_BACKOFF_MS = 8_000;
 const BASE_BACKOFF_MS = 300;
 const ERROR_TOAST_MS = 5_000;
@@ -65,10 +69,13 @@ export class OnlineClient {
   private sessionToken: string | null = null;
   private attempt = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private connectTimer: ReturnType<typeof setTimeout> | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private errorTimer: ReturnType<typeof setTimeout> | null = null;
   private intentionalClose = false;
   private stopped = false;
+  /** 成功 join 过一次之后，任何重连都显示「正在重连…」，不再回到 connecting。 */
+  private hasJoined = false;
 
   constructor(opts: OnlineClientOptions) {
     this.roomId = opts.roomId;
@@ -184,7 +191,10 @@ export class OnlineClient {
 
   private connect(): void {
     if (this.stopped) return;
-    this.set({ status: this.attempt === 0 ? "connecting" : "reconnecting" });
+    // 防止上一个连接还挂着（CONNECTING 超时/手动重连）时又新建一个。
+    if (this.socket) this.closeSocketQuietly();
+    const reconnecting = this.hasJoined || this.attempt > 0;
+    this.set({ status: reconnecting ? "reconnecting" : "connecting" });
     let ws: WebSocket;
     try {
       ws = new this.WebSocketImpl(this.wsUrl);
@@ -193,18 +203,32 @@ export class OnlineClient {
       return;
     }
     this.socket = ws;
+    this.connectTimer = setTimeout(
+      () => this.failConnection(ws, "connect-timeout"),
+      CONNECT_TIMEOUT_MS,
+    );
 
     ws.onopen = () => {
       if (this.socket !== ws) return;
+      this.clearConnectTimer();
       this.lastMessageAt = Date.now();
       const token = this.sessionToken ?? this.initialToken;
-      this.send({
+      const sent = this.send({
         type: "join",
         roomId: this.roomId,
         ...(token ? { token } : {}),
         // 房主首次 join 时服务器要求同时带名字；老玩家重连时名字可选（相同会被忽略）。
         ...(this.name ? { name: this.name } : {}),
       });
+      if (!sent) {
+        this.failConnection(ws, "join-send-failed");
+        return;
+      }
+      // 服务器 10s 内没回 joined 就主动换一条连接，避免永远停在半连接状态。
+      this.connectTimer = setTimeout(
+        () => this.failConnection(ws, "join-timeout"),
+        JOIN_TIMEOUT_MS,
+      );
     };
 
     ws.onmessage = (event: MessageEvent) => {
@@ -213,12 +237,13 @@ export class OnlineClient {
     };
 
     ws.onerror = () => {
-      // 错误之后浏览器会再发 close；重连统一在 onclose 处理，避免重复计时器。
+      // 错误之后浏览器会再发 close；重连统一在 onclose/failConnection 处理。
     };
 
     ws.onclose = () => {
       if (this.socket !== ws) return;
       this.socket = null;
+      this.clearConnectTimer();
       this.stopHeartbeat();
       if (this.stopped || this.intentionalClose) {
         this.set({ status: "closed" });
@@ -233,8 +258,35 @@ export class OnlineClient {
     };
   }
 
+  /** 单条连接失败（握手/join 超时、发送失败、心跳判定死亡）的统一出口。 */
+  private failConnection(ws: WebSocket, reason: string): void {
+    if (this.socket !== ws) return;
+    // 先解绑，随后浏览器触发的 onclose 不会重复排重连。
+    this.socket = null;
+    this.clearConnectTimer();
+    this.stopHeartbeat();
+    try {
+      ws.close(4008, reason);
+    } catch {
+      // 已关闭 / 还在 CONNECTING
+    }
+    if (this.stopped || this.intentionalClose) {
+      this.set({ status: "closed" });
+      return;
+    }
+    this.scheduleReconnect();
+  }
+
+  private clearConnectTimer(): void {
+    if (this.connectTimer) {
+      clearTimeout(this.connectTimer);
+      this.connectTimer = null;
+    }
+  }
+
   /** 关掉当前 socket 但不改状态（用于 join 失败等不再重连的场景）。 */
   private closeSocketQuietly(): void {
+    this.clearConnectTimer();
     const ws = this.socket;
     this.socket = null;
     if (ws && (ws.readyState === 0 || ws.readyState === 1)) {
@@ -269,11 +321,7 @@ export class OnlineClient {
       const ws = this.socket;
       if (!ws || ws.readyState !== 1) return;
       if (Date.now() - this.lastMessageAt > STALE_MS) {
-        try {
-          ws.close(4008, "stale");
-        } catch {
-          // onclose 会安排重连
-        }
+        this.failConnection(ws, "stale");
         return;
       }
       this.send({ type: "ping", t: Date.now() });
@@ -289,6 +337,7 @@ export class OnlineClient {
 
   private clearTimers(): void {
     this.stopHeartbeat();
+    this.clearConnectTimer();
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -321,6 +370,8 @@ export class OnlineClient {
   private handleMessage(msg: ServerMessage): void {
     switch (msg.type) {
       case "joined": {
+        this.hasJoined = true;
+        this.clearConnectTimer();
         this.sessionToken = msg.sessionToken;
         writeStored(this.storage, sessionKey(this.roomId), msg.sessionToken);
         this.attempt = 0;
@@ -396,22 +447,23 @@ export class OnlineClient {
   }
 
   private onServerError(code: ErrorCode, message: string): void {
-    // join 阶段的错误：这个连接没有身份，不能继续，UI 回到输入名字。
-    if (this.view.playerId === null) {
+    if (code === "bad-room") {
+      this.intentionalClose = true;
+      this.stopped = true;
+      this.clearTimers();
+      this.closeSocketQuietly();
+      this.set({
+        status: "closed",
+        fatal: { kind: "not-found", message: "房间不存在，或已经被销毁了" },
+      });
+      return;
+    }
+    // bad-token 只可能是 join 失败（服务器重启/座位被清理/伪造 token）：
+    // 即使本地还留着旧的 playerId，也不能继续重试，否则状态会卡在“掉线但永远回不来”。
+    if (code === "bad-token" || this.view.playerId === null) {
       if (code === "bad-token") {
         this.sessionToken = null;
         removeStored(this.storage, sessionKey(this.roomId));
-      }
-      if (code === "bad-room") {
-        this.intentionalClose = true;
-        this.stopped = true;
-        this.clearTimers();
-        this.closeSocketQuietly();
-        this.set({
-          status: "closed",
-          fatal: { kind: "not-found", message: "房间不存在，或已经被销毁了" },
-        });
-        return;
       }
       this.intentionalClose = true;
       this.stopped = true;

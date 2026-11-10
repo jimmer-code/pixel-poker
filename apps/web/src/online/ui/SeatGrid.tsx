@@ -21,6 +21,7 @@ export function SeatGrid({ view, client, now, disconnectSince, variant }: Props)
       ? view.turn.receivedAt + view.turn.deadlineMs
       : null;
   const toAct = room.hand?.toAct ?? null;
+  const graceMs = room.reconnectGraceMs;
 
   return (
     <div className={`online-seats online-seats--${variant}`} data-testid="online-seats">
@@ -29,7 +30,7 @@ export function SeatGrid({ view, client, now, disconnectSince, variant }: Props)
         const isHostSeat = info !== null && info.playerId === room.hostId;
         const empty = info === null;
         const status = info
-          ? seatStatusText(info, { now, disconnectSince, toAct, deadlineAt })
+          ? seatStatusText(info, { now, disconnectSince, toAct, deadlineAt, graceMs })
           : "空位";
         return (
           <div

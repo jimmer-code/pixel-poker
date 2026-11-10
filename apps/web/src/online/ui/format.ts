@@ -1,5 +1,4 @@
 import type { BotDifficulty, BotStyle, SeatInfo } from "@pp/protocol";
-import { RECONNECT_GRACE_MS } from "../net/types";
 
 export const BOT_STYLES: BotStyle[] = ["novice", "rock", "maniac", "fish", "reg"];
 export const BOT_DIFFICULTIES: BotDifficulty[] = ["easy", "normal", "hard"];
@@ -45,9 +44,13 @@ export function secondsLeft(deadlineAt: number | null, now: number): number | nu
   return Math.max(0, Math.ceil((deadlineAt - now) / 1000));
 }
 
-export function reconnectLeft(since: number | undefined, now: number): number | null {
+export function reconnectLeft(
+  since: number | undefined,
+  now: number,
+  graceMs: number,
+): number | null {
   if (since === undefined) return null;
-  return Math.max(0, Math.ceil((since + RECONNECT_GRACE_MS - now) / 1000));
+  return Math.max(0, Math.ceil((since + graceMs - now) / 1000));
 }
 
 export interface SeatStatusOptions {
@@ -55,6 +58,7 @@ export interface SeatStatusOptions {
   disconnectSince: ReadonlyMap<number, number>;
   toAct: number | null;
   deadlineAt: number | null;
+  graceMs: number;
 }
 
 /** 大厅/侧栏里的座位状态文字（倒计时、掉线、弃牌、全下…）。 */
@@ -66,7 +70,7 @@ export function seatStatusText(info: SeatInfo, opts: SeatStatusOptions): string 
   }
   if (!info.connected) {
     if (info.sittingOut) return "已离座";
-    const left = reconnectLeft(opts.disconnectSince.get(info.seat), opts.now);
+    const left = reconnectLeft(opts.disconnectSince.get(info.seat), opts.now, opts.graceMs);
     return left === null ? "重连中" : `重连中 ${left}s`;
   }
   if (opts.toAct === info.seat && opts.deadlineAt !== null) {

@@ -3,7 +3,7 @@
 import { describeHand, type Card } from "@pp/evaluator";
 import type { Observation, PublicEvent, RoomSnapshot, SeatInfo } from "@pp/protocol";
 import type { HandResult, GameView, SeatView, ShowdownView } from "../../game/controller";
-import { RECONNECT_GRACE_MS, type OnlineView } from "../net/types";
+import type { OnlineView } from "../net/types";
 
 export interface OnlineGameView extends GameView {
   tableLabel?: string;
@@ -13,7 +13,6 @@ export interface AdapterOptions {
   now: number;
   /** 本地观察到每个座位掉线的起始时间（毫秒时间戳） */
   disconnectSince: ReadonlyMap<number, number>;
-  graceMs?: number;
 }
 
 interface SeatRow {
@@ -136,7 +135,7 @@ function buildResult(
 /**
  * OnlineView → GameView。
  * - 行动倒计时来自服务器 turn 消息（deadlineMs 从收到时起算）；
- * - 掉线真人显示「重连中 xx 秒」，按服务器默认的 60 秒宽限倒计时；
+ * - 掉线真人显示「重连中 xx 秒」，倒计时用房间快照里的 reconnectGraceMs；
  * - 没有任何 Observation 时（观众/刚坐下）用房间快照画出座位和筹码。
  */
 export function buildOnlineGameView(
@@ -172,7 +171,7 @@ export function buildOnlineGameView(
   const toAct = liveHand ? (liveHand.toAct ?? activeObs?.toAct ?? null) : null;
   const online = view.status === "online";
   const turn = view.turn;
-  const grace = opts.graceMs ?? RECONNECT_GRACE_MS;
+  const grace = room.reconnectGraceMs;
 
   const nameOf = (seat: number): string =>
     rows.find((r) => r.seat === seat)?.name ?? `座位 ${seat}`;

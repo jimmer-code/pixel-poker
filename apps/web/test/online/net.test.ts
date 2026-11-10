@@ -219,3 +219,102 @@ describe("online 连接层", () => {
     }
   }, 20_000);
 });
+
+describe("online 重连状态机", () => {
+  it("连续多次连不上服务器后恢复：状态回到 online，并拿到最新快照和自己的 Observation", async () => {
+    const server = await startTestServer();
+    const hostStore = memoryStorage();
+    const guestStore = memoryStorage();
+    const RealWebSocket = globalThis.WebSocket;
+    const flaky = { failures: 0, attempts: 0 };
+    // 前 N 次 new WebSocket 直接抛错，模拟服务器暂时不可达；之后恢复正常。
+    const FlakyWebSocket = function (this: unknown, url: string): WebSocket {
+      flaky.attempts += 1;
+      if (flaky.failures > 0) {
+        flaky.failures -= 1;
+        throw new Error("simulated network down");
+      }
+      return new RealWebSocket(url);
+    } as unknown as new (url: string) => WebSocket;
+
+    let host: OnlineClient | null = null;
+    let guest: OnlineClient | null = null;
+    try {
+      const created = await createRoom(server.base, {
+        seats: 6,
+        smallBlind: 5,
+        bigBlind: 10,
+        startStack: 1_000,
+        allowRebuy: false,
+      });
+      host = new OnlineClient({
+        roomId: created.roomId,
+        name: "房主",
+        token: created.hostToken,
+        wsUrl: server.wsUrl,
+        storage: hostStore,
+        WebSocketImpl: FlakyWebSocket,
+      });
+      guest = new OnlineClient({
+        roomId: created.roomId,
+        name: "客人",
+        wsUrl: server.wsUrl,
+        storage: guestStore,
+      });
+      host.start();
+      guest.start();
+      await waitFor(() => host!.getSnapshot().status === "online", "host online");
+      await waitFor(() => guest!.getSnapshot().status === "online", "guest online");
+      host.sit(0);
+      guest.sit(1);
+      host.addBot("rock", "easy");
+      host.addBot("fish", "normal");
+      await waitFor(
+        () => host!.getSnapshot().room?.seats.filter((s) => s?.kind === "bot").length === 2,
+        "bots seated",
+      );
+      host.startGame();
+      const before = await waitFor(() => {
+        const view = host!.getSnapshot();
+        return view.obs?.holeCards ? view : null;
+      }, "host has observation");
+      expect(before.room?.reconnectGraceMs).toBe(60_000);
+
+      const statuses: string[] = [];
+      const unsubscribe = host.subscribe(() => {
+        statuses.push(host!.getSnapshot().status);
+      });
+
+      // 断线后连续 3 次“服务器不可达”，再恢复
+      flaky.failures = 3;
+      host.dropForTest();
+      await waitFor(
+        () => host!.getSnapshot().status === "reconnecting",
+        "reconnecting",
+        5_000,
+      );
+      await waitFor(() => flaky.failures === 0, "three failed attempts", 10_000);
+      flaky.failures = 0;
+      const after = await waitFor(
+        () => (host!.getSnapshot().status === "online" ? host!.getSnapshot() : null),
+        "recovered",
+        20_000,
+      );
+      unsubscribe();
+
+      expect(after.playerId).toBe(before.playerId);
+      expect(after.seat).toBe(0);
+      expect(after.room).not.toBeNull();
+      expect(after.room?.reconnectGraceMs).toBe(60_000);
+      expect(after.obs).not.toBeNull();
+      expect(after.obs!.handId).toBeGreaterThanOrEqual(before.obs!.handId);
+      // 重连期间横幅只由 status 推导：不允许在没有 join 成功时回到 connecting。
+      expect(statuses).not.toContain("connecting");
+      expect(statuses).toContain("reconnecting");
+    } finally {
+      host?.close();
+      guest?.close();
+      await server.close();
+    }
+  }, 40_000);
+});

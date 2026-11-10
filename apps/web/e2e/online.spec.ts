@@ -19,6 +19,10 @@ interface DebugView {
     seats: ({ stack: number; playerId: string; name: string; connected: boolean } | null)[];
   } | null;
   obs: { handId: number; seat: number; toAct: number | null; legal: unknown } | null;
+  joinError: string | null;
+  fatal: { kind: string; message: string } | null;
+  error: { code: string; message: string } | null;
+  turn: { seat: number | null; deadlineMs: number | null; receivedAt: number } | null;
 }
 
 const getView = (page: Page): Promise<DebugView | null> =>
@@ -33,10 +37,15 @@ async function waitView(
   timeoutMs = 20_000,
 ): Promise<DebugView> {
   const started = Date.now();
+  let last: DebugView | null = null;
   for (;;) {
     const view = await getView(page);
+    if (view) last = view;
     if (view && predicate(view)) return view;
-    if (Date.now() - started > timeoutMs) throw new Error(`等待超时：${label}`);
+    if (Date.now() - started > timeoutMs) {
+      const body = await page.evaluate(() => document.body.innerText.slice(0, 300));
+      throw new Error(`等待超时：${label}；最后视图 ${JSON.stringify(last)}；页面文本 ${body}`);
+    }
     await page.waitForTimeout(100);
   }
 }
@@ -139,8 +148,10 @@ async function startGame(host: Page, guest: Page): Promise<void> {
 async function playHands(page: Page, targetHand: number, timeoutMs = 120_000): Promise<number[]> {
   const acted = new Set<number>();
   const started = Date.now();
+  let last: DebugView | null = null;
   while (Date.now() - started < timeoutMs) {
     const view = await getView(page);
+    if (view) last = view;
     if (!view) {
       await page.waitForTimeout(100);
       continue;
@@ -160,7 +171,9 @@ async function playHands(page: Page, targetHand: number, timeoutMs = 120_000): P
     if (handId >= targetHand && acted.size >= targetHand) return [...acted];
     await page.waitForTimeout(120);
   }
-  throw new Error(`打牌超时：目标 ${targetHand} 手，实际完成 ${acted.size} 手`);
+  throw new Error(
+    `打牌超时：目标 ${targetHand} 手，实际完成 ${acted.size} 手；最后视图 ${JSON.stringify(last)}`,
+  );
 }
 
 
@@ -212,7 +225,7 @@ test("联机全流程：建房/加入/3 手/断网重连/踢人，控制台干�
     errors,
   );
   try {
-    await fillCreateForm(host, { name: "房主阿旺" });
+    await fillCreateForm(host, { name: "房主阿旺", stack: 100_000 });
     const { link } = await submitCreate(host);
     await enterAsHost(host);
     await joinAsGuest(guest, link, "客人小明");
@@ -233,9 +246,9 @@ test("联机全流程：建房/加入/3 手/断网重连/踢人，控制台干�
     const guestAfter = await getView(guest);
     expect(hostAfter.room?.hand?.handId ?? 0).toBeGreaterThanOrEqual(3);
     expect(hostAfter.room?.status).toBe("running");
-    // 5 人 × 1000 筹码：所有座位筹码 + 底池恒等于初始总和
-    expect(chipsInPlay(hostAfter)).toBe(5000);
-    expect(guestAfter && chipsInPlay(guestAfter)).toBe(5000);
+    // 5 人 × 100000 筹码：所有座位筹码 + 底池恒等于初始总和（人不会在这几手里破产）
+    expect(chipsInPlay(hostAfter)).toBe(500_000);
+    expect(guestAfter && chipsInPlay(guestAfter)).toBe(500_000);
 
     // 客人断网 10 秒：先断 socket 再离线，确保服务器立刻判定掉线（Chromium 的离线模拟
     // 不一定会主动关闭已建立的 WebSocket）。
@@ -255,10 +268,19 @@ test("联机全流程：建房/加入/3 手/断网重连/踢人，控制台干�
     expect(reconnected.seat).toBe(1);
     expect(reconnected.room?.seats?.[1]?.connected).toBe(true);
     await waitView(host, "房主看到客人回来", (v) => v.room?.seats?.[1]?.connected === true);
-    expect(chipsInPlay(reconnected)).toBe(5000);
+    expect(chipsInPlay(reconnected)).toBe(500_000);
 
     // 回到原座位继续打一手
-    const [hostMore] = await Promise.all([playHands(host, 4), playHands(guest, 4)]);
+    let hostMore: number[] = [];
+    try {
+      [hostMore] = await Promise.all([playHands(host, 4), playHands(guest, 4)]);
+    } catch (error) {
+      console.log("HOST_VIEW", JSON.stringify(await getView(host)));
+      console.log("GUEST_VIEW", JSON.stringify(await getView(guest)));
+      console.log("HOST_TEXT", await host.evaluate(() => document.body.innerText.slice(0, 200)));
+      console.log("GUEST_TEXT", await guest.evaluate(() => document.body.innerText.slice(0, 200)));
+      throw error;
+    }
     expect(hostMore.length).toBeGreaterThanOrEqual(4);
 
     // 房主踢人
