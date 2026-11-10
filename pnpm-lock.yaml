@@ -21,6 +21,15 @@ importers:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@24.19.2)
 
+  packages/bots:
+    dependencies:
+      '@pp/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@pp/evaluator':
+        specifier: workspace:*
+        version: link:../evaluator
+
   packages/engine:
     dependencies:
       '@pp/evaluator':
@@ -32,6 +41,15 @@ importers:
       '@pokertools/evaluator':
         specifier: 2.1.0
         version: 2.1.0
+
+  packages/strategy:
+    dependencies:
+      '@pp/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@pp/evaluator':
+        specifier: workspace:*
+        version: link:../evaluator
 
 packages:
 

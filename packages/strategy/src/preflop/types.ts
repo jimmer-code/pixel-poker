@@ -1,0 +1,37 @@
+// 共享约定（由 Claude 定义）：翻前范围表的数据结构和查询接口。T-4 实现，已有签名不要改，可以新增。
+import type { HandClass } from "@pp/evaluator";
+
+/** 6 人桌位置。人数不足 6 时从最早的位置开始去掉（5 人没有 UTG，4 人没有 UTG/HJ……） */
+export type Position6 = "UTG" | "HJ" | "CO" | "BTN" | "SB" | "BB";
+
+/** 翻前局面。只覆盖单挑主线：开池、面对开池、面对 3bet、面对 4bet */
+export type PreflopSpot =
+  | { kind: "rfi"; hero: Position6 }                                     // 前面全弃牌，hero 首个入池
+  | { kind: "vs-rfi"; hero: Position6; opener: Position6 }               // hero 面对 opener 的开池加注
+  | { kind: "vs-3bet"; hero: Position6; threeBettor: Position6 }         // hero 开池后被 3bet
+  | { kind: "vs-4bet"; hero: Position6; fourBettor: Position6 };         // hero 3bet 后被 4bet
+
+export type PreflopActionName = "fold" | "call" | "raise" | "allin";
+
+/** 某个起手牌类别在该局面下各动作的频率，和为 1 */
+export type ActionFrequencies = Partial<Record<PreflopActionName, number>>;
+
+export interface PreflopSource {
+  title: string;
+  url: string;
+  /** 资料的许可/使用条款说明（例如 "CC BY 4.0"、"作者允许引用，注明出处"） */
+  terms: string;
+  /** 我们怎么用它的：原样、按 xx 方法整理、取整到 x% 等 */
+  note: string;
+}
+
+export interface PreflopTable {
+  id: string;                    // 例如 "6max-100bb/rfi/CO"
+  game: "6max-cash-100bb";
+  spot: PreflopSpot;
+  /** 加注尺度，单位 bb（加到多少）；没有加注选项时省略 */
+  raiseSizeBb?: number;
+  /** 169 个类别中出现的项给出频率；未出现的类别 = 100% fold */
+  strategy: Record<HandClass, ActionFrequencies>;
+  source: PreflopSource;
+}
