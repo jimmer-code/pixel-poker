@@ -1,0 +1,84 @@
+{
+  "id": "6max-100bb/vs-4bet/CO-vs-UTG",
+  "game": "6max-cash-100bb",
+  "spot": {
+    "kind": "vs-4bet",
+    "hero": "CO",
+    "fourBettor": "UTG"
+  },
+  "reach": {
+    "66": 0.166667,
+    "77": 0.833333
+  },
+  "strategy": {
+    "66": {
+      "fold": 1
+    },
+    "77": {
+      "fold": 1
+    },
+    "88": {
+      "fold": 0.833333,
+      "call": 0.166667
+    },
+    "99": {
+      "fold": 0.833333,
+      "call": 0.166667
+    },
+    "AA": {
+      "allin": 1
+    },
+    "AKs": {
+      "allin": 1
+    },
+    "AQs": {
+      "call": 1
+    },
+    "AJs": {
+      "call": 1
+    },
+    "ATs": {
+      "fold": 0.5,
+      "call": 0.5
+    },
+    "AKo": {
+      "allin": 1
+    },
+    "KK": {
+      "allin": 1
+    },
+    "KQs": {
+      "call": 1
+    },
+    "KJs": {
+      "call": 1
+    },
+    "KTs": {
+      "fold": 1
+    },
+    "AQo": {
+      "call": 1
+    },
+    "KQo": {
+      "fold": 1
+    },
+    "QQ": {
+      "call": 1
+    },
+    "AJo": {
+      "fold": 1
+    },
+    "JJ": {
+      "call": 1
+    },
+    "TT": {
+      "call": 1
+    }
+  },
+  "source": {
+    "title": "Leakproof Preflop Ranges v1.0.0 (6max-100bb-norake)",
+    "url": "https://github.com/a-hanamoto/leakproof-preflop-ranges",
+    "terms": "CC BY 4.0 — 署名 Leakproof，注明改动，链接 https://creativecommons.org/licenses/by/4.0/",
+    "note": "从 nodes.json 机器转换为本项目格式，频率未改动；commit b642f4fa35c78119333b07deb1016c87f4caa026"
+  }
+}

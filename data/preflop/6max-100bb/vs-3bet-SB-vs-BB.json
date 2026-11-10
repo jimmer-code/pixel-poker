@@ -1,0 +1,303 @@
+{
+  "id": "6max-100bb/vs-3bet/SB-vs-BB",
+  "game": "6max-cash-100bb",
+  "spot": {
+    "kind": "vs-3bet",
+    "hero": "SB",
+    "threeBettor": "BB"
+  },
+  "raiseSizeBb": 24,
+  "reach": {
+    "22": 0.833333,
+    "Q3s": 0.5,
+    "Q2s": 0.25,
+    "J5s": 0.25,
+    "K4o": 0.5
+  },
+  "strategy": {
+    "22": {
+      "fold": 0.5,
+      "call": 0.333333,
+      "allin": 0.166667
+    },
+    "33": {
+      "call": 1
+    },
+    "44": {
+      "call": 1
+    },
+    "55": {
+      "call": 1
+    },
+    "66": {
+      "call": 1
+    },
+    "77": {
+      "call": 1
+    },
+    "88": {
+      "call": 1
+    },
+    "99": {
+      "raise": 1
+    },
+    "AA": {
+      "raise": 1
+    },
+    "AKs": {
+      "raise": 0.25,
+      "allin": 0.75
+    },
+    "AQs": {
+      "raise": 1
+    },
+    "AJs": {
+      "raise": 1
+    },
+    "ATs": {
+      "call": 1
+    },
+    "A9s": {
+      "call": 1
+    },
+    "A8s": {
+      "call": 1
+    },
+    "A7s": {
+      "call": 1
+    },
+    "A6s": {
+      "call": 1
+    },
+    "A5s": {
+      "call": 1
+    },
+    "A4s": {
+      "call": 0.25,
+      "allin": 0.75
+    },
+    "A3s": {
+      "call": 1
+    },
+    "A2s": {
+      "call": 1
+    },
+    "AKo": {
+      "raise": 0.5,
+      "allin": 0.5
+    },
+    "KK": {
+      "raise": 1
+    },
+    "KQs": {
+      "call": 1
+    },
+    "KJs": {
+      "call": 0.5,
+      "allin": 0.5
+    },
+    "KTs": {
+      "call": 0.25,
+      "allin": 0.75
+    },
+    "K9s": {
+      "call": 1
+    },
+    "K8s": {
+      "call": 1
+    },
+    "K7s": {
+      "call": 1
+    },
+    "K6s": {
+      "fold": 0.25,
+      "call": 0.75
+    },
+    "K5s": {
+      "fold": 0.75,
+      "call": 0.25
+    },
+    "K4s": {
+      "fold": 1
+    },
+    "K3s": {
+      "fold": 1
+    },
+    "K2s": {
+      "fold": 1
+    },
+    "AQo": {
+      "raise": 0.5,
+      "allin": 0.5
+    },
+    "KQo": {
+      "call": 0.5,
+      "raise": 0.5
+    },
+    "QQ": {
+      "raise": 1
+    },
+    "QJs": {
+      "call": 1
+    },
+    "QTs": {
+      "call": 1
+    },
+    "Q9s": {
+      "call": 1
+    },
+    "Q8s": {
+      "call": 1
+    },
+    "Q7s": {
+      "fold": 1
+    },
+    "Q6s": {
+      "fold": 1
+    },
+    "Q5s": {
+      "fold": 1
+    },
+    "Q4s": {
+      "fold": 1
+    },
+    "Q3s": {
+      "fold": 1
+    },
+    "Q2s": {
+      "fold": 1
+    },
+    "AJo": {
+      "raise": 1
+    },
+    "KJo": {
+      "call": 0.75,
+      "allin": 0.25
+    },
+    "QJo": {
+      "call": 1
+    },
+    "JJ": {
+      "raise": 0.333333,
+      "allin": 0.666667
+    },
+    "JTs": {
+      "call": 1
+    },
+    "J9s": {
+      "call": 1
+    },
+    "J8s": {
+      "call": 1
+    },
+    "J7s": {
+      "fold": 1
+    },
+    "J6s": {
+      "fold": 1
+    },
+    "J5s": {
+      "fold": 1
+    },
+    "ATo": {
+      "call": 0.25,
+      "raise": 0.75
+    },
+    "KTo": {
+      "fold": 0.25,
+      "call": 0.5,
+      "raise": 0.25
+    },
+    "QTo": {
+      "fold": 0.75,
+      "raise": 0.25
+    },
+    "JTo": {
+      "fold": 0.75,
+      "raise": 0.25
+    },
+    "TT": {
+      "raise": 0.833333,
+      "allin": 0.166667
+    },
+    "T9s": {
+      "call": 1
+    },
+    "T8s": {
+      "call": 1
+    },
+    "T7s": {
+      "fold": 1
+    },
+    "A9o": {
+      "call": 1
+    },
+    "K9o": {
+      "fold": 1
+    },
+    "Q9o": {
+      "fold": 1
+    },
+    "J9o": {
+      "fold": 1
+    },
+    "T9o": {
+      "fold": 1
+    },
+    "98s": {
+      "call": 1
+    },
+    "97s": {
+      "fold": 1
+    },
+    "A8o": {
+      "fold": 0.25,
+      "call": 0.75
+    },
+    "K8o": {
+      "fold": 1
+    },
+    "Q8o": {
+      "fold": 1
+    },
+    "87s": {
+      "fold": 1
+    },
+    "A7o": {
+      "fold": 1
+    },
+    "K7o": {
+      "fold": 1
+    },
+    "A6o": {
+      "fold": 1
+    },
+    "K6o": {
+      "fold": 1
+    },
+    "A5o": {
+      "fold": 1
+    },
+    "K5o": {
+      "fold": 1
+    },
+    "A4o": {
+      "fold": 1
+    },
+    "K4o": {
+      "fold": 1
+    },
+    "A3o": {
+      "fold": 1
+    },
+    "A2o": {
+      "fold": 1
+    }
+  },
+  "source": {
+    "title": "Leakproof Preflop Ranges v1.0.0 (6max-100bb-norake)",
+    "url": "https://github.com/a-hanamoto/leakproof-preflop-ranges",
+    "terms": "CC BY 4.0 — 署名 Leakproof，注明改动，链接 https://creativecommons.org/licenses/by/4.0/",
+    "note": "从 nodes.json 机器转换为本项目格式，频率未改动；commit b642f4fa35c78119333b07deb1016c87f4caa026"
+  }
+}

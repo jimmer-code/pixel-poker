@@ -1,0 +1,155 @@
+{
+  "id": "6max-100bb/vs-3bet/UTG-vs-BTN",
+  "game": "6max-cash-100bb",
+  "spot": {
+    "kind": "vs-3bet",
+    "hero": "UTG",
+    "threeBettor": "BTN"
+  },
+  "raiseSizeBb": 16,
+  "reach": {
+    "22": 0.166667,
+    "33": 0.166667,
+    "44": 0.166667,
+    "55": 0.5,
+    "K8s": 0.75,
+    "A9o": 0.5
+  },
+  "strategy": {
+    "22": {
+      "call": 1
+    },
+    "33": {
+      "call": 1
+    },
+    "44": {
+      "call": 1
+    },
+    "55": {
+      "call": 1
+    },
+    "66": {
+      "call": 1
+    },
+    "77": {
+      "call": 1
+    },
+    "88": {
+      "call": 1
+    },
+    "99": {
+      "call": 1
+    },
+    "AA": {
+      "raise": 1
+    },
+    "AKs": {
+      "raise": 1
+    },
+    "AQs": {
+      "call": 1
+    },
+    "AJs": {
+      "call": 1
+    },
+    "ATs": {
+      "call": 1
+    },
+    "A9s": {
+      "call": 1
+    },
+    "A8s": {
+      "fold": 0.5,
+      "call": 0.5
+    },
+    "A7s": {
+      "fold": 1
+    },
+    "A6s": {
+      "fold": 1
+    },
+    "A5s": {
+      "fold": 1
+    },
+    "A4s": {
+      "fold": 1
+    },
+    "A3s": {
+      "fold": 1
+    },
+    "A2s": {
+      "fold": 1
+    },
+    "AKo": {
+      "raise": 1
+    },
+    "KK": {
+      "raise": 1
+    },
+    "KQs": {
+      "call": 1
+    },
+    "KJs": {
+      "raise": 1
+    },
+    "KTs": {
+      "raise": 1
+    },
+    "K9s": {
+      "fold": 0.25,
+      "raise": 0.75
+    },
+    "K8s": {
+      "fold": 1
+    },
+    "AQo": {
+      "call": 0.25,
+      "raise": 0.75
+    },
+    "KQo": {
+      "call": 1
+    },
+    "QQ": {
+      "raise": 1
+    },
+    "QJs": {
+      "call": 1
+    },
+    "QTs": {
+      "fold": 1
+    },
+    "AJo": {
+      "call": 1
+    },
+    "KJo": {
+      "fold": 1
+    },
+    "QJo": {
+      "fold": 1
+    },
+    "JJ": {
+      "raise": 1
+    },
+    "JTs": {
+      "call": 1
+    },
+    "ATo": {
+      "fold": 1
+    },
+    "KTo": {
+      "fold": 1
+    },
+    "TT": {
+      "call": 1
+    },
+    "A9o": {
+      "fold": 1
+    }
+  },
+  "source": {
+    "title": "Leakproof Preflop Ranges v1.0.0 (6max-100bb-norake)",
+    "url": "https://github.com/a-hanamoto/leakproof-preflop-ranges",
+    "terms": "CC BY 4.0 — 署名 Leakproof，注明改动，链接 https://creativecommons.org/licenses/by/4.0/",
+    "note": "从 nodes.json 机器转换为本项目格式，频率未改动；commit b642f4fa35c78119333b07deb1016c87f4caa026"
+  }
+}

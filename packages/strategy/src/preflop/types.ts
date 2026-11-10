@@ -4,12 +4,13 @@ import type { HandClass } from "@pp/evaluator";
 /** 6 人桌位置。人数不足 6 时从最早的位置开始去掉（5 人没有 UTG，4 人没有 UTG/HJ……） */
 export type Position6 = "UTG" | "HJ" | "CO" | "BTN" | "SB" | "BB";
 
-/** 翻前局面。只覆盖单挑主线：开池、面对开池、面对 3bet、面对 4bet */
+/** 翻前局面。只覆盖单挑主线：开池、面对开池、面对 3bet、面对 4bet、面对 5bet */
 export type PreflopSpot =
   | { kind: "rfi"; hero: Position6 }                                     // 前面全弃牌，hero 首个入池
   | { kind: "vs-rfi"; hero: Position6; opener: Position6 }               // hero 面对 opener 的开池加注
   | { kind: "vs-3bet"; hero: Position6; threeBettor: Position6 }         // hero 开池后被 3bet
-  | { kind: "vs-4bet"; hero: Position6; fourBettor: Position6 };         // hero 3bet 后被 4bet
+  | { kind: "vs-4bet"; hero: Position6; fourBettor: Position6 }          // hero 3bet 后被 4bet
+  | { kind: "vs-5bet"; hero: Position6; fiveBettor: Position6 };         // hero 4bet 后被 5bet
 
 export type PreflopActionName = "fold" | "call" | "raise" | "allin";
 
@@ -31,6 +32,14 @@ export interface PreflopTable {
   spot: PreflopSpot;
   /** 加注尺度，单位 bb（加到多少）；没有加注选项时省略 */
   raiseSizeBb?: number;
+  /**
+   * 该类别到达这个决策节点的概率：它自己在本局面之前的动作频率的乘积
+   * （例如 vs-4bet 表里 BB 的 A5s reach=0.25，表示 BB 面对开池时用 A5s 做 3bet 的频率是 25%）。
+   * RFI 和 vs-rfi 局面下所有类别的 reach 都是 1（hero 之前没有主动动作）。
+   * 只存 ≠1 的项；strategy 里出现但 reach 未出现的类别视为 1。
+   * rangeOf 返回的组合权重 = reach × 该动作频率。
+   */
+  reach?: Partial<Record<HandClass, number>>;
   /** 169 个类别中出现的项给出频率；未出现的类别 = 100% fold */
   strategy: Record<HandClass, ActionFrequencies>;
   source: PreflopSource;
