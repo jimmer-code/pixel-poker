@@ -1,0 +1,78 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cryptoRng, seededRng } from "@pp/evaluator";
+import { readDebugOptions } from "./debug";
+import { GameController, type Speed } from "./game/controller";
+import { loadSpeed, saveSpeed } from "./settings";
+import { MenuScreen } from "./ui/MenuScreen";
+import { SettingsDialog } from "./ui/SettingsDialog";
+import { TableScreen } from "./ui/TableScreen";
+
+export function App() {
+  const debugEnabled = import.meta.env.DEV || import.meta.env.VITE_E2E === "1";
+  const debug = useMemo(
+    () => readDebugOptions(window.location.search, debugEnabled),
+    [debugEnabled],
+  );
+  const [speed, setSpeed] = useState<Speed>(() => debug.speed ?? loadSpeed());
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [controller, setController] = useState<GameController | null>(null);
+  const controllerRef = useRef<GameController | null>(null);
+
+  const startGame = useCallback(() => {
+    controllerRef.current?.stop();
+    const next = new GameController({
+      rng: debug.seed !== null ? seededRng(debug.seed) : cryptoRng(),
+      speed,
+      ...(debug.autoplay !== null ? { autoplay: { hands: debug.autoplay } } : {}),
+      holdShowdownMs: debug.holdShowdown ? 60_000 : null,
+    });
+    controllerRef.current = next;
+    setController(next);
+    next.start();
+  }, [debug, speed]);
+
+  const exitToMenu = useCallback(() => {
+    controllerRef.current?.stop();
+    controllerRef.current = null;
+    setController(null);
+  }, []);
+
+  const changeSpeed = useCallback((next: Speed) => {
+    setSpeed(next);
+    saveSpeed(next);
+    controllerRef.current?.setSpeed(next);
+  }, []);
+
+  useEffect(() => {
+    if (debug.autoplay !== null && controllerRef.current === null) startGame();
+    return () => {
+      controllerRef.current?.stop();
+      controllerRef.current = null;
+    };
+    // 只用于调试参数自动开局，之后由用户操作控制。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <div className="app" data-debug-autoplay={debug.autoplay ?? undefined}>
+      {controller ? (
+        <TableScreen
+          key={controller.startingStack}
+          controller={controller}
+          speed={speed}
+          onExit={exitToMenu}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+      ) : (
+        <MenuScreen onStart={startGame} onSettings={() => setSettingsOpen(true)} />
+      )}
+      {settingsOpen && (
+        <SettingsDialog
+          speed={speed}
+          onChange={changeSpeed}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
