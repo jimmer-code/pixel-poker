@@ -9,7 +9,7 @@ import {
   seatInfoSchema,
 } from "./schema";
 
-export const botStyleSchema = z.enum(["novice", "rock", "maniac", "fish", "pro"]);
+export const botStyleSchema = z.enum(["novice", "rock", "maniac", "fish", "reg"]);
 export type BotStyle = z.infer<typeof botStyleSchema>;
 export const botDifficultySchema = z.enum(["easy", "normal", "hard"]);
 export type BotDifficulty = z.infer<typeof botDifficultySchema>;

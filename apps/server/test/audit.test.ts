@@ -95,7 +95,7 @@ describe("消息审计", () => {
     }
     for (let i = 0; i < 5; i++) clients[i]!.send({ type: "sit", seat: i });
     const host = clients[0]!;
-    host.send({ type: "add-bot", seat: 5, style: "pro", difficulty: "hard" });
+    host.send({ type: "add-bot", seat: 5, style: "reg", difficulty: "hard" });
     await host.waitNext((m) => m.type === "room" && m.snapshot.seats.every((s) => s !== null));
 
     for (const c of clients) c.autoPlay = true;

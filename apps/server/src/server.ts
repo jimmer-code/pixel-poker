@@ -16,13 +16,13 @@ import { systemClock } from "./clock";
 import { configFromEnv, type ServerConfig } from "./env";
 import { RoomManager } from "./manager";
 import { RoomError } from "./room";
-import { createBot } from "./bots/stub";
+import { createBot } from "./bots/factory";
 import type { BotFactory } from "./room";
 
 export interface GameServerOptions {
   clock?: Clock;
   rng?: Rng;
-  /** 默认是 stub Bot 工厂（src/bots/stub.ts）；T-3 合并后在这里换正式实现 */
+  /** 默认用 src/bots/factory.ts（@pp/bots 的 NoviceBot / 风格 Bot）；测试可注入 stub */
   botFactory?: BotFactory;
 }
 

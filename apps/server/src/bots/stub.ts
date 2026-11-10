@@ -15,7 +15,7 @@ const NAMES: Record<string, string> = {
   rock: "岩石",
   maniac: "疯子",
   fish: "鱼",
-  pro: "老手",
+  reg: "老手",
 };
 
 const THINK_RANGE: Record<string, [number, number]> = {
@@ -44,7 +44,7 @@ class StubBot implements Bot {
     // 占位策略：能过牌大多过牌；面对注额小就跟、大就弃；偶尔按风格加注/下注。
     let action: Action;
     if (la.canCheck && la.callAmount === 0) {
-      const betP = this.style === "maniac" ? 0.35 : this.style === "pro" ? 0.2 : 0.08;
+      const betP = this.style === "maniac" ? 0.35 : this.style === "reg" ? 0.2 : 0.08;
       action =
         la.betRange && r < betP ? { type: la.betRange.kind, to: la.betRange.min } : { type: "check" };
     } else {
