@@ -9,3 +9,7 @@
 | b-inary/postflop-solver | 锁定 `9d1509f` | AGPL-3.0-or-later | 翻后 GTO 求解引擎，vendored 在 `solver/vendor/`，编进原生批量 CLI 和浏览器 WASM | https://github.com/b-inary/postflop-solver |
 | yaml | 2.x | MIT | 下注树 YAML 解析（`@pp/solver`） | https://github.com/eemeli/yaml |
 | serde / serde_json / serde_yaml / once_cell / regex / rayon / wasm-bindgen | 见 `solver/Cargo.lock` | MIT / Apache-2.0 | solver 各 crate 的支撑依赖，编进原生 CLI 与 WASM 产物 | crates.io |
+| zod | 4.6.7 | MIT | 联机协议消息的运行时校验（`packages/protocol`） | https://github.com/colinhacks/zod |
+| fastify | 5.12.8 | MIT | 房间服务器 HTTP 框架（`apps/server`） | https://github.com/fastify/fastify |
+| ws | 8.22.1 | MIT | WebSocket 服务器（`apps/server`） | https://github.com/websockets/ws |
+| tsx | 4.23.15 | MIT | 直接运行 TS（`apps/server` 的 start 命令；仓库内 TS 包不经构建直接导出） | https://github.com/privatenumber/tsx |
