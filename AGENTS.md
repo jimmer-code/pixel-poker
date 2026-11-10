@@ -27,3 +27,15 @@
 Claude 负责规划和验收；任务派给子 agent（前端：dsh + CommandCode DeepSeek V4.1 Flash；其余：Devin `swe-2-flash-max`）。任务单和日志在 `~/workspace/sandbox/tasks/pixel-poker-tasks/`，每个任务一个 worktree `~/workspace/sandbox/tasks/pixel-poker-t-<编号>/`。
 
 **当前进度和交接说明**：`~/workspace/sandbox/tasks/pixel-poker-tasks/PROGRESS.md`。新会话接手先读它。
+
+## 正在运行：InstaBox 翻牌解库（2026-11-10 起）
+
+5 台 InstaBox（SSH 别名 `instabox-{quant,auto,net,test,agent-browser-x1dg}`）在后台跑全量翻牌解库，接手的人先看这里。
+
+- 规模：8 个场景 × 150 代表翻牌 = 1200 个解。SRP 用 `data/bet-trees/medium.yaml`（每台一次 1 个，最大约 5.1GB），3bet 池用 `default` 树（每块 3 个并行）。每台 180 块、240 个解，预计 2026-11-11 晚完成。
+- 每台目录 `/data/workspace/pp-solvelib/`：`queue/`（任务块，按文件名顺序跑）、`done/`（完成标记）、`out/`（`.ppflop` + `manifest.jsonl`）、`logs/run.log`、`status.txt`、`run.pid`。
+- 查进度：`bash ~/workspace/sandbox/tasks/pixel-poker-tasks/solvelib-run/status.sh`。
+- 断了就续：在那台上 `cd /data/workspace/pp-solvelib && setsid nohup ./run.sh >/dev/null 2>&1 </dev/null &`，已完成的块会跳过（批量程序也会跳过 manifest 里已完成的解）。
+- 生成和部署脚本、队列原件：`~/workspace/sandbox/tasks/pixel-poker-tasks/solvelib-run/`（`boxes/deploy.sh`、`boxes/run.sh`）。
+- 跑完：把 5 台的 `out/` 用 tar 经 ssh 拉回，合并 manifest，放进 `data/solves/lib/`，然后提交。
+- 不要改 InstaBox 的 auto-pause 设置、不要升级套餐或删机器；跑解库期间不要改 `solver/core`、`solver/batch`、`solver/vendor`。
