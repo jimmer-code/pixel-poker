@@ -2291,6 +2291,17 @@
   width: 100%;
 }
 
+/* 手机触控目标统一留出足够的按压面积，文字和牌面仍按像素网格排版。 */
+.learn-screen button {
+  min-height: 44px;
+}
+
+.learn-screen .learn-btn-sm,
+.learn-screen .learn-mode-btn,
+.learn-screen .learn-tab {
+  min-height: 44px;
+}
+
 /* 极矮屏：压缩顶栏 */
 @media (max-height: 560px) {
   .learn-top {

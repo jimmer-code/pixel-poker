@@ -28,6 +28,7 @@ import "./learn.css";
 
 export interface LearnScreenProps {
   onExit: () => void;
+  initialTab?: LearnTab;
 }
 
 const E2E = import.meta.env.VITE_E2E === "1";
@@ -52,11 +53,11 @@ const TABS: { id: LearnTab; label: string; icon: string }[] = [
   { id: "ability", label: "我的能力", icon: "◉" },
 ];
 
-export function LearnScreen({ onExit }: LearnScreenProps): ReactNode {
+export function LearnScreen({ onExit, initialTab = "arena" }: LearnScreenProps): ReactNode {
   const layout = useLayout();
   const [state, setState] = useState<ProgressState | null>(null);
   const [meta, setMeta] = useState<LearnMeta | null>(null);
-  const [tab, setTab] = useState<LearnTab>("arena");
+  const [tab, setTab] = useState<LearnTab>(initialTab);
   const [volume, setVolume] = useState<number | null>(null);
   const [initialSection, setInitialSection] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
