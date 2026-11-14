@@ -108,10 +108,12 @@ const PARSERS = {
 // ── 加载（缓存 + 预注册）────────────────────────────────────
 
 const cache = new Map<CoachDataKind, string>();
+let loaded: Promise<CoachData> | null = null;
 
 /** 预注册一份数据文件内容（浏览器 Worker / 测试 / 打包时用）。 */
 export function registerCoachData(kind: CoachDataKind, yamlText: string): void {
   cache.set(kind, yamlText);
+  loaded = null;
 }
 
 async function readKind(kind: CoachDataKind): Promise<string> {
@@ -136,18 +138,21 @@ async function readKind(kind: CoachDataKind): Promise<string> {
 
 /** 加载全部点评数据（异步；Node 走 fs，浏览器走 fetch）。 */
 export async function loadCoachData(): Promise<CoachData> {
-  const [grading, concepts, reasons, heuristics] = await Promise.all([
-    readKind("grading"),
-    readKind("concepts"),
-    readKind("reasons"),
-    readKind("heuristics"),
-  ]);
-  return {
-    grading: parseGradingYaml(grading),
-    concepts: parseConceptsYaml(concepts),
-    reasons: parseReasonsYaml(reasons),
-    heuristics: parseHeuristicsYaml(heuristics),
-  };
+  loaded ??= (async () => {
+    const [grading, concepts, reasons, heuristics] = await Promise.all([
+      readKind("grading"),
+      readKind("concepts"),
+      readKind("reasons"),
+      readKind("heuristics"),
+    ]);
+    return {
+      grading: parseGradingYaml(grading),
+      concepts: parseConceptsYaml(concepts),
+      reasons: parseReasonsYaml(reasons),
+      heuristics: parseHeuristicsYaml(heuristics),
+    };
+  })();
+  return loaded;
 }
 
 /** 解析已注册的或传入的 YAML 文本（测试里直接喂字符串时用）。 */

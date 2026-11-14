@@ -1,6 +1,6 @@
-// 异步 Bot 决策的并发信号量（PLAN 9.3）：GTO 的 L3 求解是 CPU 密集的 WASM
-// 计算，线上 2 核小机器同一时刻最多跑 1 个；其余异步决策排队等槽，
-// 等太久会由房间的思考上限（botThinkLimitMs）超时走同步兜底。
+// 异步 Bot 决策的并发信号量（PLAN 9.3）：off 模式只保护 advisor 调度，
+// worker 模式与 worker 数量对齐；其余异步决策排队等槽，等太久会由房间的
+// 思考上限（botThinkLimitMs）超时走同步兜底。
 export class Semaphore {
   private running = 0;
   private readonly waiters: (() => void)[] = [];

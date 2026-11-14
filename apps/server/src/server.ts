@@ -16,7 +16,7 @@ import { systemClock } from "./clock";
 import { configFromEnv, type ServerConfig } from "./env";
 import { RoomManager } from "./manager";
 import { RoomError } from "./room";
-import { createBot } from "./bots/factory";
+import { createServerBotRuntime } from "./bots/factory";
 import { Semaphore } from "./bots/slots";
 import type { BotFactory } from "./room";
 
@@ -46,9 +46,28 @@ export function createGameServer(
 ): GameServer {
   const clock = opts.clock ?? systemClock;
   const rng = opts.rng ?? cryptoRng();
-  const botFactory = opts.botFactory ?? ((style, difficulty) => createBot(style, difficulty));
-  // 全服务器共享的异步决策槽：所有房间的 GTO Bot 的 L3 求解在这里串行（PLAN 9.3）。
-  const thinkSlots = new Semaphore(config.solverConcurrency);
+  const runtime = opts.botFactory
+    ? null
+    : createServerBotRuntime({
+        solverMode: config.serverSolver,
+        solverConcurrency: config.solverConcurrency,
+        solverWorkerMemoryMb: config.solverWorkerMemoryMb,
+        // 先于 Room 的总等待上限触发，让 worker 故障走 solver:null 的 L4 兜底，
+        // 不落到更保守的同步 decide() 路径。
+        solverWorkerTimeoutMs: Math.max(
+          1,
+          Math.min(config.solverWorkerTimeoutMs, config.botThinkLimitMs) - 1,
+        ),
+        solveLibCacheEntries: config.solveLibCacheEntries,
+        solveLibCacheMb: config.solveLibCacheMb,
+      });
+  const botFactory =
+    opts.botFactory ??
+    ((style, difficulty, roomId) =>
+      runtime!.createBot(roomId ?? "__anonymous__", style, difficulty));
+  // off 模式容量只限制异步 Bot；worker 模式与 worker 数量一致，避免单房间内并发
+  // 访问同一个 advisor 的 session。真正的 WASM 计算始终在 worker 内执行。
+  const thinkSlots = new Semaphore(Math.max(1, Math.floor(config.solverConcurrency)));
   const app = Fastify({ logger: false });
 
   const conns = new Map<number, Conn>();
@@ -90,6 +109,7 @@ export function createGameServer(
     },
     botFactory,
     config.maxRooms,
+    runtime ? (roomId) => runtime.releaseRoom(roomId) : undefined,
   );
 
   app.post("/api/rooms", (req, reply) => {
@@ -215,6 +235,7 @@ export function createGameServer(
       for (const c of conns.values()) c.ws.terminate();
       wss.close();
       await app.close();
+      await runtime?.close();
     },
   };
 }

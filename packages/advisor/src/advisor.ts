@@ -255,7 +255,9 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
       lastHandId = handId;
       solveCache.clear(); // 子博弈求解只在本手内有效
       sessions.disposeAll(); // 上一手的求解会话全部释放
-      if (libCache.size > 128) libCache.clear();
+      // 解库实体由 Node 端共享 LRU 持有；advisor 只保留本手的 Promise 引用，
+      // 避免每个房间把已经被共享 LRU 淘汰的解继续挂住。
+      libCache.clear();
     }
   };
 
@@ -409,6 +411,11 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
       void ensureScenarios()
         .then((sc) => trackHand(obs, envFor(sc)))
         .catch(() => {});
+    },
+    dispose(): void {
+      sessions.disposeAll();
+      solveCache.clear();
+      libCache.clear();
     },
   };
 }
