@@ -133,12 +133,32 @@ function approximatePreflopSpot(
   return opener ? { kind: "vs-rfi", hero: heroPos, opener } : null;
 }
 
-function preflopFallback(
+/**
+ * 翻前未覆盖局面的兜底（T-31 返工 1）：
+ * 1) 先走 coach 的 L4 翻前规则（冷面对 3bet、squeeze、多人加注战收紧）；
+ * 2) pf-* 规则一条都没命中（如配置缺失）→ 旧的「最近主线表近似」；
+ * 3) 表也没有 → 固定 80/15/5 频率。
+ */
+async function preflopFallback(
   obs: Observation,
   track: TrackResult,
   ctx: SpotContext,
   notes: string[],
-): SpotStrategy {
+  coach: CoachData,
+  rng: Rng,
+  iterations: number | undefined,
+): Promise<SpotStrategy> {
+  const input = heuristicInputFromObservation(obs, track.ranges, rng, { iterations });
+  const l4 = suggestActionL4(input, coach.heuristics, coach.reasons);
+  if (l4.firedRules.some((id) => id.startsWith("pf-"))) {
+    notes.push("翻前未覆盖线：L4 翻前启发式");
+    const sp = heuristicSpot(l4, ctx);
+    return {
+      ...sp,
+      approximate: true,
+      approximations: [...sp.approximations, "翻前启发式"],
+    };
+  }
   const hole = obs.holeCards!;
   const guess = approximatePreflopSpot(obs, track);
   if (guess) {
@@ -287,7 +307,17 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
           };
         }
       }
-      if (!spot) spot = preflopFallback(obs, track, ctx, notes);
+      if (!spot) {
+        spot = await preflopFallback(
+          obs,
+          track,
+          ctx,
+          notes,
+          await ensureCoach(),
+          resolved.rng,
+          resolved.limits.equityIterations,
+        );
+      }
     } else {
       const heroSide =
         track.oopSeat === heroSeat ? "oop" : track.ipSeat === heroSeat ? "ip" : null;

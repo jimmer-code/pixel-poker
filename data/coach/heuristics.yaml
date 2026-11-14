@@ -5,12 +5,25 @@
 # 顺序叠加，后面的规则覆盖前面（兜底/紧急规则放最后）。
 defaults:
   valueEquity: 0.58      # 无人下注时建议价值下注的最低权益
-  raiseEquity: 0.75      # 面对下注时建议加注的最低权益
+  raiseEquity: 0.7       # 面对下注时建议加注的最低权益（T-31 校准：解库强牌加注比拍的 0.75 更早更密）
   bluffEquityBelow: 0.30 # 权益低于此才允许诈唬下注
-  callMargin: 0.02       # 跟注安全余量：equity ≥ 所需胜率 + 2% 才高频跟
+  callMargin: 0.0        # 跟注安全余量：equity ≥ 所需胜率才高频跟（T-31 校准：解库防守范围比拍的 0.02 宽）
   lowSpr: 1.5            # 低 SPR 阈值
   betSizeDry: 0.33       # 干燥面建议尺度（底池比例）
   betSizeWet: 0.75       # 湿润面建议尺度
+# 翻前收紧参数（T-31）：L4 翻前未覆盖局面（冷面对 3bet+、多人加注战、>5bet）。
+# 继续集 = 参考 Leakproof vs-3bet / vs-4bet 表（hero 位置 vs 最后加注者位置），
+# 按「冷跟比单挑更紧」收紧：call 主导且 call ≥ *CallFreqAtLeast → 跟注侧；
+# raise+allin ≥ *AggroFreqAtLeast 且加注主导 → 加注侧。表缺失走兜底范围。
+preflop:
+  cold3betCallFreqAtLeast: 0.75   # 冷对 3bet 跟注侧收录门槛
+  cold3betAggroFreqAtLeast: 0.5   # 冷对 3bet 加注侧收录门槛
+  cold4betCallFreqAtLeast: 0.75   # 面对 4bet+ 跟注侧收录门槛
+  cold4betAggroFreqAtLeast: 0.5   # 面对 4bet+ 加注侧收录门槛
+  fallbackVs3betCall: "TT,JJ,AQs,AKo"   # 无表（如 BB hero）冷对 3bet 兜底·跟注侧
+  fallbackVs3betAggro: "QQ+,AKs"        # 同上·加注侧
+  fallbackVs4betAggro: "QQ+,AKs"        # 无表面对 4bet 兜底（只全下，不冷跟）
+  vs5betClasses: "AA,KK"                # 面对 5bet+ 只允许这两类（全下）
 rules:
   # 1. 干燥面（单挑）：高频小注 c-bet
   - id: dry-cbet-frequent
@@ -46,33 +59,33 @@ rules:
       reason: thin.value
   # 5. 面对下注：胜率够就跟注（底池赔率）
   - id: facing-bet-call
-    note: equity ≥ 所需胜率就以跟注为主
+    note: equity ≥ 所需胜率就以跟注为主（T-31 校准：解库防守比拍的 +0.3 更宽）
     when: { facing: bet, potOddsOK: true }
     effect:
-      addFreq: { call: 0.3 }
+      addFreq: { call: 0.4 }
       suggest: call
       reason: potodds.enough
-  # 6. MDF 边缘：胜率在所需线下方 5% 以内，单挑底池多跟一点
+  # 6. MDF 边缘：胜率在所需线下方 10% 以内，单挑底池多跟一点
   - id: mdf-marginal-call
-    note: 边缘赔率单挑底池，MDF 要求多防守
-    when: { facing: bet, potOddsMarginAtLeast: -0.05, potOddsMarginBelow: 0, villainsAtMost: 1, equityAtLeast: 0.2 }
+    note: 边缘赔率单挑底池，MDF 要求多防守（T-31 校准：窗口放宽到 -10%）
+    when: { facing: bet, potOddsMarginAtLeast: -0.10, potOddsMarginBelow: 0, villainsAtMost: 1, equityAtLeast: 0.15 }
     effect:
       addFreq: { call: 0.1 }
       reason: mdf.call
-  # 7. 面对下注：胜率明显不够（差 5% 以上）就弃牌
+  # 7. 面对下注：胜率明显不够（差 10% 以上）就弃牌
   - id: facing-bet-fold
-    note: equity 比所需胜率低 5% 以上就弃牌
-    when: { facing: bet, potOddsMarginBelow: -0.05 }
+    note: equity 比所需胜率低 10% 以上才重弃（T-31 校准：解库在 -10%~0 区间仍按 MDF 混跟）
+    when: { facing: bet, potOddsMarginBelow: -0.10 }
     effect:
       setFreq: { fold: 0.9, call: 0.1 }
       suggest: fold
       reason: potodds.short
-  # 8. 面对下注：超强牌（权益 ≥75%）加一部分加注
+  # 8. 面对下注：强牌（权益 ≥70%）以加注为主
   - id: facing-bet-raise-strong
-    note: 强牌面对下注混一部分加注拿满价值
-    when: { facing: bet, equityAtLeast: 0.75 }
+    note: 强牌面对下注以加注为主（T-31 校准：解库 eq≳0.7 组合加注频率普遍 0.5+，拍值 0.3 太保守）
+    when: { facing: bet, equityAtLeast: 0.7 }
     effect:
-      addFreq: { raise: 0.3 }
+      addFreq: { raise: 0.8 }
       reason: value.raise
   # 9. 多人底池：价值下注门槛提高（阈值偏移，在基准频率前生效）
   - id: multiway-value-up
@@ -114,3 +127,86 @@ rules:
       setFreq: { fold: 0.85, call: 0.15 }
       suggest: fold
       reason: spr.low
+  # ── 翻前（T-31；放最后：reset 掉翻后规则残留的频率）─────────────
+  # 14. 翻前兜底：未覆盖局面以弃牌为主；无人下注过牌
+  - id: pf-base-fold
+    note: 翻前兜底：面对下注以弃牌为主（不写 reason：避免与后续规则的理由互相矛盾）
+    when: { street: preflop, facing: bet }
+    effect:
+      reset: true
+      setFreq: { fold: 0.8, call: 0.15, raise: 0.05 }
+      suggest: fold
+  - id: pf-base-check
+    note: 翻前兜底：无人下注过牌
+    when: { street: preflop, facing: none }
+    effect:
+      reset: true
+      setFreq: { check: 1 }
+      suggest: check
+  # 15. 面对 3bet（典型是冷面对：hero 未投入过）：只有顶端继续集
+  - id: pf-vs3bet-call
+    note: 面对 3bet：继续集·跟注侧平跟
+    when: { street: preflop, raisesAtLeast: 2, raisesAtMost: 2, continueCall: true }
+    effect:
+      reset: true
+      setFreq: { call: 1 }
+      suggest: call
+      reason: potodds.enough
+  - id: pf-vs3bet-aggro
+    note: 面对 3bet：继续集·加注侧小部分 4bet、其余跟注
+    when: { street: preflop, raisesAtLeast: 2, raisesAtMost: 2, continueAggro: true }
+    effect:
+      reset: true
+      setFreq: { call: 0.5, raise: 0.5 }
+      suggest: raise
+      reason: value.raise
+  - id: pf-vs3bet-fold
+    note: 面对 3bet：继续集外全弃
+    when: { street: preflop, raisesAtLeast: 2, raisesAtMost: 2, inContinue: false }
+    effect:
+      reset: true
+      setFreq: { fold: 1 }
+      suggest: fold
+      reason: potodds.short
+  # 16. 面对 4bet（含多人加注战）：顶端继续集外全弃
+  - id: pf-vs4bet-call
+    note: 面对 4bet：跟注侧顶端牌平跟
+    when: { street: preflop, raisesAtLeast: 3, raisesAtMost: 3, continueCall: true }
+    effect:
+      reset: true
+      setFreq: { call: 1 }
+      suggest: call
+      reason: potodds.enough
+  - id: pf-vs4bet-aggro
+    note: 面对 4bet：加注侧顶端牌直接全下
+    when: { street: preflop, raisesAtLeast: 3, raisesAtMost: 3, continueAggro: true }
+    effect:
+      reset: true
+      setFreq: { allin: 1 }
+      suggest: allin
+      reason: value.raise
+  - id: pf-vs4bet-fold
+    note: 面对 4bet：继续集外全弃
+    when: { street: preflop, raisesAtLeast: 3, raisesAtMost: 3, inContinue: false }
+    effect:
+      reset: true
+      setFreq: { fold: 1 }
+      suggest: fold
+      reason: potodds.short
+  # 17. 面对 5bet+：只允许 AA/KK（全下）
+  - id: pf-vs5bet-top
+    note: 面对 5bet+：AA/KK 全下
+    when: { street: preflop, raisesAtLeast: 4, inContinue: true }
+    effect:
+      reset: true
+      setFreq: { allin: 1 }
+      suggest: allin
+      reason: value.raise
+  - id: pf-vs5bet-fold
+    note: 面对 5bet+：AA/KK 以外全弃
+    when: { street: preflop, raisesAtLeast: 4, inContinue: false }
+    effect:
+      reset: true
+      setFreq: { fold: 1 }
+      suggest: fold
+      reason: potodds.short
