@@ -1,6 +1,10 @@
 import { fileURLToPath } from "node:url";
+import { createReadStream, existsSync, readdirSync, statSync, readFileSync } from "node:fs";
+import { extname, relative, resolve, sep } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+
+const e2eServerPort = process.env.PP_E2E_SERVER_PORT ?? "8791";
 
 // packages/advisor/src/env/browser.ts 建求解 Worker 的写法有两个打包问题：
 // 1) `new URL("../../solver/src/worker.ts", import.meta.url)` 少了一级 ../
@@ -30,8 +34,76 @@ const crossOriginIsolation = {
   "Cross-Origin-Embedder-Policy": "require-corp",
 };
 
+// 浏览器端 advisor / explain 的数据仍以仓库 data/ 为唯一来源：开发服务器按
+// /data/... 读取，生产构建把同一批文件拷进 dist/data/...，避免把数据复制成两份。
+const repoDataDir = resolve(fileURLToPath(new URL("../../data", import.meta.url)));
+const copyDataFiles: Plugin = {
+  name: "copy-pixel-poker-data",
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      const url = req.url?.split("?", 1)[0] ?? "";
+      if (!url.startsWith("/data/")) {
+        next();
+        return;
+      }
+      const rel = decodeURIComponent(url.slice("/data/".length));
+      const file = resolve(repoDataDir, rel);
+      if (!file.startsWith(`${repoDataDir}${sep}`) || !existsSync(file) || !statSync(file).isFile()) {
+        next();
+        return;
+      }
+      res.statusCode = 200;
+      res.setHeader("Content-Type", contentType(extname(file)));
+      createReadStream(file).pipe(res);
+    });
+  },
+  generateBundle() {
+    for (const { file, output } of browserDataFiles()) {
+      this.emitFile({
+        type: "asset",
+        fileName: `data/${output}`,
+        source: readFileSync(file),
+      });
+    }
+  },
+};
+
+function walkFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const file = resolve(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkFiles(file));
+    else out.push(file);
+  }
+  return out;
+}
+
+/** 生产页面只需要 advisor/explain 的运行时数据；不要把 sample/preflop 全库重复拷进 dist。 */
+function browserDataFiles(): { file: string; output: string }[] {
+  const out: { file: string; output: string }[] = [];
+  const addDir = (dir: string, prefix: string): void => {
+    for (const file of walkFiles(dir)) {
+      out.push({ file, output: `${prefix}/${relative(dir, file).split(sep).join("/")}` });
+    }
+  };
+  addDir(resolve(repoDataDir, "solves/lib"), "solves/lib");
+  addDir(resolve(repoDataDir, "coach"), "coach");
+  addDir(resolve(repoDataDir, "bet-trees"), "bet-trees");
+  addDir(resolve(repoDataDir, "scenarios"), "scenarios");
+  const flopIndex = resolve(repoDataDir, "flops/index.json");
+  out.push({ file: flopIndex, output: "flops/index.json" });
+  return out;
+}
+
+function contentType(ext: string): string {
+  if (ext === ".json") return "application/json; charset=utf-8";
+  if (ext === ".yaml" || ext === ".yml") return "text/yaml; charset=utf-8";
+  if (ext === ".ppflop") return "application/octet-stream";
+  return "application/octet-stream";
+}
+
 export default defineConfig({
-  plugins: [react(), fixSolverWorkerUrl],
+  plugins: [react(), fixSolverWorkerUrl, copyDataFiles],
   // 求解 Worker 用 { type: "module" } 创建，worker 产物必须是 ES 模块
   // （默认 iife 遇到代码分割会报 Invalid value "iife"）。
   worker: { format: "es" },
@@ -39,8 +111,8 @@ export default defineConfig({
     headers: crossOriginIsolation,
     // 联机开发代理：/api 建房、/ws 牌局（apps/server 默认监听 8791）。
     proxy: {
-      "/api": { target: "http://127.0.0.1:8791", changeOrigin: true },
-      "/ws": { target: "ws://127.0.0.1:8791", ws: true },
+      "/api": { target: `http://127.0.0.1:${e2eServerPort}`, changeOrigin: true },
+      "/ws": { target: `ws://127.0.0.1:${e2eServerPort}`, ws: true },
     },
   },
   preview: { headers: crossOriginIsolation },

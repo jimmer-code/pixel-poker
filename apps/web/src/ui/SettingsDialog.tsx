@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Speed } from "../game/controller";
+import { loadCoachAssist, loadCoachMode, saveCoachAssist, saveCoachMode, type AssistLevel, type CoachMode } from "../settings";
 
 const OPTIONS: { value: Speed; label: string; hint: string }[] = [
   { value: "slow", label: "慢", hint: "思考久一点，看牌更从容" },
@@ -14,6 +16,21 @@ interface Props {
 }
 
 export function SettingsDialog({ speed, onChange, onClose }: Props) {
+  const [assist, setAssist] = useState<AssistLevel>(() => loadCoachAssist());
+  const [coachMode, setCoachMode] = useState<CoachMode>(() => loadCoachMode() ?? "simple");
+
+  const changeAssist = (next: AssistLevel): void => {
+    setAssist(next);
+    saveCoachAssist(next);
+    window.dispatchEvent(new CustomEvent("pixel-poker:coach-assist", { detail: next }));
+  };
+
+  const changeCoachMode = (next: CoachMode): void => {
+    setCoachMode(next);
+    saveCoachMode(next);
+    window.dispatchEvent(new CustomEvent("pixel-poker:coach-mode", { detail: next }));
+  };
+
   return (
     <div className="overlay" role="dialog" aria-modal="true" onClick={onClose}>
       <div className="dialog settings-dialog" onClick={(event) => event.stopPropagation()}>
@@ -42,6 +59,23 @@ export function SettingsDialog({ speed, onChange, onClose }: Props) {
           {OPTIONS.find((option) => option.value === speed)?.hint ?? ""}
           。极速模式会跳过思考延迟与发牌/筹码动画。
         </p>
+        <h4>教练默认显示</h4>
+        <div className="seg-group" data-testid="coach-settings-mode">
+          {(["simple", "pro"] as CoachMode[]).map((value) => (
+            <button type="button" key={value} className={`seg-btn${coachMode === value ? " on" : ""}`} aria-pressed={coachMode === value} onClick={() => changeCoachMode(value)}>
+              {value === "simple" ? "简明" : "专业"}
+            </button>
+          ))}
+        </div>
+        <h4>辅助档位</h4>
+        <div className="seg-group" data-testid="coach-settings-assist">
+          {(["L1", "L2", "L3"] as AssistLevel[]).map((value) => (
+            <button type="button" key={value} className={`seg-btn${assist === value ? " on" : ""}`} aria-pressed={assist === value} onClick={() => changeAssist(value)}>
+              {value}
+            </button>
+          ))}
+        </div>
+        <p className="hint">L3 全辅助，L2 先估胜率，L1 行动后才点评。</p>
         <div className="dialog-actions">
           <button type="button" className="btn btn-primary" onClick={onClose}>
             完成

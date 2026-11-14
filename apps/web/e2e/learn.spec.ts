@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { previewBaseUrl } from "./preview-url";
 
 const SHOTS = path.resolve("e2e/screenshots/learn");
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -291,7 +292,7 @@ test("三档布局：884×1000 tablet，折叠到 412×915 mobile", async ({ pag
 });
 
 test("生产构建忽略 ?seed= 和答案测试钩子", async ({ page }) => {
-  await page.goto("http://localhost:4173/?seed=42");
+  await page.goto(`${previewBaseUrl()}/?seed=42`);
   await page.getByTestId("open-learn").click();
   await page.getByTestId("learn-screen").waitFor();
   await expect(page.getByTestId("learn-screen")).toHaveAttribute("data-seed-applied", "false");
