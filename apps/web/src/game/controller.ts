@@ -464,14 +464,17 @@ export class GameController {
     view: Observation,
   ): Promise<BotDecision | null> {
     let decision: BotDecision | null = null;
+    const deadline = this.decideDeadline();
     try {
       decision = await Promise.race([
         asyncBot.decideAsync!(view, this.rng),
-        this.decideDeadline(),
+        deadline.promise,
       ]);
     } catch (err) {
       this.recordError(`${bot.name} 异步决策失败：${messageOf(err)}`);
       return this.syncDecide(bot, view);
+    } finally {
+      deadline.cancel();
     }
     if (decision === null) {
       this.recordError(
@@ -493,10 +496,17 @@ export class GameController {
   }
 
   /** 异步决策的墙钟截止：故意不走注入的 sleep——它是安全兜底，不是动画节奏。 */
-  private decideDeadline(): Promise<null> {
-    return new Promise((resolve) =>
-      setTimeout(() => resolve(null), this.asyncDecideTimeoutMs),
-    );
+  private decideDeadline(): { promise: Promise<null>; cancel: () => void } {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const promise = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), this.asyncDecideTimeoutMs);
+    });
+    return {
+      promise,
+      cancel: () => {
+        if (timer !== undefined) clearTimeout(timer);
+      },
+    };
   }
 
   // ---------- 工具 ----------
