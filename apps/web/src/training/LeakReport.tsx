@@ -59,7 +59,7 @@ export function LeakReport({ onPractice }: LeakReportProps): ReactNode {
                   <span>{trend}</span>
                 </div>
               </div>
-              <button type="button" className="learn-btn learn-btn-sm" onClick={() => onPractice([row.conceptId])}>
+              <button type="button" className="learn-btn learn-btn-sm" onClick={() => onPractice(row.conceptIds ?? [row.conceptId])}>
                 练这个
               </button>
             </div>

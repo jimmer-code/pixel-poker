@@ -131,6 +131,9 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
     () => undefined,
     () => undefined,
   );
+  if (typeof window !== "undefined") {
+    (window as Window & { __PP_TRAINING_FLUSH__?: Promise<void> }).__PP_TRAINING_FLUSH__ = writeQueue;
+  }
   return next;
 }
 
@@ -311,6 +314,9 @@ export function makeSpotFromObs(obs: Observation, heroSeat: SeatIndex, origin: T
 export function noteTrainingDrop(kind: "late" | "failed"): void {
   if (kind === "late") lateAdviceDrops += 1;
   else failedAdviceDrops += 1;
+  if (typeof window !== "undefined") {
+    (window as Window & { __PP_TRAINING_STATS__?: ReturnType<typeof trainingRecordStats> }).__PP_TRAINING_STATS__ = trainingRecordStats();
+  }
 }
 
 export function trainingRecordStats(): { lateAdviceDrops: number; failedAdviceDrops: number } {

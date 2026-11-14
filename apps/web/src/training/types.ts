@@ -56,6 +56,8 @@ export interface Leak {
   avgLossBb: number;
   /** 最近几个出错的局面 id（可直接拿去快练）。 */
   sampleSpotIds: string[];
+  /** 传给快练的聚焦概念；一个漏洞桶只保留这一组标签。 */
+  conceptIds?: string[];
   /** 上一个同长度窗口的累计亏损（用于趋势文案）。 */
   previousEvLostBb?: number;
   trend?: "better" | "worse" | "same";
