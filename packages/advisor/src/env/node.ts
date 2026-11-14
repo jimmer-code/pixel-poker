@@ -14,6 +14,7 @@ import {
   startSessionSpec,
 } from "@pp/solver";
 import { createAdvisor } from "../advisor";
+import type { Rng } from "@pp/evaluator";
 import type { TrackLimits } from "../tracker";
 import type { Advisor, FlopSolutionHit, SolverLike } from "../types";
 
@@ -25,6 +26,8 @@ export interface NodeAdvisorOptions {
   solveLibDir?: string;
   /** 传给 createAdvisor 的限制（内存门禁、场景容差、L3 时间预算等），缺省用内置默认。 */
   limits?: Partial<TrackLimits>;
+  /** L4 权益蒙特卡洛的随机源；缺省 cryptoRng()。基准脚本传 seededRng 保证可复现。 */
+  rng?: Rng;
 }
 
 /** Node 端 advisor：本地解库 + WASM 求解器。 */
@@ -57,5 +60,6 @@ export function createNodeAdvisor(opts: NodeAdvisorOptions = {}): Advisor {
     // step(1)≈55ms（含收敛检查固定 ~22ms），服务端默认降到 1；浏览器 env 不受影响。
     // 代价：每次 step 都重算收敛，同迭代数下求解墙钟约 +40%。
     limits: { ...opts.limits, solve: { stepBatchIters: 1, ...opts.limits?.solve } },
+    rng: opts.rng,
   });
 }
