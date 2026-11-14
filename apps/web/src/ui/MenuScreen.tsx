@@ -9,9 +9,10 @@ interface Props {
   onLearn: () => void;
   onOnline: () => void;
   onAbout: () => void;
+  onReview: () => void;
 }
 
-export function MenuScreen({ onStart, onSettings, onLearn, onOnline, onAbout }: Props) {
+export function MenuScreen({ onStart, onSettings, onLearn, onOnline, onAbout, onReview }: Props) {
   const [roster, setRoster] = useState<TableRoster>(() => loadTableRoster());
   const [picking, setPicking] = useState(false);
 
@@ -65,6 +66,10 @@ export function MenuScreen({ onStart, onSettings, onLearn, onOnline, onAbout }: 
           <button type="button" className="btn menu-btn" data-testid="open-online" onClick={onOnline}>
             <span>联机对战</span>
             <small>建房 · 邀请好友</small>
+          </button>
+          <button type="button" className="btn menu-btn" data-testid="open-review" onClick={onReview}>
+            <span>复盘</span>
+            <small>逐街回放 · 评级 · 范围</small>
           </button>
         </div>
 
