@@ -47,6 +47,7 @@ html {
 body {
   margin: 0;
   font-family: var(--font);
+  font-size: 12px;
   background: var(--canvas);
   color: var(--ink);
   overflow: hidden;
@@ -55,6 +56,10 @@ body {
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+}
+
+small {
+  font-size: 12px;
 }
 
 button {
@@ -299,7 +304,7 @@ textarea {
 .menu-insight small {
   display: block;
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -403,7 +408,7 @@ textarea {
   border: 2px solid var(--edge-soft);
   background: var(--surface-2);
   color: var(--ink-2);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -2177,13 +2182,13 @@ input[type="number"] {
 }
 
 .daily-top b {
-  font-size: 15px;
+  font-size: 12px;
 }
 
 .daily-top small,
 .daily-date {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -2236,7 +2241,7 @@ input[type="number"] {
   height: 24px;
   flex: none;
   border: 2px solid currentColor;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .daily-steps b,
@@ -2247,8 +2252,8 @@ input[type="number"] {
   white-space: nowrap;
 }
 
-.daily-steps b { font-size: 11px; }
-.daily-steps small { font-size: 10px; color: var(--ink-3); }
+.daily-steps b { font-size: 12px; }
+.daily-steps small { font-size: 12px; color: var(--ink-3); }
 
 .daily-progress-track {
   height: 8px;
@@ -2272,13 +2277,13 @@ input[type="number"] {
 
 .daily-kicker {
   color: var(--accent);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 1px;
 }
 
 .daily-card h1 {
   margin: 10px 0 8px;
-  font-size: clamp(20px, 4vw, 28px);
+  font-size: 24px;
   line-height: 1.25;
 }
 
@@ -2316,7 +2321,7 @@ input[type="number"] {
 
 .daily-hands-count b {
   color: var(--accent);
-  font-size: 44px;
+  font-size: 48px;
   line-height: 1;
 }
 
@@ -2326,7 +2331,7 @@ input[type="number"] {
   display: block;
   margin-top: 14px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
 }
 
@@ -2345,7 +2350,7 @@ input[type="number"] {
 
 .daily-summary-grid dt,
 .daily-summary-grid dd { margin: 0; }
-.daily-summary-grid dt { color: var(--ink-3); font-size: 10px; }
+.daily-summary-grid dt { color: var(--ink-3); font-size: 12px; }
 .daily-summary-grid dd { margin-top: 6px; font-size: 12px; line-height: 1.6; }
 .daily-summary-wide { grid-column: 1 / -1; }
 
@@ -2369,7 +2374,7 @@ input[type="number"] {
   border-bottom: 2px solid var(--ink);
   background: var(--surface);
   color: var(--ink-2);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .daily-table-progress .btn { min-height: 44px; }
@@ -2382,7 +2387,7 @@ input[type="number"] {
   .daily-top { padding: 4px 8px; gap: 6px; }
   .daily-top b { font-size: 12px; }
   .daily-top small { display: none; }
-  .daily-date { font-size: 10px; }
+  .daily-date { font-size: 12px; }
   .daily-main { width: calc(100% - 20px); padding-top: 14px; }
   .daily-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .daily-steps li { min-height: 48px; }
@@ -2493,10 +2498,10 @@ input[type="number"] {
   input[type="search"],
   select,
   textarea {
-    font-size: 16px !important;
+    font-size: 24px !important;
   }
 
   .learn-screen input[type="number"] {
-    font-size: 16px !important;
+    font-size: 24px !important;
   }
 }

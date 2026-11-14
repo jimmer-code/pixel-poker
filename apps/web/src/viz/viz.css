@@ -653,7 +653,7 @@
 }
 
 .vz-chart-label {
-  font-size: 8px;
+  font-size: 12px;
   fill: var(--ink-3, #8a795d);
   font-family: var(--font);
 }
