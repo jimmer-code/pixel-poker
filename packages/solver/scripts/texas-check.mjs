@@ -9,6 +9,7 @@
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +20,10 @@ const CASE_FILE = join(REPO, "data/solves/texas-check/cases.json");
 const ARCHIVE = join(REPO, "data/solves/texas-check/results.json");
 const NATIVE_BIN = join(REPO, "solver/target/release/pp-solve-batch");
 const DEFAULT_TEXAS_BIN = "/Users/jimmymacmini/workspace/sandbox/tasks/pixel-poker-tasks/texassolver/install/console_solver";
+const requireFromSolver = createRequire(join(REPO, "packages/solver/package.json"));
+const yaml = requireFromSolver("yaml");
+const SCENARIOS = yaml.parse(readFileSync(join(REPO, "data/scenarios/6max-100bb.yaml"), "utf8"));
+const SCENARIO_BY_ID = new Map((SCENARIOS.scenarios ?? []).map((s) => [s.id, s]));
 
 export const OVERALL_TOLERANCE_PP = 3;
 export const HAND_MEAN_TOLERANCE_PP = 5;
@@ -29,6 +34,19 @@ function readCases() {
     throw new Error(`抽查局面不足 12 个：${doc.cases?.length ?? 0}`);
   }
   return doc;
+}
+
+export function resolveCase(c) {
+  if (!c.scenarioId) return { ...c };
+  const scenario = SCENARIO_BY_ID.get(c.scenarioId);
+  if (!scenario) throw new Error(`找不到场景 ${c.scenarioId}`);
+  return {
+    ...c,
+    oopRange: scenario.oopRange,
+    ipRange: scenario.ipRange,
+    pot: c.pot ?? scenario.pot,
+    effectiveStack: c.effectiveStack ?? scenario.effectiveStack,
+  };
 }
 
 function betTreeFor(c) {
@@ -45,6 +63,7 @@ function betTreeFor(c) {
 }
 
 export function specForCase(c) {
+  c = resolveCase(c);
   return {
     oopRange: c.oopRange,
     ipRange: c.ipRange,
@@ -60,6 +79,7 @@ export function specForCase(c) {
 }
 
 export function runNative(c) {
+  c = resolveCase(c);
   if (!existsSync(NATIVE_BIN)) {
     throw new Error(`postflop-solver 原生产物缺失：${NATIVE_BIN}（先运行 pnpm build:solver）`);
   }
@@ -78,6 +98,7 @@ export function runNative(c) {
 }
 
 function texasInputFor(c, resultPath) {
+  c = resolveCase(c);
   const lines = [
     `set_pot ${c.pot}`,
     `set_effective_stack ${c.effectiveStack}`,
@@ -110,6 +131,7 @@ function texasInputFor(c, resultPath) {
 }
 
 function runTexas(c, texasBin) {
+  c = resolveCase(c);
   if (!existsSync(texasBin)) throw new Error(`TexasSolver console 不存在：${texasBin}`);
   const dir = mkdtempSync(join(tmpdir(), "pp-texas-check-texas-"));
   const input = join(dir, "input.txt");
@@ -165,17 +187,20 @@ function normaliseNode(node, texas = false) {
   const hands = Object.fromEntries(
     Object.entries(handMap).map(([hand, freqs]) => [hand, { freqs: freqs.map(Number) }]),
   );
-  return { actions, hands };
+  return { player: node.player, actions, hands };
 }
 
 function texasNodes(raw) {
   const root = raw.strategy;
   const rootNode = normaliseNode(root, true);
+  rootNode.player = raw.player;
   const betKey = rootNode?.actions.find((a) => a.startsWith("bet:"));
   const childRaw = betKey
     ? Object.entries(raw.childrens ?? {}).find(([k]) => actionKey(k) === betKey)?.[1]
     : undefined;
-  return { root: rootNode, response: normaliseNode(childRaw?.strategy, true) };
+  const response = normaliseNode(childRaw?.strategy, true);
+  if (response) response.player = childRaw?.player;
+  return { root: rootNode, response };
 }
 
 function nativeNodes(raw) {
@@ -231,6 +256,40 @@ function compareNode(texas, native) {
   };
 }
 
+function theoryMetrics(caseData, texasRaw, nativeRaw) {
+  if (caseData.kind !== "river-polar") return null;
+  const texas = texasNodes(texasRaw);
+  const native = nativeNodes(nativeRaw);
+  const bluff = (hand) => hand.length >= 3 && hand[0] === "T" && hand[2] === "9";
+  const metrics = (nodes) => {
+    if (!nodes?.root || !nodes.response) return null;
+    const betIndex = nodes.root.actions.findIndex((a) => a.startsWith("bet:"));
+    const callIndex = nodes.response.actions.indexOf("call");
+    if (betIndex < 0 || callIndex < 0) return null;
+    let bluffBet = 0;
+    let totalBet = 0;
+    for (const [hand, entry] of Object.entries(nodes.root.hands)) {
+      const f = entry.freqs[betIndex] ?? 0;
+      totalBet += f;
+      if (bluff(hand)) bluffBet += f;
+    }
+    const responseHands = Object.values(nodes.response.hands);
+    const callFrequency = responseHands.reduce((sum, h) => sum + (h.freqs[callIndex] ?? 0), 0) / (responseHands.length || 1);
+    return {
+      bluffShare: totalBet > 0 ? bluffBet / totalBet : null,
+      callFrequency,
+    };
+  };
+  const expectedBluffShare = caseData.betPct / (100 + 2 * caseData.betPct);
+  const expectedMdf = 100 / (100 + caseData.betPct);
+  return {
+    expectedBluffShare,
+    expectedMdf,
+    texas: metrics(texas),
+    native: metrics(native),
+  };
+}
+
 export function compareCase(texasRaw, nativeRaw) {
   const texas = texasNodes(texasRaw);
   const native = nativeNodes(nativeRaw);
@@ -271,12 +330,19 @@ function runAll() {
   const doc = readCases();
   const texasBin = process.env.TEXASSOLVER_BIN || DEFAULT_TEXAS_BIN;
   const results = [];
+  const resolvedCases = [];
   for (const c of doc.cases) {
+    const resolved = resolveCase(c);
+    resolvedCases.push(resolved);
     console.error(`[texas-check] ${c.id}: TexasSolver`);
-    const texasRun = runTexas(c, texasBin);
+    const texasRun = runTexas(resolved, texasBin);
     console.error(`[texas-check] ${c.id}: postflop-solver`);
-    const native = runNative(c);
+    const native = runNative(resolved);
     const comparison = compareCase(texasRun.json, native);
+    const texasNodesForCounts = texasNodes(texasRun.json);
+    const nativeNodesForCounts = nativeNodes(native);
+    const rootPass = comparison.root && comparison.root.overallMaxDiffPp <= OVERALL_TOLERANCE_PP && comparison.root.handWeightedMeanDiffPp <= HAND_MEAN_TOLERANCE_PP;
+    const responsePass = !comparison.response || (comparison.response.overallMaxDiffPp <= OVERALL_TOLERANCE_PP && comparison.response.handWeightedMeanDiffPp <= HAND_MEAN_TOLERANCE_PP);
     results.push({
       id: c.id,
       texas: {
@@ -288,9 +354,14 @@ function runAll() {
       },
       native: serialiseNative(native),
       comparison,
-      // 02c8021 的 console 在最小单组合 sanity check 中给出反向 regret；
-      // 抽查数字保留，但不能把它伪装成正式引擎的通过证据。
-      referenceStatus: "blocked-upstream",
+      theory: theoryMetrics(resolved, texasRun.json, native),
+      rangeCounts: {
+        texasRoot: Object.keys(texasNodesForCounts.root?.hands ?? {}).length,
+        texasResponse: Object.keys(texasNodesForCounts.response?.hands ?? {}).length,
+        nativeRoot: Object.keys(nativeNodesForCounts.root?.hands ?? {}).length,
+        nativeResponse: Object.keys(nativeNodesForCounts.response?.hands ?? {}).length,
+      },
+      referenceStatus: rootPass && responsePass ? "comparable" : "blocked-upstream",
     });
   }
   const archive = {
@@ -303,7 +374,7 @@ function runAll() {
       sourcePatched: false,
     },
     thresholds: { overallActionDiffPp: OVERALL_TOLERANCE_PP, handMeanDiffPp: HAND_MEAN_TOLERANCE_PP },
-    cases: doc.cases,
+    cases: resolvedCases,
     results,
   };
   mkdirSync(dirname(ARCHIVE), { recursive: true });

@@ -15,15 +15,31 @@
 
 ## 局面对齐
 
-`cases.json` 有 12 个局面：4 个河牌极化（含附录 A 的 50%/100% 理论值，以及 75%/150% 扩展）、2 个河牌一般 SRP、2 个河牌 3bet、2 个转牌（SRP/3bet）和 2 个 lite 翻牌（SRP/3bet）。每个局面都同时覆盖 OOP 根节点和面对下注的回应节点。
+`cases.json` 有 12 个局面：4 个河牌极化（含附录 A 的 50%/100% 理论值，以及 75%/150% 扩展）、2 个真实范围河牌（SRP/3bet）、2 个小范围河牌 3bet、2 个真实范围转牌（SRP/3bet）和 2 个 lite 翻牌。真实范围局面通过 `scenarioId` 从 `data/scenarios/6max-100bb.yaml` 解析；实测 TexasSolver 根节点组合数为 421/133（河牌）和 440/139（转牌）。每个局面都同时覆盖 OOP 根节点和面对下注的回应节点。
 
 两边使用同一公共牌、范围、底池、有效筹码和每街一个下注尺度；`raise` 为空、没有全下动作，TexasSolver 通过同街 `set_bet_sizes ... bet,<pct>` 生成相同的 check/bet 或 call/fold 节点。金额是整数筹码，TexasSolver 的百分比按当前底池折算；本批局面没有需要四舍五入的非整数下注额。转牌和翻牌局面的后续街也使用同一尺度，以便 check/check 后的机会节点结构一致。
 
 存档中的 `texas` 只保留动作频率、组合频率、内部 exploitability 文本和内存观测；TexasSolver 没有稳定导出 EV，`ev` 明确为 `null`。`native` 保存本地 postflop-solver 的小型重放基准，供 slow 测试验证确定性。
 
-## 已知阻塞
+## 返工 1 排查证据
 
-`02c8021` 的 console 在最小单组合河牌 sanity check 中给出反向的动作收益：例如弱牌面对强牌时，输出的根节点/回应节点频率与牌力和底池收益相反；改变 regret 符号会得到另一组高 exploitability 策略，不能作为修复。这个问题在 12 个局面的直接比较中表现为多处超过 3pp/5pp（详见 `results.json` 和最终报告），因此结果统一标记 `referenceStatus: "blocked-upstream"`。没有把补丁后的结果冒充 TexasSolver 正式输出，也没有调整参数去凑阈值。
+### 1. 范围解析
+
+TexasSolver 的 `src/tools/PrivateRangeConverter.cpp` 明确按长度分支：长度 2 的 `AA` 展开 6 个组合，长度 3 的 `T9o` 展开 12 个组合，长度 4 的 `AdAc` 才是单个精确组合，并设置 `has_exact_combo`。类别理论局面 `AA,66,T9o` + `QQ` 的导出 JSON 实测为 OOP 24 组合、回应 6 组合；因此首轮使用精确组合不是“被静默忽略”，但返工后已改为类别范围作为正式理论证据。
+
+### 2. 玩家/位置映射
+
+`src/tools/CommandLineTool.cpp` 把 `set_range_ip`/`set_range_oop` 原样传给 `PokerSolver::train`；`src/runtime/PokerSolver.cpp` 将第一个参数放入 `range1`、第二个放入 `range2`；`src/solver/PCfrSolver.cpp` 设置 `ranges[0]=range1`、`ranges[1]=range2`。`src/GameTree.cpp` 的根 `ActionNode` 固定 `player=1`，下一节点为 `1-player`。返工存档实测保留了这层证据：TexasSolver 根 `player=1`、回应 `player=0`；本地引擎对应 `oop`、`ip`。根节点组合数也与 OOP 范围、回应节点组合数与 IP 范围一致。
+
+### 3. JSON 动作和组合顺序
+
+`GameTree::buildAction` 按 `check,bet` 和 `call,raise,fold` 的循环顺序同时 push `actions` 与 `childrens`；`DiscountedCfrTrainable::dump_strategy` 按同一个 action-major 索引 `[action][private_id]` 输出频率数组。`PCfrSolver::reConvertJson` 再把这两个数组写入 JSON，并按 `PrivateCards::toString()` 输出组合。返工脚本按 `actions` 文本建立动作 key，按组合字符串建立 map，不依赖数组位置；同时关闭 suit isomorphism。返工报告中的 `rangeCounts` 和原始动作片段可复核这点。
+
+### 4. 类别理论局面的最小复现
+
+输入文件的核心为：board=`2s,3d,4h,5c,Kd`、pot=100、effective stack=400、`set_range_oop AA,66,T9o`、`set_range_ip QQ`、双方 river bet=50。附录理论值是诈唬占比 25%、MDF 66.7%。TexasSolver 原始输出实测根节点 24 组合全部为 `[CHECK=0,BET=1]`，回应节点 6 组合全部为 `[CALL=1,FOLD=0]`，即诈唬占比 0%、跟注 100%；本地 postflop-solver 的聚合值约为诈唬占比 25%、跟注 68%，并随迭代收敛到理论值。将 regret 符号在仓库外临时反转只能改变方向，不能同时恢复混合策略，还会留下高 exploitability，因此没有把临时补丁当作结果。
+
+上述范围、映射、动作顺序和花色字符串均已排除后，12 个局面仍有多处超过 3pp/5pp，`referenceStatus` 按局面记录为 `blocked-upstream` 或 `comparable`；没有调参数凑结果，也没有把补丁后的结果冒充 TexasSolver 正式输出。
 
 ## 重新生成
 

@@ -26,12 +26,25 @@ function assertNodeReplay(stored: any, actual: any) {
 describe("TexasSolver 抽查存档", () => {
   const archive = loadArchive();
 
-  it("保存了至少 12 个局面，并明确记录上游阻塞", () => {
+  it("保存了至少 12 个局面，包含真实场景范围并明确记录比较状态", () => {
     expect(archive.cases.length).toBeGreaterThanOrEqual(12);
     expect(archive.results).toHaveLength(archive.cases.length);
     expect(archive.texasSolver.commit).toBe("02c8021ee1307c18aa1e76b772c6ae1451601bc6");
-    expect(archive.results.every((r: any) => r.referenceStatus === "blocked-upstream")).toBe(true);
+    expect(archive.results.every((r: any) => ["comparable", "blocked-upstream"].includes(r.referenceStatus))).toBe(true);
+    const scenarioResults = archive.results.filter((r: any) => r.id.includes("scenario"));
+    expect(scenarioResults.length).toBe(4);
+    expect(Math.min(...scenarioResults.map((r: any) => r.rangeCounts.texasRoot))).toBeGreaterThan(100);
+    expect(scenarioResults[0].texas.root.player).toBe(1);
+    expect(scenarioResults[0].texas.response.player).toBe(0);
+    expect(scenarioResults[0].native.root.player).toBe("oop");
+    expect(scenarioResults[0].native.response.player).toBe("ip");
+    const blocked = archive.results.filter((r: any) => r.referenceStatus === "blocked-upstream");
+    expect(blocked.length).toBeGreaterThan(0);
     expect(archive.results.some((r: any) => r.comparison.root.overallMaxDiffPp > archive.thresholds.overallActionDiffPp)).toBe(true);
+    for (const r of archive.results.filter((r: any) => r.theory)) {
+      expect(r.theory.native.bluffShare).toBeCloseTo(r.theory.expectedBluffShare, 1);
+      expect(r.theory.native.callFrequency).toBeCloseTo(r.theory.expectedMdf, 1);
+    }
   });
 
   it("用原生 postflop-solver 重解存档局面，结果可复现且 exploitability ≤ 0.3%", () => {
