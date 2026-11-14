@@ -35,7 +35,7 @@ export function createNodeAdvisor(opts: NodeAdvisorOptions = {}): Advisor {
     if (dir) return dir;
     if (opts.solveLibDir) return (dir = opts.solveLibDir.replace(/\/+$/, ""));
     const { fileURLToPath } = await import("node:url");
-    return (dir = fileURLToPath(new URL("../../../data/solves/lib", import.meta.url)));
+    return (dir = fileURLToPath(new URL("../../../../data/solves/lib", import.meta.url)));
   };
 
   return createAdvisor({

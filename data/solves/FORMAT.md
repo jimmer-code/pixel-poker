@@ -79,6 +79,7 @@ gzip(
   `manifest.jsonl`（`accepted:false`）。
 - 命名：`<库名>/<scenarioId>/<代表翻牌花色>.ppflop`，如
   `sample/srp-btn-vs-bb/AhKd2c.ppflop`。
+- 全量库的 `lib/manifest.jsonl` 合并各批次清单并按 `id` 排序；每行保留求解批次的原始字段。
 - 实际翻牌 ≠ 代表翻牌时：经 `representativeOf` 找代表，再用
   `suitPermutation`/`remapHands` 把组合按花色置换映回真实组合；非同构
   （`exact=false`）时界面标「近似翻牌」。
