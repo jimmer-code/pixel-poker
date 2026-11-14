@@ -16,6 +16,8 @@ const PROGRESS_KEY = "progress";
 const META_KEY = "meta";
 
 let dbPromise: Promise<IDBDatabase> | null = null;
+let memoryProgress: ProgressState | null = null;
+let warnedNoIndexedDb = false;
 
 function openDb(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise;
@@ -57,24 +59,40 @@ async function idbPut(key: string, value: unknown): Promise<void> {
 
 /** 读进度状态；没有记录或记录损坏时返回全新状态（迁移失败不阻塞学习页）。 */
 export async function loadProgressState(): Promise<ProgressState> {
+  if (typeof indexedDB === "undefined") {
+    if (!warnedNoIndexedDb) {
+      warnedNoIndexedDb = true;
+      console.warn("[learn] IndexedDB 不可用，使用内存进度");
+    }
+    return memoryProgress ?? createProgressState();
+  }
   try {
     const raw = await idbGet(PROGRESS_KEY);
-    if (raw === undefined || raw === null) return createProgressState();
+    if (raw === undefined || raw === null) return memoryProgress ?? createProgressState();
     // 逐版本迁移（deserializeState 内部也是这条路径，这里显式调用）。
-    return migrateState(raw);
+    const state = migrateState(raw);
+    memoryProgress = state;
+    return state;
   } catch (err) {
     console.warn("[learn] 读取进度失败，从空状态开始", err);
-    return createProgressState();
+    return memoryProgress ?? createProgressState();
   }
 }
 
 /** 写进度状态；序列化一次保证存的是当前 schema 的普通对象。 */
 export async function saveProgressState(state: ProgressState): Promise<void> {
+  memoryProgress = state;
+  if (typeof indexedDB === "undefined") return;
   try {
     await idbPut(PROGRESS_KEY, JSON.parse(serializeState(state)) as unknown);
   } catch (err) {
     console.warn("[learn] 保存进度失败", err);
   }
+}
+
+/** 测试用内存状态重置；生产代码不调用。 */
+export function resetProgressStateForTests(): void {
+  memoryProgress = null;
 }
 
 /** 读学习偏好（模式 + 每册阅读位置）。 */

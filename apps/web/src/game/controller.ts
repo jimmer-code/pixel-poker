@@ -30,6 +30,8 @@ import { DEFAULT_ROSTER, rosterBots, seatName } from "./roster";
 import { browserGtoAdvisor } from "./gto";
 import { explainForHud, reviewForHud } from "../hud/explain";
 import { saveHandRecord, type DecisionRecord } from "../review/record";
+import { makeSpotFromObs, noteTrainingDrop, recordDecision } from "../training/store";
+import { autoAssistForDecision } from "../training/assist";
 import type { AssistLevel } from "../settings";
 
 export type Speed = "slow" | "normal" | "fast" | "max";
@@ -122,6 +124,8 @@ export interface GameView {
   coachError?: string | null;
   coachMode?: ExplainMode;
   assistLevel?: AssistLevel;
+  /** 辅助档位是否由能力模型自动决定。 */
+  assistAuto?: boolean;
 }
 
 export interface GameOptions {
@@ -199,6 +203,10 @@ export class GameController {
   private coachEnabled: boolean;
   private coachMode: ExplainMode;
   private assistLevel: AssistLevel;
+  private assistAuto = true;
+  private assistConfigured = false;
+  private readonly autoAssistListener: (() => void) | null;
+  private readonly manualAssistListener: (() => void) | null;
   private coachRequestId = 0;
   private coachObservation: Observation | null = null;
   private coachAdvice: Advice | null = null;
@@ -237,6 +245,22 @@ export class GameController {
     this.hudAdvisor = opts.coachAdvisor ?? null;
     this.coachMode = opts.coachMode ?? "simple";
     this.assistLevel = opts.assistLevel ?? "L3";
+    this.autoAssistListener = typeof globalThis.addEventListener === "function"
+      ? () => {
+          this.assistAuto = true;
+          if (this.coachObservation && this.coachAdvice) void this.refreshAutoAssist(this.coachObservation, this.coachAdvice);
+          this.emit();
+        }
+      : null;
+    this.manualAssistListener = typeof globalThis.addEventListener === "function"
+      ? () => {
+          this.assistAuto = false;
+          this.emit();
+        }
+      : null;
+    if (this.autoAssistListener) globalThis.addEventListener("pixel-poker:coach-assist-auto", this.autoAssistListener);
+    if (this.manualAssistListener) globalThis.addEventListener("pixel-poker:coach-assist-manual", this.manualAssistListener);
+    if (this.manualAssistListener) globalThis.addEventListener("pixel-poker:coach-assist", this.manualAssistListener);
     this.autoplayBot = opts.autoplay
       ? (opts.autoplay.bot ?? createSeatBot(HERO_SEAT))
       : null;
@@ -294,7 +318,13 @@ export class GameController {
   }): void {
     if (opts.enabled !== undefined) this.coachEnabled = opts.enabled;
     if (opts.mode !== undefined) this.coachMode = opts.mode;
-    if (opts.assistLevel !== undefined) this.assistLevel = opts.assistLevel;
+    if (opts.assistLevel !== undefined) {
+      // TableScreen 首次同步本地默认值时不算一次新的手动选择；之后用户点档位才覆盖自动。
+      if (this.assistConfigured && opts.assistLevel !== this.assistLevel) this.assistAuto = false;
+      if (!this.assistConfigured && opts.assistLevel !== "L3") this.assistAuto = false;
+      this.assistConfigured = true;
+      this.assistLevel = opts.assistLevel;
+    }
     if (opts.advisor !== undefined) this.hudAdvisor = opts.advisor;
     if (this.phase === "hero" && this.coachObservation && this.coachEnabled) {
       this.coachRequestId += 1;
@@ -319,6 +349,9 @@ export class GameController {
 
   stop(): void {
     this.running = false;
+    if (this.autoAssistListener) globalThis.removeEventListener("pixel-poker:coach-assist-auto", this.autoAssistListener);
+    if (this.manualAssistListener) globalThis.removeEventListener("pixel-poker:coach-assist-manual", this.manualAssistListener);
+    if (this.manualAssistListener) globalThis.removeEventListener("pixel-poker:coach-assist", this.manualAssistListener);
     this.heroResolve?.(null);
     this.heroResolve = null;
     this.rebuyResolve?.();
@@ -337,6 +370,11 @@ export class GameController {
     const advice = this.coachAdvice;
     this.heroDecisions.push({ obs, advice, action });
     if (advice) {
+      const spot = makeSpotFromObs(obs, HERO_SEAT, "hand");
+      void recordDecision({ kind: "table", spot, advice, action }).catch(() => {
+        // 存储故障降级后仍不应卡住牌桌；统计仅用于诊断。
+        noteTrainingDrop("failed");
+      });
       try {
         this.coachDecisionReview = reviewForHud(advice, obs, action, this.coachMode);
       } catch {
@@ -705,10 +743,16 @@ export class GameController {
     void (async () => {
       try {
         const advice = await this.getHudAdvisor().advise(obs, HERO_SEAT);
-        if (!this.running || this.state.hand?.id !== handId || requestId !== this.coachRequestId) return;
+        if (!this.running || this.state.hand?.id !== handId || requestId !== this.coachRequestId) {
+          noteTrainingDrop("late");
+          return;
+        }
         this.coachAdvice = advice;
+        if (this.assistAuto) void this.refreshAutoAssist(obs, advice);
         const acted = this.state.hand.toAct !== HERO_SEAT;
         if (acted) {
+          // 建议在 hero 已行动后才回来，只用于补画 HUD 点评，不写训练闭环。
+          noteTrainingDrop("late");
           const last = this.coachLastAction;
           if (!last || last.handId !== handId || this.coachDecisionReview) return;
           try {
@@ -729,6 +773,7 @@ export class GameController {
         this.coachError = null;
         this.emit();
       } catch {
+        noteTrainingDrop("failed");
         if (!this.running || this.state.hand?.id !== handId || this.state.hand.toAct !== HERO_SEAT || requestId !== this.coachRequestId) return;
         this.coachPending = false;
         this.coachAdvice = null;
@@ -737,6 +782,14 @@ export class GameController {
         this.emit();
       }
     })();
+  }
+
+  private async refreshAutoAssist(obs: Observation, advice: Advice): Promise<void> {
+    if (!this.assistAuto) return;
+    const result = await autoAssistForDecision(obs, advice);
+    if (!this.assistAuto || this.coachObservation !== obs) return;
+    this.assistLevel = result.tier;
+    this.emit();
   }
 
   private recordError(message: string): void {
@@ -886,6 +939,7 @@ export class GameController {
       coachError: this.coachError,
       coachMode: this.coachMode,
       assistLevel: this.assistLevel,
+      assistAuto: this.assistAuto,
     };
   }
 
