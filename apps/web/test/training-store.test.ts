@@ -1,0 +1,87 @@
+import { describe, expect, it, beforeEach } from "vitest";
+import { loadProgressState } from "../src/learn/storage";
+import type { Advice } from "@pp/advisor";
+import type { Observation } from "@pp/engine";
+import {
+  dueSpots,
+  getSpot,
+  listDecisionLogs,
+  makeSpotFromObs,
+  recordDecision,
+  resetTrainingStoreForTests,
+} from "../src/training/store";
+
+const obs: Observation = {
+  handId: 1,
+  seat: 0,
+  holeCards: ["As", "Kd"],
+  board: [],
+  street: "preflop",
+  button: 0,
+  smallBlind: 1,
+  bigBlind: 2,
+  seats: [
+    { seat: 0, playerId: "hero", name: "Hero", stack: 100, committedThisStreet: 0, folded: false, allIn: false, inHand: true },
+    { seat: 1, playerId: "villain", name: "Villain", stack: 100, committedThisStreet: 2, folded: false, allIn: false, inHand: true },
+  ],
+  pot: 3,
+  toAct: 0,
+  legal: { seat: 0, canFold: true, canCheck: false, callAmount: 2, betRange: { kind: "raise", min: 4, max: 100 } },
+  events: [],
+};
+
+function advice(source: "L1" | "L4"): Advice {
+  return {
+    spot: {
+      source,
+      approximate: source === "L4",
+      approximations: source === "L4" ? ["启发式"] : [],
+      actions: [{ action: { kind: "fold" }, freq: 1, ev: null }],
+      pot: 3,
+      bigBlind: 2,
+    },
+    layer: source,
+    approx: source === "L4",
+    approximations: source === "L4" ? ["启发式"] : [],
+    offGtoLine: false,
+    ranges: {},
+    timing: { totalMs: 1, solveMs: 0 },
+  };
+}
+
+describe("training store", () => {
+  beforeEach(() => resetTrainingStoreForTests());
+
+  it("记录日志、能力证据、可信错题和到期局面", async () => {
+    const spot = makeSpotFromObs(obs, 0, "hand");
+    const log = await recordDecision({ kind: "table", spot, advice: advice("L1"), action: { type: "raise", to: 10 }, now: 1_000 });
+    expect(log.grade).toBe("mistake");
+    expect((await listDecisionLogs()).map((x) => x.spotId)).toEqual([spot.id]);
+    expect(await getSpot(spot.id)).not.toBeNull();
+    const progress = await loadProgressState();
+    expect(progress.mastery.events).toHaveLength(1);
+    expect(progress.wrongbook.items).toHaveLength(1);
+    expect((await dueSpots(1_000, 5)).map((x) => x.id)).toEqual([spot.id]);
+  });
+
+  it("L4 只进能力证据，不进入可信错题本或 spot 库", async () => {
+    const spot = makeSpotFromObs(obs, 0, "hand");
+    const log = await recordDecision({ kind: "table", spot, advice: advice("L4"), action: { type: "raise", to: 10 }, now: 2_000 });
+    expect(log.source).toBe("L4");
+    const progress = await loadProgressState();
+    expect(progress.mastery.events).toHaveLength(1);
+    expect(progress.wrongbook.items).toHaveLength(0);
+    expect(await getSpot(spot.id)).toBeNull();
+  });
+
+  it("快练答错后答对会推进 SM-2", async () => {
+    const spot = makeSpotFromObs(obs, 0, "preflop");
+    await recordDecision({ kind: "drill", spot, advice: advice("L1"), action: { type: "raise", to: 10 }, now: 3_000 });
+    const first = (await loadProgressState()).wrongbook.items[0]!;
+    await recordDecision({ kind: "drill", spot, advice: advice("L1"), action: { type: "fold" }, now: 4_000 });
+    const second = (await loadProgressState()).wrongbook.items[0]!;
+    expect(second.id).toBe(first.id);
+    expect(second.reps).toBe(1);
+    expect(second.dueAt).toBeGreaterThan(4_000);
+  });
+});

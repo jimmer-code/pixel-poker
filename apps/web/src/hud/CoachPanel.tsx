@@ -56,6 +56,7 @@ export function CoachPanel({
 }: Props) {
   const explanation = view.explanation;
   const review = view.decisionReview;
+  const currentAssist = view.assistLevel ?? assist;
   const [whyOpen, setWhyOpen] = useState(mode === "pro");
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const [number, setNumber] = useState<NumberRef | null>(null);
@@ -74,17 +75,17 @@ export function CoachPanel({
   }, [view.advice, view.handId, view.street]);
 
   const showDetails = mode === "pro" || whyOpen;
-  const canReveal = assist !== "L1" && view.explanation !== null;
-  const masked = assist === "L2" && view.waitingForHero && !revealed;
+  const canReveal = currentAssist !== "L1" && view.explanation !== null;
+  const masked = currentAssist === "L2" && view.waitingForHero && !revealed;
 
   if (compact && !expanded) {
     return (
-      <section className="hud-panel hud-panel--compact" data-testid="hud" data-assist={assist}>
+      <section className="hud-panel hud-panel--compact" data-testid="hud" data-assist={currentAssist} data-assist-mode={view.assistAuto ? "auto" : "manual"}>
         <div className="hud-compact-head">
           <span className="hud-title">实时 HUD</span>
           <span className="hud-badges">
             <span className="hud-source" data-testid="hud-source">{explanation?.source ?? "—"}</span>
-            <span className="hud-assist">{assist}</span>
+            <span className="hud-assist">{view.assistAuto ? "自动" : "手动"} · {currentAssist}</span>
           </span>
         </div>
         <div className="hud-compact-summary">
@@ -99,7 +100,7 @@ export function CoachPanel({
   }
 
   return (
-    <section className="hud-panel" data-testid="hud" data-assist={assist} data-mode={mode}>
+    <section className="hud-panel" data-testid="hud" data-assist={currentAssist} data-assist-mode={view.assistAuto ? "auto" : "manual"} data-mode={mode}>
       <header className="hud-head">
         <div className="hud-head-title">
           <b>实时 HUD</b>
@@ -113,13 +114,22 @@ export function CoachPanel({
       </header>
 
       <div className="hud-toolbar">
-        <span>辅助档位</span>
+        <span>辅助档位 · {view.assistAuto ? "自动" : "手动"}</span>
         <div className="hud-assist-switch" role="group" aria-label="辅助档位">
           {(["L1", "L2", "L3"] as AssistLevel[]).map((level) => (
-            <button type="button" key={level} className={assist === level ? "on" : ""} data-testid={`assist-${level}`} aria-pressed={assist === level} onClick={() => onAssist(level)}>
+            <button type="button" key={level} className={!view.assistAuto && currentAssist === level ? "on" : ""} data-testid={`assist-${level}`} aria-pressed={!view.assistAuto && currentAssist === level} onClick={() => { window.dispatchEvent(new Event("pixel-poker:coach-assist-manual")); onAssist(level); }}>
               {level}
             </button>
           ))}
+          <button
+            type="button"
+            className={view.assistAuto ? "on" : ""}
+            data-testid="assist-auto"
+            aria-pressed={view.assistAuto === true}
+            onClick={() => window.dispatchEvent(new Event("pixel-poker:coach-assist-auto"))}
+          >
+            自动
+          </button>
         </div>
         {onCollapse ? <button type="button" className="hud-collapse" data-testid="hud-collapse" onClick={onCollapse}>收起</button> : null}
       </div>
@@ -128,7 +138,7 @@ export function CoachPanel({
         <div className="hud-empty" data-testid="hud-no-advice">这一步暂无建议</div>
       ) : null}
 
-      {assist === "L1" && view.waitingForHero ? (
+      {currentAssist === "L1" && view.waitingForHero ? (
         <div className="hud-l1" data-testid="hud-hidden">
           <b>L1 无辅助</b>
           <p>先按自己的判断行动，行动后看点评卡。</p>

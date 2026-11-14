@@ -2,7 +2,7 @@
 
 网页德州扑克：单人模式边打 AI 边学 GTO（闯关主线 + 自由桌 + 训练场），联机模式与朋友开房间纯对局。像素 / 写实双皮肤。AGPL-3.0。
 
-- 状态：M0 完成（规则引擎、牌力评估与胜率）；下一步批次 2（Bot 框架、翻前范围表）。
+- 状态：M0 完成（规则引擎、牌力评估与胜率）；下一步批次 2（Bot 框架、翻前范围表）。单机训练闭环已接入 `apps/web/src/training`（决策记录、能力模型、错题本与漏洞报告）。
 - 需求与方案的唯一来源：[`PLAN.md`](PLAN.md)。需求变更先改 PLAN.md 再改代码。
 - 计划部署：首尔机 `tencent`，域名 `poker.lemonation.cloud`；批量求解在 InstaBox。上线后在 `~/ops-hub/portfolio.yaml` 登记并在本文件末尾补「运维登记」段。
 
@@ -12,7 +12,7 @@
 - `pnpm install`，`pnpm check`（= `pnpm build:solver` + `pnpm typecheck` + Vitest 全部测试）。
 - `pnpm build:solver` 编求解器产物（原生 CLI + `packages/solver/wasm/`），源码没变时秒退。
 - `pnpm test` 跑 fast 组 + net 组（apps/server 联机对局，需独占窗口，<60s）；`pnpm test:slow` 跑 slow 组（求解器、10 万手基准、drills 全量）。
-- 结构见 PLAN.md 第 11.2 节。已有：`packages/evaluator`（牌、随机数、牌力评估、胜率）、`packages/engine`（规则引擎）。
+- 结构见 PLAN.md 第 11.2 节。已有：`packages/evaluator`（牌、随机数、牌力评估、胜率）、`packages/engine`（规则引擎）、`apps/web/src/training`（训练闭环）。
 
 ## 约定
 

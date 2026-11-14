@@ -1,7 +1,7 @@
 // 错题本：全部错题列表、今日待复习徽章、按 SM-2 排程复习。
 // 复习时用题目里存的 kind / difficulty / seed 重建同一道题，判分后
 // qualityOfDrill → review()，显示下次复习时间。
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   dueItems,
   wrongItems,
@@ -14,6 +14,8 @@ import { parseDrillRef, rebuildDrill } from "./drills/session";
 import type { LiveDrill, Mode } from "./types";
 import { conceptNames } from "./curriculum";
 import { dueText, shortDate } from "./format";
+import { getSpot, listDecisionLogs } from "../training/store";
+import type { DecisionLog, TrainingSpot } from "../training/types";
 
 export interface ReviewOutcome {
   dueAt: number;
@@ -27,6 +29,14 @@ export interface WrongbookProps {
   mode: Mode;
   e2e: boolean;
   onReview: (item: WrongItem, live: LiveDrill, result: GradeResult) => ReviewOutcome | null;
+  /** T-37 接快练；没有接线时实战错题仍展示，但不显示按钮。 */
+  onPracticeSpots?: (spotIds: string[]) => void;
+}
+
+interface TableWrong {
+  log: DecisionLog;
+  spot: TrainingSpot;
+  dueAt: number;
 }
 
 interface ReviewSession {
@@ -39,11 +49,39 @@ interface ReviewSession {
   error: string | null;
 }
 
-export function Wrongbook({ state, mode, e2e, onReview }: WrongbookProps): ReactNode {
+export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: WrongbookProps): ReactNode {
   const [session, setSession] = useState<ReviewSession | null>(null);
+  const [tableWrong, setTableWrong] = useState<TableWrong[]>([]);
   const now = Date.now();
   const items = wrongItems(state);
   const due = dueItems(state, now);
+
+  useEffect(() => {
+    let alive = true;
+    void listDecisionLogs()
+      .then(async (logs) => {
+        const candidates = logs.filter(
+          (log) => log.kind === "table" && (log.grade === "mistake" || log.grade === "blunder") && log.source !== "L4",
+        );
+        const rows = await Promise.all(
+          candidates.map(async (log) => {
+            const spot = await getSpot(log.spotId);
+            if (!spot) return null;
+            const item = state.wrongbook.items.find(
+              (entry) => entry.ref === spot.id || entry.ref.startsWith(`${spot.id}#`),
+            );
+            return { log, spot, dueAt: item?.dueAt ?? log.at } satisfies TableWrong;
+          }),
+        );
+        if (alive) setTableWrong(rows.filter((row): row is TableWrong => row !== null).sort((a, b) => a.dueAt - b.dueAt));
+      })
+      .catch(() => {
+        if (alive) setTableWrong([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [state.wrongbook.items]);
 
   function openItem(item: WrongItem, queue: WrongItem[]): void {
     const ref = parseDrillRef(item.ref);
@@ -202,7 +240,7 @@ export function Wrongbook({ state, mode, e2e, onReview }: WrongbookProps): React
         </button>
       </div>
 
-      {items.length === 0 ? (
+      {items.length === 0 && tableWrong.length === 0 ? (
         <div className="learn-empty" data-testid="wrongbook-empty">
           <b>错题本是空的</b>
           <p>去训练场做几题；答错的题会自动出现，并按「明天 → 6 天后 → 更久」安排复习。</p>
@@ -243,6 +281,40 @@ export function Wrongbook({ state, mode, e2e, onReview }: WrongbookProps): React
           })}
         </ul>
       )}
+      {tableWrong.length > 0 ? (
+        <section className="learn-card learn-table-wrong" data-testid="table-wrongbook">
+          <div className="learn-section-head">
+            <div>
+              <div className="learn-kicker">实战决策</div>
+              <h3 className="learn-h2">实战错题</h3>
+            </div>
+            <span className="learn-tag">按到期时间</span>
+          </div>
+          <ul className="learn-wrong-list">
+            {tableWrong.map(({ log, spot, dueAt }) => (
+              <li key={spot.id} className="learn-wrong-item" data-testid={`table-wrong-${spot.id}`}>
+                <div className="learn-wrong-main">
+                  <div className="learn-wrong-title">
+                    <b>{spot.label}</b>
+                    <span className={`learn-badge ${dueAt <= now ? "due" : "later"}`}>{dueAt <= now ? "待复习" : "已排程"}</span>
+                  </div>
+                  <div className="learn-wrong-meta">
+                    <span>{log.source}</span>
+                    <span>{log.grade === "blunder" ? "大错" : "失误"}</span>
+                    <span>亏损 {log.evLossBb === null ? "约 0.5 bb 当量" : `${log.evLossBb.toFixed(2)} bb`}</span>
+                    <span>到期 {dueText(dueAt, now)}</span>
+                  </div>
+                </div>
+                {onPracticeSpots ? (
+                  <button type="button" className="learn-btn learn-btn-sm" onClick={() => onPracticeSpots([spot.id])}>
+                    重练
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <p className="learn-foot-note">
         排程规则：答对 q≥3 → 间隔 1 天、6 天，之后按上次间隔 × EF 增长；答错 q&lt;3 → 回到 1 天后。
       </p>

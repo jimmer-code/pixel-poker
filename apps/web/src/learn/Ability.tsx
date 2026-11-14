@@ -11,17 +11,19 @@ import {
   type ProgressState,
 } from "@pp/progress";
 import { CONCEPT_NODES, CONCEPTS, MASTERY_CONFIG } from "./curriculum";
+import { LeakReport } from "../training/LeakReport";
 
 export interface AbilityProps {
   state: ProgressState;
   ctx: EvalContext;
   onSetAssist: (conceptId: string, tier: AssistTier | null) => void;
+  onPractice?: (conceptIds: string[]) => void;
 }
 
 const TIERS: AssistTier[] = ["L3", "L2", "L1"];
 const TIER_NAME: Record<AssistTier, string> = { L3: "全辅助", L2: "半辅助", L1: "无辅助" };
 
-export function Ability({ state, ctx, onSetAssist }: AbilityProps): ReactNode {
+export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): ReactNode {
   const slices = radar(state, ctx);
   const [selected, setSelected] = useState<string>(slices[0]?.id ?? "");
   const group = MASTERY_CONFIG.radar.find((g) => g.id === selected) ?? MASTERY_CONFIG.radar[0];
@@ -42,6 +44,7 @@ export function Ability({ state, ctx, onSetAssist }: AbilityProps): ReactNode {
 
   return (
     <div className="learn-ability" data-testid="ability">
+      <LeakReport onPractice={onPractice ?? (() => undefined)} />
       <div className="learn-section-head">
         <div>
           <h2 className="learn-h2">我的能力</h2>
