@@ -215,6 +215,27 @@ test.describe("复盘页", () => {
     await expect(page.getByTestId("pro-overlay")).toHaveCount(0);
   });
 
+  test("决策卡用 explainDecision：一句话原因 + 可点开的数字（公式/来源）", async ({ page }) => {
+    await seed(page);
+    await openReview(page);
+    // 第 2 条 fixture「打到河牌」：河牌是全下/下注的 EV 决策点
+    await page.getByTestId("review-row-1").click();
+    await page.getByTestId("review-street-river").click();
+    // 一句话原因来自 data/coach/reasons.zh.yaml（不是空串）
+    const reason = page.getByTestId("review-reason-3");
+    await expect(reason).toBeVisible();
+    await expect(reason).toContainText(/EV|频率|懊悔|可惜|打法|选择|损失/);
+    // 可点开的数字：弹出公式 + 代入 + 来源
+    const num = page.locator("[data-testid^=review-num-]").first();
+    await expect(num).toBeVisible();
+    await num.click();
+    const pop = page.getByTestId("review-num-pop");
+    await expect(pop).toBeVisible();
+    await expect(pop).toContainText("来源：");
+    await pop.getByRole("button", { name: "关闭" }).click();
+    await expect(pop).toHaveCount(0);
+  });
+
   test("rangeStrategy 缺失时热力图显示降级提示，范围对比仍显示", async ({ page }) => {
     // 去掉所有 rangeStrategy（模拟 T-28 合并前 / L4 的局面）。
     const strip = (r: unknown): unknown => {

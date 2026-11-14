@@ -13,6 +13,7 @@ import { classCellsFromRange, classMapOf, type ClassMap } from "./ranges";
 import { tierBuckets, type TierBucket } from "./tiers";
 import { cardText } from "./format";
 import { preflopEquityTable } from "./preflopEquity";
+import { ensureExplainData } from "./explainData";
 import "./viz.css";
 
 /** 共享约定（只读）：T-29 用这些 props 打开浮层，不能改已有字段。 */
@@ -68,6 +69,8 @@ function bucketsOf(
 }
 
 export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayProps): ReactNode {
+  // 讲解数据（data/coach/*.yaml）先注册好，@pp/explain 的同步函数才能用。
+  ensureExplainData();
   const [tab, setTab] = useState<Tab>("heatmap");
   // 浮层自己也能切换简明/专业（PLAN 6.5.1「每个面板也可以单独展开或收起」）；
   // 初值跟随打开时的全局模式。

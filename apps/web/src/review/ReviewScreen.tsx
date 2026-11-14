@@ -29,7 +29,8 @@ import {
   pct,
   signedChips,
 } from "../viz/format";
-import type { ExplainMode } from "@pp/explain";
+import type { ExplainMode, NumberRef, TextSeg } from "@pp/explain";
+import { ensureExplainData } from "../viz/explainData";
 import {
   STREET_LABEL,
   buildReplay,
@@ -50,6 +51,12 @@ export function ReviewScreen({
   /** 从「复盘这手」进来时直接打开的那一手（listHandRecords 的下标，0 = 最新）。 */
   initialIndex?: number | null;
 }): ReactNode {
+  // explainDecision() 是同步函数，讲解数据必须先注册好（T-30 返工 1）。
+  const [ready] = useState(() => {
+    ensureExplainData();
+    return true;
+  });
+  void ready;
   const [records] = useState<HandRecord[]>(() => listHandRecords());
   const [selected, setSelected] = useState<number | null>(initialIndex);
 
@@ -497,6 +504,80 @@ function villainSeatOf(street: ReplayStreet): number | null {
   return null;
 }
 
+/** 决策卡里要显示成可点数字的 key（顺序即展示顺序）。 */
+const KEY_NUMBERS = ["freqHero", "evLossPotPct", "evLossBb100"] as const;
+
+function ReasonSegs({
+  segs,
+  numbers,
+}: {
+  segs: readonly TextSeg[];
+  numbers: Record<string, NumberRef>;
+}): ReactNode {
+  const [open, setOpen] = useState<string | null>(null);
+  const ref = open ? numbers[open] : null;
+  const chips: { id: string; n: NumberRef }[] = [];
+  for (const id of KEY_NUMBERS) {
+    const n = numbers[id];
+    if (n) chips.push({ id, n });
+  }
+  return (
+    <>
+      {segs.map((seg, i) => {
+        if (seg.t === "text") return <span key={i}>{seg.text}</span>;
+        if (seg.t === "term") {
+          // 术语段：先显示白话（text 本身就是白话解释），点开留 TODO（手册跳转）。
+          return (
+            <span className="rv-term" key={i} title={seg.conceptId}>
+              {seg.text}
+            </span>
+          );
+        }
+        const n = numbers[seg.id];
+        if (!n) return null;
+        return (
+          <button
+            type="button"
+            className="rv-num"
+            key={i}
+            data-testid={`review-num-${seg.id}`}
+            onClick={() => setOpen(open === seg.id ? null : seg.id)}
+          >
+            {n.display.pro}
+          </button>
+        );
+      })}
+      {chips.length > 0 ? (
+        <span className="rv-num-row">
+          <span className="rv-muted">点开看数字：</span>
+          {chips.map(({ id, n }) => (
+            <button
+              type="button"
+              className="rv-num"
+              key={`chip-${id}`}
+              data-testid={`review-num-${id}`}
+              onClick={() => setOpen(open === id ? null : id)}
+            >
+              {n.display.pro}
+            </button>
+          ))}
+        </span>
+      ) : null}
+      {ref ? (
+        <span className="rv-num-pop" data-testid="review-num-pop" role="note">
+          <b>{ref.display.pro}</b>
+          {ref.formula ? <span>公式：{ref.formula}</span> : null}
+          {ref.substituted ? <span>代入：{ref.substituted}</span> : null}
+          <span className="rv-muted">来源：{ref.source}</span>
+          <button type="button" className="rv-num-close" onClick={() => setOpen(null)}>
+            关闭
+          </button>
+        </span>
+      ) : null}
+    </>
+  );
+}
+
 function DecisionCard({
   decision,
   mode,
@@ -552,6 +633,11 @@ function DecisionCard({
               </div>
             ))}
           </div>
+          {decision.reasonSegs.length > 0 ? (
+            <p className="rv-dec-reason" data-testid={`review-reason-${decision.index}`}>
+              <ReasonSegs segs={decision.reasonSegs} numbers={decision.numbers} />
+            </p>
+          ) : null}
           <div className="rv-dec-extra">
             {decision.mixed ? (
               <span className="rv-mixed" data-testid={`review-mixed-${decision.index}`}>

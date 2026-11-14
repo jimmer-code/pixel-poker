@@ -400,6 +400,61 @@
   flex-wrap: wrap;
 }
 
+/* 决策卡里的一句话原因：数字做成小按钮，点开看公式/来源。 */
+.rv-dec-reason {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.rv-num-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.rv-num {
+  border: 1px solid var(--accent);
+  background: rgba(217, 95, 43, 0.12);
+  color: var(--ink);
+  padding: 0 3px;
+  margin: 0 1px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.rv-term {
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+.rv-num-pop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  background: var(--surface-2);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.rv-num-pop b {
+  font-size: 12px;
+}
+
+.rv-num-close {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-decoration: underline;
+}
+
 .rv-dec-note {
   margin: 0;
   font-size: 12px;

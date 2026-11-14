@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { HandHistory, PublicEvent } from "@pp/engine";
 import type { Advice } from "@pp/advisor";
 import type { SpotStrategy } from "@pp/coach";
-import { buildReplay, DEFAULT_GRADING, actionLabelOf } from "../src/review/replay";
+import { buildReplay, actionLabelOf, GRADE_ZH } from "../src/review/replay";
+import { ensureExplainData } from "../src/viz/explainData";
 import type { HandRecord } from "../src/review/record";
 
 const BB = 100;
+
+// explainDecision() 是同步函数：浏览器里先注册讲解数据（vite ?raw 导入）。
+ensureExplainData();
 
 function spot(actions: SpotStrategy["actions"], pot: number, source: SpotStrategy["source"] = "L2"): SpotStrategy {
   return { source, approximate: false, approximations: [], actions, pot, bigBlind: BB };
@@ -145,6 +149,8 @@ describe("buildReplay", () => {
     expect(flop.grade).toBe("最佳");
     expect(flop.mixed).toBe(true);
     expect(flop.evLossChips).toBe(0);
+    expect(flop.evLossBb100).toBe(0); // 混合时 explainDecision 把损失置 0
+    expect(flop.review!.notes.join("")).toContain("混合");
     const pre = m.streets[0]!.decisions[0]!;
     // L1 翻前没有 EV：只按频率评级，不换算 bb
     expect(pre.evLossChips).toBeNull();
@@ -152,7 +158,7 @@ describe("buildReplay", () => {
     expect(pre.grade).toBe("最佳");
   });
 
-  it("打错时给出 EV 损失和每 100 手多输", () => {
+  it("打错时给出 EV 损失和每 100 手多输（explainDecision 口径）", () => {
     const rec = record();
     const flop = rec.decisions[1]!;
     // 玩家过牌但 GTO 只下注（EV 差 40 筹码 ≈ 7.3% 底池 → 失误 2–8%）
@@ -172,8 +178,12 @@ describe("buildReplay", () => {
     const d = m.streets[1]!.decisions[0]!;
     expect(d.grade).toBe("失误");
     expect(d.evLossChips).toBeCloseTo(40, 6);
-    // 40 筹码 = 0.4bb，单手 → 每 100 手 40bb
+    // 40 筹码 = 0.4bb，单手 → 每 100 手 40bb（explainDecision 的 evLossBb100）
     expect(d.evLossBb100).toBeCloseTo(40, 6);
+    expect(d.numbers["evLossBb100"]!.value).toBeCloseTo(40, 6);
+    // 一句话原因来自 coach 的 reason 模板，不是空串
+    expect(d.reasonText.length).toBeGreaterThan(0);
+    expect(d.reasonSegs.length).toBeGreaterThan(0);
     expect(m.worstGrade).toBe("失误");
   });
 
@@ -213,11 +223,36 @@ describe("buildReplay", () => {
     expect(m.counterfactual!.villainRange).toHaveLength(1);
   });
 
-  it("默认评级阈值与 data/coach/grading.yaml 一致", () => {
-    expect(DEFAULT_GRADING.bestEpsPotPct).toBe(0.5);
-    expect(DEFAULT_GRADING.okMaxPotPct).toBe(2);
-    expect(DEFAULT_GRADING.mistakeMaxPotPct).toBe(8);
-    expect(DEFAULT_GRADING.mixedMinFreq).toBe(0.1);
+  it("评级阈值来自 data/coach/grading.yaml（replay 不再自带常量）", () => {
+    // best 段的边界：损失 0.5% 底池 = 最佳，2% 以内 = 可接受（阈值 0.5 / 2）。
+    const rec = record();
+    const flop = rec.decisions[1]!;
+    const graded = (evLossChips: number): string => {
+      rec.decisions[1] = {
+        ...flop,
+        advice: advice(
+          spot(
+            [
+              { action: { kind: "check" }, freq: 0, ev: 100 - evLossChips },
+              { action: { kind: "bet", potPct: 0.66, to: 363 }, freq: 1, ev: 100 },
+            ],
+            550,
+          ),
+        ),
+      };
+      return buildReplay(rec).streets[1]!.decisions[0]!.grade!;
+    };
+    expect(graded(0.5 * 0.005 * 100)).toBe("最佳"); // 0.5% × 550 = 2.75 筹码
+    expect(graded(0.01 * 550)).toBe("可接受"); // 1% 底池
+    expect(graded(0.05 * 550)).toBe("失误"); // 5% 底池
+    expect(graded(0.2 * 550)).toBe("大错"); // 20% 底池
+  });
+
+  it("grade 英文 → 中文映射", () => {
+    expect(GRADE_ZH.best).toBe("最佳");
+    expect(GRADE_ZH.ok).toBe("可接受");
+    expect(GRADE_ZH.mistake).toBe("失误");
+    expect(GRADE_ZH.blunder).toBe("大错");
   });
 
   it("动作文案", () => {

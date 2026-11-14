@@ -1,18 +1,20 @@
 // 复盘的数据整理（纯函数）：HandRecord（引擎历史 + hero 决策点）→ 逐街回放模型。
 //
-// 评级口径按 PLAN 6.5.7：用 @pp/coach 的 grade()（求解器 EV，基于按行动收窄后的范围），
-// 混合策略按 grading.yaml 的阈值算「最佳」。explainDecision 抛错（T-28 未合并）时
-// 一律退回 grade()，所以复盘不依赖 @pp/explain 的返回值。
+// 评级与讲解一律来自 @pp/explain 的 explainDecision()（T-28 实现，PLAN 6.5.1–6.5.7）：
+// 评级、一句话原因（TextSeg）、EV 损失（筹码 / 每 100 手 bb）、混合时「混合，正常」。
+// 这里不再自带评级阈值 —— 阈值来自 data/coach/grading.yaml。
+// 浏览器端调用前必须 `ensureExplainData()`（viz/explainData.ts）把讲解数据注册好。
+import { explainDecision, segsToText, type DecisionReview, type NumberRef } from "@pp/explain";
 import type { Advice } from "@pp/advisor";
 import type { Card } from "@pp/evaluator";
-import type { Action, HandHistory, Observation, PublicEvent, SeatIndex, Street } from "@pp/engine";
-import type { GradingConfig, GradeResult, StrategyActionView } from "@pp/coach";
-import { grade } from "@pp/coach";
+import type { Action, HandHistory, Observation, SeatIndex, Street } from "@pp/engine";
+import type { StrategyActionView } from "@pp/coach";
 import type { HandRecord } from "./record";
 
 export type GradeZh = "最佳" | "可接受" | "失误" | "大错" | null;
 
-const GRADE_ZH: Record<GradeResult["grade"], Exclude<GradeZh, null>> = {
+/** @pp/explain 的 Grade（best/ok/mistake/blunder）→ 界面中文。 */
+export const GRADE_ZH: Record<DecisionReview["grade"], Exclude<GradeZh, null>> = {
   best: "最佳",
   ok: "可接受",
   mistake: "失误",
@@ -26,15 +28,6 @@ export const STREET_LABEL: Record<Street, string> = {
   flop: "翻牌",
   turn: "转牌",
   river: "河牌",
-};
-
-/** 默认评级阈值（与 data/coach/grading.yaml 一致）。浏览器取不到 yaml 时的兜底。 */
-export const DEFAULT_GRADING: GradingConfig = {
-  bestEpsPotPct: 0.5,
-  okMaxPotPct: 2,
-  mistakeMaxPotPct: 8,
-  mixedMinFreq: 0.1,
-  l1: { lowFreqGrade: "ok", zeroFreqGrade: "mistake" },
 };
 
 export interface ReplayEvent {
@@ -53,12 +46,19 @@ export interface ReplayDecision {
   action: Action;
   actionText: string;
   grade: GradeZh;
-  gradeResult: GradeResult | null;
+  /** explainDecision() 的结果（没有 advice 或讲解数据缺失时为 null）。 */
+  review: DecisionReview | null;
+  /** 一句话原因（TextSeg 渲染后的纯文本，用于 aria/tooltip）。 */
+  reasonText: string;
+  /** 一句话原因的分段：num 段可点开看公式/来源，term 段先显示白话。 */
+  reasonSegs: DecisionReview["reason"];
   mixed: boolean;
   /** EV 损失（筹码）；无 EV（L1/L4）时为 null。 */
   evLossChips: number | null;
-  /** 每 100 手多输多少 bb；无 EV 或翻前时为 null。 */
+  /** 每 100 手多输多少 bb（explainDecision 的 evLossBb100）；无 EV 时为 null。 */
   evLossBb100: number | null;
+  /** 本视图里所有可点开的数字（EV 损失 / 频率等）。 */
+  numbers: Record<string, NumberRef>;
   /** 这个决策点没有建议（advisor 当时不可用）。 */
   noAdvice: boolean;
   note: string;
@@ -117,21 +117,22 @@ export function actionLabelOf(action: Action): string {
   }
 }
 
-function gradeOf(advice: Advice | null, action: Action, cfg: GradingConfig): GradeResult | null {
+/**
+ * 一个决策点的讲解视图。advisor 没给建议 → null。
+ * explainDecision 的 EV 是筹码（决策点视角），与 advice.spot.actions[].ev 同源。
+ */
+function reviewOf(advice: Advice | null, obs: Observation, action: Action): DecisionReview | null {
   if (!advice) return null;
-  const playerAction =
-    action.type === "bet" || action.type === "raise"
-      ? { kind: action.type, to: action.to }
-      : { kind: action.type };
-  try {
-    return grade(advice.spot, playerAction, cfg);
-  } catch {
-    return null;
-  }
+  return explainDecision(advice, obs, action);
+}
+
+/** 把 TextSeg 渲染成纯文本（num 用 pro 显示，term 用白话）。 */
+function reasonPlainText(d: DecisionReview): string {
+  return segsToText(d.reason, d.numbers, "pro");
 }
 
 /** 把一手记录整理成逐街回放模型。 */
-export function buildReplay(record: HandRecord, grading: GradingConfig = DEFAULT_GRADING): ReplayModel {
+export function buildReplay(record: HandRecord): ReplayModel {
   const h = record.history;
   const heroSeat = record.heroSeat;
   const heroCards = h.holeCards[heroSeat] ?? null;
@@ -147,28 +148,31 @@ export function buildReplay(record: HandRecord, grading: GradingConfig = DEFAULT
   });
 
   const decisions: ReplayDecision[] = record.decisions.map((d, index) => {
-    const g = gradeOf(d.advice, d.action, grading);
-    const pot = d.advice?.spot.pot ?? d.obs.pot;
+    const review = reviewOf(d.advice, d.obs, d.action);
+    // 混合策略下按 PLAN 6.5.7 显示「最佳」+「混合，正常」；EV 损失由 explainDecision 置 0。
+    const grade: GradeZh = review ? (review.mixed ? "最佳" : GRADE_ZH[review.grade]) : null;
+    // 没有 EV（L1/L4）时 explainDecision 的 evLossPotPct 为 null → evLossChips 也是 null；
+    // 混合策略时它给 0（PLAN 6.5.7：混合内的动作损失按 0 显示）。
     const evLossChips =
-      g && g.evLossPotPct !== null ? (g.evLossPotPct / 100) * pot : null;
-    // 是否混合：只看 grade() 的判定（≥2 个动作频率 ≥ 阈值），不要用「这手牌的最高频率」冒充。
-    const mixed = g?.mixed === true;
+      review?.evLossPotPct == null
+        ? null
+        : (review.evLossPotPct.value / 100) * (d.advice?.spot.pot ?? d.obs.pot);
     return {
       index,
       obs: d.obs,
       advice: d.advice,
       action: d.action,
       actionText: actionLabelOf(d.action),
-      // 混合策略下玩家动作的频率 ≥ 阈值就算最佳（PLAN 6.5.7），不要显示成红的。
-      grade: g ? (g.mixed ? "最佳" : GRADE_ZH[g.grade]) : null,
-      gradeResult: g,
-      mixed,
+      grade,
+      review,
+      reasonText: review ? reasonPlainText(review) : "",
+      reasonSegs: review ? review.reason : [],
+      mixed: review?.mixed === true,
       evLossChips,
-      // 每 100 手多输：单手的 EV 损失（bb）× 100；翻前表没有 EV，换算出来是假的，不给。
-      evLossBb100:
-        g && g.evLossBb !== null && d.obs.street !== "preflop" ? g.evLossBb * 100 : null,
+      evLossBb100: review?.evLossBb100 ? review.evLossBb100.value : null,
+      numbers: review?.numbers ?? {},
       noAdvice: d.advice === null,
-      note: g ? g.notes.join("；") : d.advice ? "" : "这一步没有建议",
+      note: review ? review.notes.join("；") : d.advice ? "" : "这一步没有建议",
     };
   });
 
@@ -198,11 +202,10 @@ export function buildReplay(record: HandRecord, grading: GradingConfig = DEFAULT
   const streets: ReplayStreet[] = STREETS.map((st) => {
     const decs = decisions.filter((d) => d.obs.street === st);
     const heroObs = decs[0]?.obs ?? null;
-    const board = boardAtStreet(h, st);
     return {
       street: st,
       label: STREET_LABEL[st],
-      board,
+      board: boardAtStreet(h, st),
       potBefore: heroObs ? potBeforeStreet(heroObs) : 0,
       potAfter: potAfterStreet(h, st),
       events: eventsByStreet.get(st)!,

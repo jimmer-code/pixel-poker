@@ -12,23 +12,14 @@
 // 牌局用固定牌堆（`startHand(..., { deck })`）：hero 在 BTN（3 人桌的座位 2），
 // 其余座位按剧本行动。
 //
-// T-28 合并前真实 advisor 不给 advice.rangeStrategy，为了让热力图/范围对比能被 UI
-// 开发和 e2e 覆盖，脚本在缺失时合成一份**仅供 UI 开发**的 rangeStrategy，并在 advice
-// 上标 `_synthetic: true`（HandRecord 是 JSON，加字段不影响读取方）。
+// advisor 从 T-28 起真实填充 Advice.rangeStrategy（L1 翻前表 / L2 解库 / L3 实时求解）。
+// L4 启发式没有逐组合策略，界面按「没有完整范围策略」降级显示 —— fixture 不再合成。
 //
 // 运行：pnpm --filter web gen:review-fixtures（需要解库与 solver WASM 产物）
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  HAND_CLASSES,
-  combosOf,
-  handClassOf,
-  parseCards,
-  seededRng,
-  type Card,
-  type Rng,
-} from "@pp/evaluator";
+import { parseCards, seededRng, type Card, type Rng } from "@pp/evaluator";
 import {
   applyAction,
   createTable,
@@ -49,63 +40,6 @@ const BB = 100; // 1bb = 100 筹码（与 data/scenarios/6max-100bb.yaml 一致�
 const STACK = 100 * BB;
 const HERO_SEAT = 2; // 3 人桌 / BTN
 const BB_SEAT = 1;
-
-// ───────────────────────── 合成 rangeStrategy（仅 UI 开发）─────────────────────────
-
-/** 按起手牌类别的强弱给一份「像样」的动作配比（只用于 UI 演示，不是 GTO）。 */
-function syntheticClassFreqs(hc: string, primary: number, n: number): number[] {
-  const rank = "AKQJT98765432".indexOf(hc[0]!);
-  const strength = (12 - rank) / 12; // 0..1
-  const out = new Array<number>(n).fill(0);
-  if (n === 0) return out;
-  out[primary] = 0.3 + 0.65 * strength;
-  const rest = 1 - out[primary]!;
-  for (let i = 0; i < n; i++) {
-    if (i !== primary) out[i] = rest / Math.max(1, n - 1);
-  }
-  return out;
-}
-
-function synthesizeRangeStrategy(advice: Advice, obs: Observation): Advice {
-  if (advice.rangeStrategy) return advice;
-  // 只有一个动作的节点（例如 L1 的「加注」）没法用频率表达弃牌，就别硬造，
-  // 让界面走「没有完整范围策略」的降级显示。
-  if (advice.spot.actions.length < 2) return advice;
-  const own = advice.ranges[obs.seat];
-  if (!own || own.length === 0) return advice;
-
-  const hole = obs.holeCards!;
-  const heroCombo = `${hole[0]}${hole[1]}`;
-  const cls = handClassOf(hole[0], hole[1]);
-  const actions = advice.spot.actions.map((s) => s.action);
-  const heroFreqs = advice.spot.actions.map((s) => s.freq);
-  const primary = heroFreqs.reduce((m, v, i) => (v > (heroFreqs[m] ?? 0) ? i : m), 0);
-  const board = new Set<Card>(obs.board);
-  // **只**给真实范围里的组合造频率（否则热力图会显示成「全部 169 类都在范围里」）。
-  const hands = own
-    .filter((wc) => wc.weight > 0 && !board.has(wc.cards[0]) && !board.has(wc.cards[1]))
-    .map((wc) => {
-      const combo = `${wc.cards[0]}${wc.cards[1]}`;
-      const isHero = combo === heroCombo || combo === `${hole[1]}${hole[0]}`;
-      const hc = handClassOf(wc.cards[0], wc.cards[1]);
-      const freqs = isHero
-        ? heroFreqs
-        : hc === cls
-          ? heroFreqs
-          : syntheticClassFreqs(hc, primary, actions.length);
-      return {
-        combo,
-        weight: wc.weight,
-        freqs: freqs.map((v) => Math.max(0, Math.min(1, v))),
-        evs: actions.map((_, i) => (i === primary ? 1.2 : 0.2) * BB),
-      };
-    });
-  return {
-    ...advice,
-    rangeStrategy: { actions, hands },
-    ...({ _synthetic: true } as object),
-  } as Advice;
-}
 
 // ───────────────────────── 固定牌堆与剧本 ─────────────────────────
 
@@ -290,7 +224,7 @@ async function playScript(advisor: Advisor, script: Script): Promise<HandRecord>
       }
       decisions.push({
         obs,
-        advice: advice ? synthesizeRangeStrategy(advice, obs) : null,
+        advice,
         action,
       });
       table = applyAction(table, seat, action);
