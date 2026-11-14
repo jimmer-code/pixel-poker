@@ -4,7 +4,12 @@
 // 解库、求解器、场景清单、点评数据全部经 AdvisorDeps 注入（测试用假实现）。
 import { cryptoRng, type Rng, type WeightedCombo } from "@pp/evaluator";
 import type { Observation, SeatIndex } from "@pp/engine";
-import { classifyPreflopSpot, type PreflopSpot } from "@pp/strategy";
+import {
+  classifyPreflopSpot,
+  getPreflopTable,
+  isSyntheticPreflopTable,
+  type PreflopSpot,
+} from "@pp/strategy";
 import {
   loadBetTree,
   loadFlopSolution,
@@ -257,7 +262,22 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
 
     if (obs.street === "preflop") {
       const ps = classifyPreflopSpot(obs);
-      if (ps) spot = spotFromPreflop(ps, obs.holeCards, ctx);
+      if (ps) {
+        spot = spotFromPreflop(ps, obs.holeCards, ctx);
+        // 查询层合成兜底表（上游缺该线，如 BTN vs UTG/CO 的 4bet 全下）：
+        // 频率是合成近似值，必须在 Advice 里明确可辨识。
+        const table = spot ? getPreflopTable(ps) : null;
+        if (spot && table && isSyntheticPreflopTable(table)) {
+          spot = {
+            ...spot,
+            approximate: true,
+            approximations: [
+              ...spot.approximations,
+              "上游缺该线的全下表：频率为查询层合成近似",
+            ],
+          };
+        }
+      }
       if (!spot) spot = preflopFallback(obs, track, ctx, notes);
     } else {
       const heroSide =
