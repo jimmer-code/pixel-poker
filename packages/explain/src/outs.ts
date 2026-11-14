@@ -1,4 +1,5 @@
-// outs 枚举：剩余牌里能让 hero 牌力跨进「成牌」（顺子及以上类别）的牌。
+// outs 枚举：剩余牌里能让 hero 牌力「再进一步」的牌——未成形时跨进成牌
+// （顺子及以上类别），已成牌时升到更高类别（如已是顺子则只数同花以上）。
 // 分组 = 成牌后的类别（同花 / 顺子 / 葫芦…）；脏 outs = 会让牌面成对、可能被对手反超的牌。
 import {
   describeHand,
@@ -23,6 +24,15 @@ export const CATEGORY_RANK: Record<HandCategory, number> = {
 
 const MADE_MIN = CATEGORY_RANK["straight"];
 
+/**
+ * out 的类别下限：未成形（顺子以下）时为 MADE_MIN；已成形时要求严格更高类别
+ * ——否则已有顺子的手牌会把几乎整副牌都数成「outs」（发出任何牌都仍是顺子）。
+ */
+function outMinRank(hole: readonly [Card, Card], board: readonly Card[]): number {
+  const cur = CATEGORY_RANK[categoryOf([...hole, ...board])];
+  return Math.max(MADE_MIN, cur + 1);
+}
+
 export interface OutsResult {
   total: number;
   /** 未发出来的牌数（52 − 底牌 − 公共牌）。 */
@@ -43,8 +53,9 @@ function categoryOf(cards: readonly Card[]): HandCategory {
 
 /**
  * 枚举 outs：board 需 3–4 张（河牌没有下一张可发，返回 0）。
- * 一张牌算 out 当且仅当 hero 最佳 5 张的类别 ≥ 顺子（对子/两对/三条的增强不算成牌——
- * 面对下注它们通常仍落后，教学口径与 PLAN 6.5.3 的 outs 定义一致）。
+ * 一张牌算 out 当且仅当它把 hero 的成牌类别抬到 outMinRank 以上——未成形时
+ * ≥ 顺子（对子/两对/三条的增强不算成牌——面对下注它们通常仍落后，教学口径与
+ * PLAN 6.5.3 的 outs 定义一致）；已成形时须严格升档。
  */
 export function enumerateOuts(
   hole: readonly [Card, Card],
@@ -52,6 +63,7 @@ export function enumerateOuts(
 ): OutsResult {
   const used = usedSet(hole, board);
   const boardRanks = new Set(board.map((c) => rankIndex(c)));
+  const min = board.length >= 5 ? Infinity : outMinRank(hole, board);
   const unseen: Card[] = [];
   const byCat = new Map<HandCategory, { cards: Card[]; dirty: Card[] }>();
   let total = 0;
@@ -62,7 +74,7 @@ export function enumerateOuts(
     unseen.push(c);
     if (board.length >= 5) continue;
     const cat = categoryOf([...hole, ...board, c]);
-    if (CATEGORY_RANK[cat] < MADE_MIN) continue;
+    if (CATEGORY_RANK[cat] < min) continue;
     total++;
     const dirty = boardRanks.has(rankIndex(c));
     if (dirty) dirtyAll.push(c);
@@ -102,11 +114,12 @@ export function outsIgnoringFlushDraw(
   if (!drawSuit) return enumerateOuts(hole, board).total;
   const used = usedSet(hole, board);
   const base = [...hole, ...board];
+  const min = outMinRank(hole, board);
   let total = 0;
   for (const c of FULL_DECK) {
     if (used.has(c)) continue;
     if (c[1] !== drawSuit) {
-      if (CATEGORY_RANK[categoryOf([...base, c])] >= MADE_MIN) total++;
+      if (CATEGORY_RANK[categoryOf([...base, c])] >= min) total++;
       continue;
     }
     // 同花色：换别的花色重评（同点数是否自成顺子及以上）
@@ -114,7 +127,7 @@ export function outsIgnoringFlushDraw(
       if (s === drawSuit) continue;
       const alt = `${c[0]}${s}` as Card;
       if (used.has(alt)) continue;
-      if (CATEGORY_RANK[categoryOf([...base, alt])] >= MADE_MIN) {
+      if (CATEGORY_RANK[categoryOf([...base, alt])] >= min) {
         total++;
         break;
       }
