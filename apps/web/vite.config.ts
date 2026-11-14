@@ -127,6 +127,7 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         prototypes: fileURLToPath(new URL("./prototypes.html", import.meta.url)),
+        calc: fileURLToPath(new URL("./calc.html", import.meta.url)),
       },
     },
   },
