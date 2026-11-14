@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config";
 
 // 各 app 如需浏览器/DOM 环境，在自己目录放 vitest 配置并用 projects；这里只收 Node 环境的单测。
-const include = ["packages/*/src/**/*.test.ts", "packages/*/test/**/*.test.ts", "apps/*/test/**/*.test.ts"];
+const include = ["packages/*/src/**/*.test.ts", "packages/*/test/**/*.test.ts", "apps/*/test/**/*.test.ts", "apps/*/src/**/*.test.ts"];
 
 // 慢测试归到 slow project（pnpm test:slow）：求解器真实迭代（分钟级）、
 // 10 万手基准、drills 全量自洽性。pnpm check 各组分开顺序跑。
