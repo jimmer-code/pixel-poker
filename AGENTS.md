@@ -4,7 +4,7 @@
 
 - 状态（2026-11-15）：M0–M3 完成；M4 训练闭环完成（首页漏洞报告、局面快练、每日训练、错题本、算牌器 `/calc.html`，实战每手补满 100bb）。联机代码完成未部署。下一批候选：9 人桌、扩解库（3bet 位置组合/多人池）、转河快练、剥削练习。
 - 需求与方案的唯一来源：[`PLAN.md`](PLAN.md)。需求变更先改 PLAN.md 再改代码。
-- 单机模式已部署：https://poker.acity.me（首尔机 `tencent`，静态，自用 basic auth），见末尾「运维登记」。批量求解在 InstaBox。
+- 单机模式已部署：https://poker.acity.me（首尔机 `tencent`，静态，公开访问无登录），见末尾「运维登记」。批量求解在 InstaBox。
 
 ## 开发
 
@@ -39,4 +39,4 @@ Claude 负责规划和验收；任务派给子 agent（前端：dsh + CommandCod
 
 - 线上：https://poker.acity.me（单机模式，纯静态；2026-11-15 上线）。联机服务端未部署。
 - 登记：`~/ops-hub/portfolio.yaml` 的 `pixel-poker`；部署说明 `~/ops-hub/deploy/pixel-poker/SOURCE.md`。
-- 发布：`bash ~/ops-hub/deploy/pixel-poker/deploy.sh`（先提交代码）。访问口令：`ops secrets get PIXEL_POKER_WEB_PASSWORD`（用户 jimmy）。
+- 发布：`bash ~/ops-hub/deploy/pixel-poker/deploy.sh`（先提交代码）。
