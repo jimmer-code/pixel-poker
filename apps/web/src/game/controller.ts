@@ -17,6 +17,7 @@ import {
   startHand,
   type Action,
   type LegalActions,
+  type Observation,
   type SeatIndex,
   type Street,
   type TableState,
@@ -44,6 +45,8 @@ export const SPEED_FACTOR: Record<Speed, number> = {
 const HAND_END_MS = 2000; // 一手结束停 2 秒展示结果（任务要求）
 const DEAL_MS = 280;
 const HERO_SEAT: SeatIndex = 0;
+/** 异步 Bot（GTO）单次决策的墙钟上限：超时退回同步 decide（同 apps/server room.ts 契约）。 */
+const ASYNC_DECIDE_TIMEOUT_MS = 10_000;
 
 export interface SeatView {
   seat: SeatIndex;
@@ -126,6 +129,17 @@ export interface GameOptions {
   holdShowdownMs?: number | null;
   /** 测试注入的时钟，默认 setTimeout。 */
   sleep?: (ms: number) => Promise<void>;
+  /**
+   * 异步 Bot（GTO）单次决策的墙钟上限（毫秒），默认 10s。
+   * 与 sleep 分离：它是安全兜底而不是动画节奏，注入的加速时钟不影响它。
+   */
+  asyncDecideTimeoutMs?: number;
+}
+
+/** 实现了可选异步接口的 Bot（GTO Bot 等），契约同 runner.ts / apps/server room.ts。 */
+interface AsyncCapableBot extends Bot {
+  decideAsync?(obs: Observation, rng: Rng): Promise<BotDecision>;
+  onHandStart?(obs: Observation): void;
 }
 
 const defaultSleep = (ms: number): Promise<void> =>
@@ -159,6 +173,7 @@ export class GameController {
   private readonly autoRebuyBots: boolean;
   private readonly heroAutoRebuy: boolean;
   private readonly holdShowdownMs: number | null;
+  private readonly asyncDecideTimeoutMs: number;
   private state: TableState;
   private speed: Speed;
   private running = false;
@@ -182,6 +197,7 @@ export class GameController {
     this.autoRebuyBots = opts.autoRebuyBots ?? true;
     this.autoplayHands = opts.autoplay?.hands ?? null;
     this.holdShowdownMs = opts.holdShowdownMs ?? null;
+    this.asyncDecideTimeoutMs = opts.asyncDecideTimeoutMs ?? ASYNC_DECIDE_TIMEOUT_MS;
     this.autoplayBot = opts.autoplay
       ? (opts.autoplay.bot ?? createSeatBot(HERO_SEAT))
       : null;
@@ -320,6 +336,7 @@ export class GameController {
         }
         this.phase = "running";
         this.emit();
+        this.notifyHandStart();
         await this.delay(this.scaled(DEAL_MS));
 
         if (!(await this.playHand())) break;
@@ -378,11 +395,15 @@ export class GameController {
           this.recordError(`座位 ${seat} 没有 Bot`);
           return false;
         }
-        let decision: BotDecision | null = null;
-        try {
-          decision = bot.decide(botView(obs), this.rng);
-        } catch (err) {
-          this.recordError(`${bot.name} 决策失败：${messageOf(err)}`);
+        const view = botView(obs);
+        const asyncBot = bot as AsyncCapableBot;
+        let decision: BotDecision | null;
+        if (asyncBot.decideAsync) {
+          decision = await this.decideAsyncSafely(bot, asyncBot, view);
+          // await 期间可能 stop()，或局面已被外部推进：迟到结果不得落到错误局面
+          if (!this.running || this.state.hand !== hand) return false;
+        } else {
+          decision = this.syncDecide(bot, view);
         }
         if (decision) {
           this.thinkingSeat = seat;
@@ -412,6 +433,80 @@ export class GameController {
       this.phase = "hero";
       this.emit();
     });
+  }
+
+  /** 手牌开始即通知有 onHandStart 的 Bot（GTO Bot 用它预热解库/求解）。预热失败不影响牌局。 */
+  private notifyHandStart(): void {
+    const hand = this.state.hand;
+    if (!hand) return;
+    for (let seat = 0; seat < this.state.seats.length; seat++) {
+      const s = seat as SeatIndex;
+      if (!hand.holeCards[s]) continue;
+      const bot = s === HERO_SEAT ? this.autoplayBot : this.bots.get(s);
+      const onHandStart = (bot as AsyncCapableBot | null)?.onHandStart;
+      if (!bot || !onHandStart) continue;
+      try {
+        onHandStart.call(bot, botView(observe(this.state, s)));
+      } catch {
+        /* Bot 的预热钩子失败不影响对局（契约同 runner.ts / room.ts） */
+      }
+    }
+  }
+
+  /**
+   * 异步 Bot 决策（GTO 完整 L1–L4 路径）：await decideAsync，带墙钟上限。
+   * 失败/超时退回同步 decide（GTO 的同步路径有 Advice 缓存 + 翻前 L1 表兜底），
+   * 仍拿不到时返回 null 交给外层合法动作兜底。
+   */
+  private async decideAsyncSafely(
+    bot: Bot,
+    asyncBot: AsyncCapableBot,
+    view: Observation,
+  ): Promise<BotDecision | null> {
+    let decision: BotDecision | null = null;
+    const deadline = this.decideDeadline();
+    try {
+      decision = await Promise.race([
+        asyncBot.decideAsync!(view, this.rng),
+        deadline.promise,
+      ]);
+    } catch (err) {
+      this.recordError(`${bot.name} 异步决策失败：${messageOf(err)}`);
+      return this.syncDecide(bot, view);
+    } finally {
+      deadline.cancel();
+    }
+    if (decision === null) {
+      this.recordError(
+        `${bot.name} 异步决策超时（${this.asyncDecideTimeoutMs}ms），退回同步决策`,
+      );
+      return this.syncDecide(bot, view);
+    }
+    return decision;
+  }
+
+  /** 同步决策带错误兜底：抛错记可见错误并返回 null（外层用合法动作兜底）。 */
+  private syncDecide(bot: Bot, view: Observation): BotDecision | null {
+    try {
+      return bot.decide(view, this.rng);
+    } catch (err) {
+      this.recordError(`${bot.name} 决策失败：${messageOf(err)}`);
+      return null;
+    }
+  }
+
+  /** 异步决策的墙钟截止：故意不走注入的 sleep——它是安全兜底，不是动画节奏。 */
+  private decideDeadline(): { promise: Promise<null>; cancel: () => void } {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const promise = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), this.asyncDecideTimeoutMs);
+    });
+    return {
+      promise,
+      cancel: () => {
+        if (timer !== undefined) clearTimeout(timer);
+      },
+    };
   }
 
   // ---------- 工具 ----------

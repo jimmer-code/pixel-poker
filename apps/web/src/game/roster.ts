@@ -1,15 +1,18 @@
 // 自由桌的对手阵容：新手桌 / 混合桌 / 自选。纯数据 + Bot 工厂，不依赖 React。
 // 选择由 settings.ts 存进 localStorage；座位名和联机一致：「岩石·2」（风格 + 座位号）。
 import {
+  createGtoBot,
   createNoviceBot,
   createStyleBot,
+  type AdvisorLike,
   type Bot,
   type Difficulty,
   type Persona,
 } from "@pp/bots";
+import { gtoAdvisorFactory } from "./gto";
 
-/** 本地对手风格。GTO 暂不可选（浏览器端 GTO 环境由别的任务接入）。 */
-export type RosterStyle = "novice" | Persona;
+/** 本地对手风格。"gto" 经 createGtoBot + 浏览器端 advisor（T-24）。 */
+export type RosterStyle = "novice" | "gto" | Persona;
 export type RosterMode = "beginner" | "mixed" | "custom";
 
 export interface TableRoster {
@@ -20,7 +23,14 @@ export interface TableRoster {
   difficulty: Difficulty;
 }
 
-export const ROSTER_STYLES: readonly RosterStyle[] = ["novice", "rock", "maniac", "fish", "reg"];
+export const ROSTER_STYLES: readonly RosterStyle[] = [
+  "novice",
+  "rock",
+  "maniac",
+  "fish",
+  "reg",
+  "gto",
+];
 
 export const ROSTER_STYLE_LABELS: Record<RosterStyle, string> = {
   novice: "新手",
@@ -28,6 +38,7 @@ export const ROSTER_STYLE_LABELS: Record<RosterStyle, string> = {
   maniac: "疯子",
   fish: "鱼",
   reg: "老手",
+  gto: "GTO",
 };
 
 export const ROSTER_MODES: { value: RosterMode; label: string; hint: string }[] = [
@@ -100,13 +111,27 @@ export function seatName(style: RosterStyle, seat: number): string {
   return `${ROSTER_STYLE_LABELS[style]}·${seat + 1}`;
 }
 
+export interface RosterBotsOptions {
+  /**
+   * GTO 座位的 advisor 工厂；所有 GTO 座位共享同一个实例（不解构 expensive Worker）。
+   * 缺省 = ./gto 的共享浏览器 advisor（可被 e2e 注入的假实现覆盖）。
+   */
+  gtoAdvisor?: () => AdvisorLike;
+}
+
 /** 自由桌 5 个对手的 Bot；座号 1–5（0 号是玩家）。 */
-export function rosterBots(roster: TableRoster): Bot[] {
+export function rosterBots(roster: TableRoster, opts?: RosterBotsOptions): Bot[] {
   const seats = seatsOf(roster);
   const difficulty = difficultyOf(roster);
+  const advisorFor = opts?.gtoAdvisor ?? gtoAdvisorFactory;
+  let advisor: AdvisorLike | null = null;
   return seats.map((style, index) => {
     const seat = index + 1;
     const name = seatName(style, seat);
+    if (style === "gto") {
+      advisor ??= advisorFor();
+      return createGtoBot({ advisor, name });
+    }
     return style === "novice"
       ? createNoviceBot({ name })
       : createStyleBot({ persona: style, difficulty, name });

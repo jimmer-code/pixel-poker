@@ -78,6 +78,19 @@ function srpToFlop(holes: Record<number, [Card, Card]>, board: Card[]): TableSta
   return s;
 }
 
+/** BTN 开池 → BB 3bet 14bb → BTN 跟注，翻牌圈（BB 先行动）。 */
+function threeBetToFlop(holes: Record<number, [Card, Card]>, board: Card[]): TableState {
+  let s = startHand(makeTable(), seededRng(2), { deck: buildDeck(holes, board) });
+  s = play(s, 3, fold);
+  s = play(s, 4, fold);
+  s = play(s, 5, fold);
+  s = play(s, SEAT_BTN, raise(250));
+  s = play(s, SEAT_SB, fold);
+  s = play(s, SEAT_BB, raise(1400));
+  s = play(s, SEAT_BTN, call);
+  return s;
+}
+
 const toTurn = (s: TableState) => play(play(s, SEAT_BB, check), SEAT_BTN, check);
 
 const SAMPLE_DIR = fileURLToPath(new URL("../../../data/solves/sample", import.meta.url));
@@ -108,11 +121,25 @@ describe("createNodeAdvisor", () => {
     expect(a.approximations.join(" ")).toContain("翻牌未求解");
   });
 
-  it("缺省目录（data/solves/lib 尚未生成）→ 翻牌 L4、不崩", async () => {
+  it("显式指定不存在目录 → 翻牌 L4、不崩", async () => {
     const s = srpToFlop(HERO, BOARD);
-    const adv = createNodeAdvisor();
+    const adv = createNodeAdvisor({ solveLibDir: "/nonexistent/pp-solves-default" });
     const a = await adv.advise(obsOf(s, SEAT_BB));
     expect(a.layer).toBe("L4");
+  });
+
+  it("默认真实解库同时命中 SRP 与 3bet 翻牌 → L2", async () => {
+    const srp = srpToFlop(HERO, BOARD);
+    const srpAdv = createNodeAdvisor();
+    const srpAdvice = await srpAdv.advise(obsOf(play(srp, SEAT_BB, check), SEAT_BTN));
+    expect(srpAdvice.layer).toBe("L2");
+    expect(srpAdvice.spot.actions.reduce((t, x) => t + x.freq, 0)).toBeCloseTo(1, 2);
+
+    const threeBet = threeBetToFlop(HERO, BOARD);
+    const threeBetAdv = createNodeAdvisor();
+    const threeBetAdvice = await threeBetAdv.advise(obsOf(threeBet, SEAT_BB));
+    expect(threeBetAdvice.layer).toBe("L2");
+    expect(threeBetAdvice.spot.actions.reduce((t, x) => t + x.freq, 0)).toBeCloseTo(1, 2);
   });
 
   it("翻牌缺失时转/河仍走 L3（真 WASM 求解，收紧时间预算保证快）", { timeout: 30_000 }, async () => {

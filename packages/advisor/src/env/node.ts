@@ -35,7 +35,7 @@ export function createNodeAdvisor(opts: NodeAdvisorOptions = {}): Advisor {
     if (dir) return dir;
     if (opts.solveLibDir) return (dir = opts.solveLibDir.replace(/\/+$/, ""));
     const { fileURLToPath } = await import("node:url");
-    return (dir = fileURLToPath(new URL("../../../data/solves/lib", import.meta.url)));
+    return (dir = fileURLToPath(new URL("../../../../data/solves/lib", import.meta.url)));
   };
 
   return createAdvisor({
@@ -52,6 +52,10 @@ export function createNodeAdvisor(opts: NodeAdvisorOptions = {}): Advisor {
     },
     // 带分步会话：求解按小批迭代、批间让出事件循环，服务端不会被一次求解卡住几秒（T-19）。
     solver: { solve, solveSpec, startSession: startSessionSpec } satisfies SolverLike,
-    limits: opts.limits,
+    // T-26 实测（M2 Pro 本机）：stepBatchIters=4 的单批同步阻塞 ~155ms、
+    // 批间仅 setTimeout(0) 让出 → 求解期间事件循环延迟 p95≈210ms，超「无感知」线。
+    // step(1)≈55ms（含收敛检查固定 ~22ms），服务端默认降到 1；浏览器 env 不受影响。
+    // 代价：每次 step 都重算收敛，同迭代数下求解墙钟约 +40%。
+    limits: { ...opts.limits, solve: { stepBatchIters: 1, ...opts.limits?.solve } },
   });
 }

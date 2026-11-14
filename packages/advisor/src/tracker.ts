@@ -33,6 +33,7 @@ import {
   getPreflopTable,
   positionOf,
   rangeOf,
+  VS_4BET_ALLIN_MIN_EFFECTIVE_RATIO,
   type Position6,
   type PreflopSpot,
 } from "@pp/strategy";
@@ -332,10 +333,12 @@ function spotForActor(
   seat: SeatIndex,
   priorActs: readonly ActionEvent[],
   positions: Map<SeatIndex, Position6>,
+  startStacks: ReadonlyMap<SeatIndex, number>,
 ): PreflopSpot | null {
-  const raisers = priorActs
-    .filter((e) => e.action.type === "raise" || e.action.type === "bet")
-    .map((e) => e.seat);
+  const raiseEvents = priorActs.filter(
+    (e) => e.action.type === "raise" || e.action.type === "bet",
+  );
+  const raisers = raiseEvents.map((e) => e.seat);
   const pos = (s: SeatIndex): Position6 => positions.get(s)!;
   switch (raisers.length) {
     case 0:
@@ -348,10 +351,27 @@ function spotForActor(
       return raisers[0] === seat
         ? { kind: "vs-3bet", hero: pos(seat), threeBettor: pos(raisers[1]!) }
         : null;
-    case 3:
-      return raisers[1] === seat
-        ? { kind: "vs-4bet", hero: pos(seat), fourBettor: pos(raisers[2]!) }
-        : null;
+    case 3: {
+      if (raisers[1] !== seat) return null;
+      // 与 classifyPreflopSpot 同规则：4bet 全下（事件 allIn 或加到 ≥ 有效筹码
+      // ×VS_4BET_ALLIN_MIN_EFFECTIVE_RATIO）→ facing:"allin"，否则缺省（定尺）。
+      const fourBet = raiseEvents[2]!;
+      const a = fourBet.action;
+      const effective = Math.min(
+        startStacks.get(seat) ?? 0,
+        startStacks.get(raisers[2]!) ?? 0,
+      );
+      const allin =
+        fourBet.allIn ||
+        ((a.type === "raise" || a.type === "bet") &&
+          a.to >= effective * VS_4BET_ALLIN_MIN_EFFECTIVE_RATIO);
+      return {
+        kind: "vs-4bet",
+        hero: pos(seat),
+        fourBettor: pos(raisers[2]!),
+        ...(allin ? { facing: "allin" as const } : {}),
+      };
+    }
     case 4:
       return raisers[2] === seat
         ? { kind: "vs-5bet", hero: pos(seat), fiveBettor: pos(raisers[3]!) }
@@ -876,7 +896,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       priorActs.push(e);
       return;
     }
-    const spot = spotForActor(e.seat, priorActs, positions);
+    const spot = spotForActor(e.seat, priorActs, positions, startStacks);
     const setRange = (combos: WeightedCombo[]) => {
       const m = comboMapOf(combos);
       removeBlockedMap(m, heroSeat === e.seat ? [] : heroHole);
@@ -935,6 +955,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
           setRange(r);
           const table = getPreflopTable(spot);
           if (
+            !e.allIn &&
             table?.raiseSizeBb !== undefined &&
             "to" in e.action &&
             Math.abs(e.action.to - table.raiseSizeBb * obs.bigBlind) > 1
