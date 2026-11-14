@@ -24,9 +24,10 @@ describe("布局切换", () => {
 });
 
 describe("调试参数", () => {
-  it("解析 autoplay / speed / seed / hold", () => {
-    expect(readDebugOptions("?autoplay=200&speed=max&seed=42&hold=showdown", true)).toEqual({
+  it("解析 autoplay / heroBot / speed / seed / hold", () => {
+    expect(readDebugOptions("?autoplay=200&heroBot=gto&speed=max&seed=42&hold=showdown", true)).toEqual({
       autoplay: 200,
+      heroBot: "gto",
       speed: "max",
       seed: 42,
       holdShowdown: true,
@@ -36,12 +37,14 @@ describe("调试参数", () => {
   it("忽略非法值", () => {
     expect(readDebugOptions("?autoplay=-3&speed=turbo&seed=abc&hold=1", true)).toEqual({
       autoplay: null,
+      heroBot: null,
       speed: null,
       seed: null,
       holdShowdown: false,
     });
     expect(readDebugOptions("")).toEqual({
       autoplay: null,
+      heroBot: null,
       speed: null,
       seed: null,
       holdShowdown: false,
@@ -51,6 +54,7 @@ describe("调试参数", () => {
   it("生产构建（enabled=false）完全忽略调试参数", () => {
     expect(readDebugOptions("?autoplay=200&speed=max&seed=42&hold=showdown", false)).toEqual({
       autoplay: null,
+      heroBot: null,
       speed: null,
       seed: null,
       holdShowdown: false,

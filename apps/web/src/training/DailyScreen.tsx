@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { cryptoRng } from "@pp/evaluator";
+import { createGtoBot } from "@pp/bots";
 import { GameController, type GameView } from "../game/controller";
 import { rosterBots, type TableRoster } from "../game/roster";
+import { browserGtoAdvisor } from "../game/gto";
 import { TableScreen } from "../ui/TableScreen";
 import { dueSpots, listDecisionLogs, recordDecision, upcomingSpots } from "./store";
 import { leakReport } from "./leaks";
@@ -26,6 +28,11 @@ function dailyTargetHands(): number {
 }
 function dailyAutoplayEnabled(): boolean {
   return E2E && new URLSearchParams(window.location.search).has("dailyHands");
+}
+function dailyHeroBot() {
+  return E2E && new URLSearchParams(window.location.search).get("heroBot") === "gto"
+    ? createGtoBot({ advisor: browserGtoAdvisor(), name: "自动 GTO" })
+    : undefined;
 }
 const TRAINING_ROSTER: TableRoster = {
   mode: "custom",
@@ -100,7 +107,7 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
       void dueSpots(Date.now(), 10).then((spots) => {
         if (!alive) return;
         setStepSpots(spots);
-        if (spots.length === 0) setStepMessage("今天没有到期错题，这一步会跳过。T-35 已接入错题排程。");
+        if (spots.length === 0) setStepMessage("今天没有到期错题，这一步会跳过。");
       }).catch(() => alive && setStepMessage("错题本暂时不可用，这一步会跳过。"));
     } else if (progress.step === "leaks") {
       void listDecisionLogs().then(async (logs) => {
@@ -133,12 +140,15 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
   const startHands = (): void => {
     if (progress.step !== "hands" || controller) return;
     setSessionStartHands(progress.hands);
+    const heroBot = dailyHeroBot();
     const next = new GameController({
       rng: cryptoRng(),
       speed: E2E ? "max" : "normal",
       bots: rosterBots(TRAINING_ROSTER),
       coachEnabled: !E2E,
-      ...(dailyAutoplayEnabled() ? { autoplay: { hands: targetHands } } : {}),
+      ...(dailyAutoplayEnabled()
+        ? { autoplay: { hands: targetHands, ...(heroBot ? { bot: heroBot } : {}) } }
+        : {}),
     });
     setController(next);
     next.start();
@@ -229,14 +239,14 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
           <DailyPlaceholder
             title="先把旧错题复习一遍"
             detail={stepMessage ?? "正在读取今天到期的错题…"}
-            marker="T-35 已接入错题排程"
+            marker="今天没有到期错题，可以继续下一步。"
             onNext={() => updateProgress({ ...progress, step: "leaks" })}
             testId="daily-wrongbook"
           />
         ) : null}
         {progress.step === "leaks" && stepSpots && stepSpots.length > 0 ? (
           <section className="daily-card daily-training-step" data-testid="daily-leaks">
-            <p className="daily-step-note">漏洞快练 · T-35/T-36 已接入</p>
+            <p className="daily-step-note">漏洞快练 · 20 题</p>
             {stepMessage ? <p className="daily-step-note" data-testid="daily-leaks-note">{stepMessage}</p> : null}
             <SpotTrainer
               spots={stepSpots}
@@ -251,7 +261,7 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
           <DailyPlaceholder
             title="然后练最明显的漏洞"
             detail={stepMessage ?? "正在整理漏洞并生成 20 题…"}
-            marker="T-35/T-36 已接入；没有数据时会先做一组摸底。"
+            marker="没有数据时会先做一组摸底题。"
             onBack={() => updateProgress({ ...progress, step: "wrongbook" })}
             onNext={() => updateProgress({ ...progress, step: "hands" })}
             testId="daily-leaks"
@@ -292,7 +302,7 @@ function DailyPlaceholder({
 }): ReactNode {
   return (
     <section className="daily-card daily-placeholder-card" data-testid={testId}>
-      <span className="daily-kicker">占位步骤</span>
+      <span className="daily-kicker">可以跳过</span>
       <h1>{title}</h1>
       <p>{detail}</p>
       <div className="daily-integration-note">{marker}</div>
@@ -335,10 +345,10 @@ function DailySummary({ onExit }: { onExit: () => void }): ReactNode {
         loss,
         avg,
         comparison: trusted.length === 0 || previous.length === 0 ? "数据积累后显示对比" : `${avg <= previousAvg ? "低于" : "高于"}上个 7 天窗口 ${Math.abs(avg - previousAvg).toFixed(2)}bb/决策`,
-        leak: `${leaks[0]?.name ?? "暂无"} · T-35/T-36 已接入`,
+        leak: leaks[0]?.name ?? "暂无",
         due: tomorrow.length,
       });
-    }).catch(() => setMetrics({ decisions: 0, loss: 0, avg: 0, comparison: "数据暂不可用", leak: "暂无；T-35/T-36 接入后细分", due: 0 }));
+    }).catch(() => setMetrics({ decisions: 0, loss: 0, avg: 0, comparison: "数据暂不可用", leak: "暂无漏洞数据", due: 0 }));
   }, []);
   const value = metrics ?? { decisions: 0, loss: 0, avg: 0, comparison: "正在汇总…", leak: "正在汇总…", due: 0 };
   return (

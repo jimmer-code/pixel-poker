@@ -102,7 +102,7 @@ test("每日训练 debug 手数可跑完四步并与日志相符", async ({ page
   await page.getByTestId("open-daily").click();
   await page.getByTestId("daily-skip").click();
   await expect(page.getByTestId("daily-leaks")).toBeVisible();
-  await expect(page.getByTestId("daily-leaks")).toContainText("T-35/T-36");
+  await expect(page.getByTestId("daily-leaks")).toContainText("摸底题");
   await page.getByTestId("daily-skip").click();
   await page.getByTestId("daily-start-hands").click();
   await expect(page.getByTestId("daily-summary")).toBeVisible({ timeout: 60_000 });

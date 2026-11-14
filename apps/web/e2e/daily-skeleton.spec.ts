@@ -9,10 +9,10 @@ test.describe("每日训练骨架", () => {
     await expect(page.getByTestId("daily-screen")).toBeVisible();
   });
 
-  test("两个占位步骤可跳过，并在当天保存实战进度", async ({ page }) => {
-    await expect(page.getByTestId("daily-wrongbook")).toContainText("T-35");
+  test("两个可跳过步骤可跳过，并在当天保存实战进度", async ({ page }) => {
+    await expect(page.getByTestId("daily-wrongbook")).toContainText("没有到期错题");
     await page.getByTestId("daily-skip").click();
-    await expect(page.getByTestId("daily-leaks")).toContainText("T-35/T-36");
+    await expect(page.getByTestId("daily-leaks")).toContainText("摸底题");
     await page.getByTestId("daily-skip").click();
     await expect(page.getByTestId("daily-hands")).toBeVisible();
     await expect(page.getByTestId("daily-screen")).toHaveAttribute("data-step", "hands");
@@ -29,11 +29,15 @@ test.describe("每日训练骨架", () => {
     for (let i = 0; i < 240; i += 1) {
       const actionBar = page.getByTestId("action-bar");
       if (await page.getByTestId("daily-summary").count()) break;
-      await expect(actionBar).toHaveAttribute("data-waiting", "true", { timeout: 15_000 });
+      await expect.poll(async () => {
+        if (await page.getByTestId("daily-summary").count()) return true;
+        return (await actionBar.getAttribute("data-waiting")) === "true";
+      }, { timeout: 15_000 }).toBe(true);
+      if (await page.getByTestId("daily-summary").count()) break;
       // 只弃牌，避免随机局面在 30 手内触发补码弹窗；流程验证关注手数推进。
       await page.getByTestId("btn-fold").click();
     }
     await expect(page.getByTestId("daily-summary")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("daily-biggest-leak")).toContainText("T-35/T-36");
+    await expect(page.getByTestId("daily-biggest-leak")).not.toContainText("T-35");
   });
 });

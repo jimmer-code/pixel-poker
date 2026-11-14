@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cryptoRng, seededRng } from "@pp/evaluator";
+import { createGtoBot } from "@pp/bots";
 import { readDebugOptions } from "./debug";
 import { GameController, type Speed } from "./game/controller";
 import { rosterBots, type TableRoster } from "./game/roster";
+import { browserGtoAdvisor } from "./game/gto";
 import { loadSpeed, loadTableRoster, saveSpeed } from "./settings";
 import { MenuScreen } from "./ui/MenuScreen";
 import { SettingsDialog } from "./ui/SettingsDialog";
@@ -44,7 +46,14 @@ export function App() {
         speed,
         // 选对手界面传进来的阵容；调试参数自动开局时用本地记住的那桌。
         bots: rosterBots(roster ?? loadTableRoster()),
-        ...(debug.autoplay !== null ? { autoplay: { hands: debug.autoplay } } : {}),
+        ...(debug.autoplay !== null
+          ? {
+              autoplay: {
+                hands: debug.autoplay,
+                ...(debug.heroBot === "gto" ? { bot: createGtoBot({ advisor: browserGtoAdvisor(), name: "自动 GTO" }) } : {}),
+              },
+            }
+          : {}),
         holdShowdownMs: debug.holdShowdown ? 60_000 : null,
       });
       controllerRef.current = next;

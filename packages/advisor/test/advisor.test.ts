@@ -50,11 +50,24 @@ const call: Action = { type: "call" };
 const raise = (to: number): Action => ({ type: "raise", to });
 const bet = (to: number): Action => ({ type: "bet", to });
 
-function makeTable(): TableState {
-  let s = createTable({ maxSeats: 6, smallBlind: SB, bigBlind: BB });
+function makeTable(smallBlind = SB, bigBlind = BB, stack = STACK): TableState {
+  let s = createTable({ maxSeats: 6, smallBlind, bigBlind });
   for (let i = 0; i < 6; i++) {
-    s = sitDown(s, i, { playerId: `p${i}`, name: `P${i}`, stack: STACK });
+    s = sitDown(s, i, { playerId: `p${i}`, name: `P${i}`, stack });
   }
+  return s;
+}
+
+function srpToFlopAtSmallBlind(holes: Record<number, [Card, Card]>, board: Card[]): TableState {
+  let s = startHand(makeTable(1, 2, 200), seededRng(1), {
+    deck: buildDeck(holes, board),
+  });
+  s = play(s, 3, fold);
+  s = play(s, 4, fold);
+  s = play(s, 5, fold);
+  s = play(s, SEAT_BTN, raise(5));
+  s = play(s, SEAT_SB, fold);
+  s = play(s, SEAT_BB, call);
   return s;
 }
 
@@ -315,6 +328,13 @@ describe("层选择", () => {
       expect(i).toBeGreaterThanOrEqual(0);
       expect(stat.freq).toBeCloseTo(row.freqs[i]!, 4);
     }
+  });
+
+  it("实战 1/2 盲注按 bb 归一化后仍能命中翻牌解库", async () => {
+    let s = srpToFlopAtSmallBlind({ [SEAT_BTN]: ["As", "Qs"] }, [...FLOP, "7h", "9c"]);
+    s = play(s, SEAT_BB, check);
+    const advice = await createAdvisor(fakeDeps()).advise(obsOf(s, SEAT_BTN));
+    expect(advice.layer).toBe("L2");
   });
 
   it("非代表翻牌映射 → L2 且标近似翻牌", async () => {

@@ -39,6 +39,10 @@ export interface DecisionLog {
   evLossPotPct: number | null;
   /** EV 损失（bb）；无 EV 时 null。 */
   evLossBb: number | null;
+  /** 翻后场景诊断字段；旧日志没有这些字段时按未知处理。 */
+  headsUp?: boolean;
+  scenarioId?: string;
+  libHit?: boolean;
 }
 
 /** 漏洞报告的一行：某个概念上累计亏了多少。 */
