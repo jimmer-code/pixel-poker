@@ -72,6 +72,9 @@ importers:
       '@pp/evaluator':
         specifier: workspace:*
         version: link:../../packages/evaluator
+      '@pp/explain':
+        specifier: workspace:*
+        version: link:../../packages/explain
       '@pp/progress':
         specifier: workspace:*
         version: link:../../packages/progress
@@ -206,6 +209,27 @@ importers:
       '@pokertools/evaluator':
         specifier: 2.1.0
         version: 2.1.0
+
+  packages/explain:
+    dependencies:
+      '@pp/advisor':
+        specifier: workspace:*
+        version: link:../advisor
+      '@pp/coach':
+        specifier: workspace:*
+        version: link:../coach
+      '@pp/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@pp/evaluator':
+        specifier: workspace:*
+        version: link:../evaluator
+      '@pp/strategy':
+        specifier: workspace:*
+        version: link:../strategy
+      yaml:
+        specifier: ^2.8.0
+        version: 2.9.1
 
   packages/progress:
     dependencies:

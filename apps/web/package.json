@@ -18,6 +18,7 @@
     "@pp/drills": "workspace:*",
     "@pp/engine": "workspace:*",
     "@pp/evaluator": "workspace:*",
+    "@pp/explain": "workspace:*",
     "@pp/progress": "workspace:*",
     "@pp/protocol": "workspace:*",
     "@pp/solver": "workspace:*",

@@ -4,7 +4,7 @@
 // 对 @pp/solver 的 loadFlopSolution / solve 的薄封装）。
 import type { Observation, SeatIndex } from "@pp/engine";
 import type { Card, Rng, WeightedCombo } from "@pp/evaluator";
-import type { CoachData, SpotStrategy, StrategySource } from "@pp/coach";
+import type { CoachData, SpotStrategy, StrategyActionView, StrategySource } from "@pp/coach";
 import type {
   FlopSolution,
   LoadSolutionOptions,
@@ -146,6 +146,26 @@ export interface Advice {
   /** L3 实时求解已跑的迭代数；非 L3 结果无此字段。 */
   iterations?: number;
   timing: AdviceTiming;
+  /**
+   * 当前决策点上「行动方整个范围」每个组合的策略（热力图/范围对比用，2026-11-14 约定，T-28 填）。
+   * L1（翻前表）/L2/L3 给出；L4 没有 → 省略。
+   */
+  rangeStrategy?: RangeStrategy;
+}
+
+/** 行动方整段范围在当前节点的策略（与 Advice.spot.actions 同一组动作、同一顺序）。 */
+export interface RangeStrategy {
+  actions: StrategyActionView[];
+  hands: {
+    /** 四字符组合，例如 "Kd8d"。 */
+    combo: string;
+    /** 该组合在到达此节点时的范围权重 (0,1]。 */
+    weight: number;
+    /** 与 actions 对齐的频率。 */
+    freqs: number[];
+    /** 与 actions 对齐的 EV（筹码）；L1 无 EV → null。 */
+    evs: number[] | null;
+  }[];
 }
 
 export interface Advisor {
