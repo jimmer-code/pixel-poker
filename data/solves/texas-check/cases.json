@@ -1,0 +1,224 @@
+{
+  "version": 1,
+  "treePolicy": "single bet size per street, no raises, no all-in action",
+  "cases": [
+    {
+      "id": "river-polar-50",
+      "kind": "river-polar",
+      "pool": "SRP",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "2s",
+        "3d",
+        "4h",
+        "5c",
+        "Kd"
+      ],
+      "oopRange": "AA,66,T9o",
+      "ipRange": "QQ",
+      "pot": 100,
+      "effectiveStack": 400,
+      "betPct": 50,
+      "theory": "p=100,b=50: bluff share 25%, MDF 66.7%"
+    },
+    {
+      "id": "river-polar-100",
+      "kind": "river-polar",
+      "pool": "SRP",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "2s",
+        "3d",
+        "4h",
+        "5c",
+        "Kd"
+      ],
+      "oopRange": "AA,66,T9o",
+      "ipRange": "QQ",
+      "pot": 100,
+      "effectiveStack": 400,
+      "betPct": 100,
+      "theory": "p=100,b=100: bluff share 33.3%, MDF 50%"
+    },
+    {
+      "id": "river-polar-150",
+      "kind": "river-polar",
+      "pool": "SRP",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "2s",
+        "3d",
+        "4h",
+        "5c",
+        "Kd"
+      ],
+      "oopRange": "AA,66,T9o",
+      "ipRange": "QQ",
+      "pot": 100,
+      "effectiveStack": 400,
+      "betPct": 150,
+      "theory": "p=100,b=150: bluff share 37.5%, MDF 40%"
+    },
+    {
+      "id": "river-theory-mdf",
+      "kind": "river-polar",
+      "pool": "SRP",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "2s",
+        "3d",
+        "4h",
+        "5c",
+        "Kd"
+      ],
+      "oopRange": "AA,66,T9o",
+      "ipRange": "QQ",
+      "pot": 100,
+      "effectiveStack": 400,
+      "betPct": 75,
+      "theory": "p=100,b=75: bluff share 30%, MDF 57.1%"
+    },
+    {
+      "id": "river-scenario-srp-btn-bb",
+      "kind": "river-scenario",
+      "pool": "SRP",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "As",
+        "Kd",
+        "2c",
+        "5h",
+        "9s"
+      ],
+      "pot": 550,
+      "effectiveStack": 9750,
+      "betPct": 50,
+      "scenarioId": "srp-btn-vs-bb",
+      "rangeSource": "data/scenarios/6max-100bb.yaml:srp-btn-vs-bb"
+    },
+    {
+      "id": "river-scenario-3bet-bb-btn",
+      "kind": "river-scenario",
+      "pool": "3bet",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "Ah",
+        "Kd",
+        "2c",
+        "7s",
+        "9h"
+      ],
+      "pot": 2850,
+      "effectiveStack": 8600,
+      "betPct": 50,
+      "scenarioId": "3bet-bb-vs-btn",
+      "rangeSource": "data/scenarios/6max-100bb.yaml:3bet-bb-vs-btn"
+    },
+    {
+      "id": "river-3bet-oop",
+      "kind": "river-general",
+      "pool": "3bet",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "Ad",
+        "7c",
+        "2s",
+        "9h",
+        "Ks"
+      ],
+      "oopRange": "AcAh,KcKh,AsQs",
+      "ipRange": "QdQc,JdJc,TdTc",
+      "pot": 2850,
+      "effectiveStack": 8600,
+      "betPct": 50
+    },
+    {
+      "id": "river-3bet-facing",
+      "kind": "river-general",
+      "pool": "3bet",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "Jc",
+        "8d",
+        "3s",
+        "Qs",
+        "2h"
+      ],
+      "oopRange": "AhAd,KcKd,QhJh",
+      "ipRange": "AcQc,JdTd,9c8c",
+      "pot": 2400,
+      "effectiveStack": 8850,
+      "betPct": 100
+    },
+    {
+      "id": "turn-scenario-srp-btn-bb",
+      "kind": "turn-scenario",
+      "pool": "SRP",
+      "node": "OOP turn root and facing-bet response",
+      "board": [
+        "As",
+        "Kd",
+        "2c",
+        "7h"
+      ],
+      "pot": 550,
+      "effectiveStack": 9750,
+      "betPct": 50,
+      "continuationBetPct": 50,
+      "scenarioId": "srp-btn-vs-bb",
+      "rangeSource": "data/scenarios/6max-100bb.yaml:srp-btn-vs-bb"
+    },
+    {
+      "id": "turn-scenario-3bet-bb-btn",
+      "kind": "turn-scenario",
+      "pool": "3bet",
+      "node": "OOP turn root and facing-bet response",
+      "board": [
+        "Ah",
+        "Kd",
+        "2c",
+        "7s"
+      ],
+      "pot": 2850,
+      "effectiveStack": 8600,
+      "betPct": 50,
+      "continuationBetPct": 50,
+      "scenarioId": "3bet-bb-vs-btn",
+      "rangeSource": "data/scenarios/6max-100bb.yaml:3bet-bb-vs-btn"
+    },
+    {
+      "id": "flop-lite-srp",
+      "kind": "flop",
+      "pool": "SRP",
+      "node": "OOP flop root and facing-bet response",
+      "board": [
+        "7s",
+        "6d",
+        "2c"
+      ],
+      "oopRange": "AdAc,KdKc,8c7c",
+      "ipRange": "QsQh,JcJd,Tc9c",
+      "pot": 200,
+      "effectiveStack": 900,
+      "betPct": 75,
+      "continuationBetPct": 75
+    },
+    {
+      "id": "flop-lite-3bet",
+      "kind": "flop",
+      "pool": "3bet",
+      "node": "OOP flop root and facing-bet response",
+      "board": [
+        "Ah",
+        "Kd",
+        "2c"
+      ],
+      "oopRange": "AcAs,KcKs,QdQs",
+      "ipRange": "JcJd,TcTd,9c9d",
+      "pot": 2850,
+      "effectiveStack": 8600,
+      "betPct": 75,
+      "continuationBetPct": 75
+    }
+  ]
+}
