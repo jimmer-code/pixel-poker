@@ -4,7 +4,17 @@
 // 规则写成数据表 data/coach/heuristics.yaml：命中条件 → 频率/阈值调整 + reasonKey。
 // 权益用 @pp/evaluator 的 equityVsRanges（hero 对全部对手范围）。
 import type { Observation } from "@pp/engine";
-import { equityVsRanges, type Card, type Rng, type WeightedCombo } from "@pp/evaluator";
+import {
+  equityVsRanges,
+  handClassOf,
+  parseRange,
+  type Card,
+  type HandClass,
+  type Rng,
+  type WeightedCombo,
+} from "@pp/evaluator";
+import type { StrategyAction } from "@pp/solver";
+import { getPreflopTable, positionOf, type Position6, type PreflopSpot } from "@pp/strategy";
 import { renderReason, type ReasonTable } from "./reasons";
 import { spotFromActions } from "./spot";
 import { classifyTexture } from "./texture";
@@ -16,7 +26,7 @@ import type { ActionStat, SpotStrategy, StrategyActionView } from "./types";
 export interface HeuristicCondition {
   /** 面对下注（"bet"）还是无人下注（"none"）；省略/any 不限。 */
   facing?: "bet" | "none" | "any";
-  street?: "flop" | "turn" | "river" | "any";
+  street?: "preflop" | "flop" | "turn" | "river" | "any";
   villainsAtLeast?: number;
   villainsAtMost?: number;
   sprBelow?: number;
@@ -32,6 +42,17 @@ export interface HeuristicCondition {
   potOddsMarginBelow?: number;
   /** equity − neededEquity ≥ 该余量（配合 Below 圈定区间，如 [-0.05, 0)）。 */
   potOddsMarginAtLeast?: number;
+  /** 翻前本街 bet/raise 事件数（开池=1、3bet=2、4bet=3、5bet=4…）。 */
+  raisesAtLeast?: number;
+  raisesAtMost?: number;
+  /** hero 本街还没有主动行动过（盲注不算投入）。 */
+  heroCold?: boolean;
+  /** hero 类别在翻前继续集里（call 或 aggro 任一）。 */
+  inContinue?: boolean;
+  /** hero 类别在继续集的「跟注侧」。 */
+  continueCall?: boolean;
+  /** hero 类别在继续集的「加注/全下侧」。 */
+  continueAggro?: boolean;
 }
 
 /** 规则效果：调阈值（先算）→ 调频率（后算）→ 建议 + 理由。 */
@@ -77,9 +98,28 @@ export interface HeuristicDefaults {
   betSizeWet: number;
 }
 
+/** heuristics.yaml 的 preflop 段：翻前收紧参数（T-31）。 */
+export interface PreflopHeuristics {
+  /** 冷对 3bet 继续集：vs-3bet 表中 call ≥ 该频率的类别按「跟注继续」收（比单挑更紧）。 */
+  cold3betCallFreqAtLeast?: number;
+  /** 冷对 3bet：raise+allin ≥ 该频率的类别按「加注继续」收。 */
+  cold3betAggroFreqAtLeast?: number;
+  /** 面对 4bet+：同法但更紧。 */
+  cold4betCallFreqAtLeast?: number;
+  cold4betAggroFreqAtLeast?: number;
+  /** 位置表缺失时的兜底继续集（类别表达式，全按跟注收）。 */
+  fallbackVs3betCall?: string;
+  fallbackVs3betAggro?: string;
+  /** 面对 4bet 兜底继续集（全按全下收；不冷跟）。 */
+  fallbackVs4betAggro?: string;
+  /** 面对 5bet+ 唯一允许的继续集（按全下收）。 */
+  vs5betClasses?: string;
+}
+
 export interface HeuristicsConfig {
   defaults: HeuristicDefaults;
   rules: HeuristicRule[];
+  preflop?: PreflopHeuristics;
 }
 
 // ── 输入 / 输出 ───────────────────────────────────────────────
@@ -106,6 +146,16 @@ export interface HeuristicInput {
   rng: Rng;
   /** 蒙特卡洛迭代数（默认 8000）。 */
   iterations?: number;
+  /** 翻前上下文（board=[] 时由 heuristicInputFromObservation 填；直接构造可省略）。 */
+  preflop?: {
+    /** 本街 bet/raise 事件数（开池=1、3bet=2、4bet=3、5bet=4…）。 */
+    raises: number;
+    /** hero 本街还没有主动行动过（无 action 事件；盲注不算投入）。 */
+    heroCold: boolean;
+    /** hero / 最后加注者的 6max 位置（人数不在 2..6 时缺省 → 走兜底继续集）。 */
+    heroPos?: Position6;
+    lastRaiserPos?: Position6;
+  };
 }
 
 export interface HeuristicResult {
@@ -114,6 +164,8 @@ export interface HeuristicResult {
   suggested: StrategyActionView;
   /** 简化频率视图（ev 全为 null，近似本来就标 L4）。 */
   actions: ActionStat[];
+  /** 归一化后的动作标签频率（"fold"/"check"/"call"/"raise"/"allin"/"bet:<pct>"）；校准/测试用。 */
+  freqs: Record<string, number>;
   /** 命中规则的渲染理由 + 固定的启发式声明。 */
   reasons: string[];
   /** 命中的规则 id（按表内顺序）。 */
@@ -131,15 +183,25 @@ interface Features {
   mdf: number | null;          // pot/(pot+toCall)
   spr: number;
   facing: "bet" | "none";
-  street: "flop" | "turn" | "river";
+  street: "preflop" | "flop" | "turn" | "river";
   nVillains: number;
   position: "ip" | "oop";
   textureTags: Set<string>;
   effStack: number;
+  /** 翻前：本街 bet/raise 事件数。 */
+  raises: number;
+  /** 翻前：hero 还没主动行动过。 */
+  heroCold: boolean;
+  /** 翻前继续集命中（call 侧 / aggro 侧）。 */
+  continueCall: boolean;
+  continueAggro: boolean;
 }
 
 function condMet(c: HeuristicCondition, f: Features): boolean {
   if (c.facing !== undefined && c.facing !== "any" && c.facing !== f.facing) return false;
+  // 翻前是显式加入：不写 street:preflop 的规则永不命中翻前
+  // （翻后规则的 potOdds/texture 条件在翻前没有意义，还会污染理由）。
+  if (f.street === "preflop" && c.street !== "preflop") return false;
   if (c.street !== undefined && c.street !== "any" && c.street !== f.street) return false;
   if (c.villainsAtLeast !== undefined && f.nVillains < c.villainsAtLeast) return false;
   if (c.villainsAtMost !== undefined && f.nVillains > c.villainsAtMost) return false;
@@ -161,6 +223,13 @@ function condMet(c: HeuristicCondition, f: Features): boolean {
     if (f.neededEquity === null) return false;
     if (!(f.equity - f.neededEquity >= c.potOddsMarginAtLeast)) return false;
   }
+  if (c.raisesAtLeast !== undefined && f.raises < c.raisesAtLeast) return false;
+  if (c.raisesAtMost !== undefined && f.raises > c.raisesAtMost) return false;
+  if (c.heroCold !== undefined && f.heroCold !== c.heroCold) return false;
+  if (c.inContinue !== undefined && (f.continueCall || f.continueAggro) !== c.inContinue)
+    return false;
+  if (c.continueCall !== undefined && f.continueCall !== c.continueCall) return false;
+  if (c.continueAggro !== undefined && f.continueAggro !== c.continueAggro) return false;
   return true;
 }
 
@@ -181,6 +250,76 @@ function viewOf(key: string, pot: number, effStack: number, toCall: number): Str
   return { kind: key as StrategyActionView["kind"] };
 }
 
+/** cfg.preflop 缺省值（yaml 可覆盖；冷跟比单挑更紧，参考 PLAN 7.1 的收紧口径）。 */
+const PREFLOP_CFG_DEFAULTS: Required<PreflopHeuristics> = {
+  cold3betCallFreqAtLeast: 0.75,
+  cold3betAggroFreqAtLeast: 0.5,
+  cold4betCallFreqAtLeast: 0.75,
+  cold4betAggroFreqAtLeast: 0.5,
+  fallbackVs3betCall: "TT,JJ,AQs,AKo",
+  fallbackVs3betAggro: "QQ+,AKs",
+  fallbackVs4betAggro: "QQ+,AKs",
+  vs5betClasses: "AA,KK",
+};
+
+const classSetCache = new Map<string, Set<HandClass>>();
+/** 类别表达式（"TT+,AKs"）→ HandClass 集合。 */
+function classSetOf(expr: string): Set<HandClass> {
+  let s = classSetCache.get(expr);
+  if (!s) {
+    s = new Set(parseRange(expr).map((wc) => handClassOf(wc.cards[0], wc.cards[1])));
+    classSetCache.set(expr, s);
+  }
+  return s;
+}
+
+/**
+ * 翻前「顶端继续集」（T-31）：参考 Leakproof vs-3bet / vs-4bet 表对应位置的
+ * 加注/跟注范围，按「冷跟比单挑更紧」收紧：
+ * - call ≥ callMin 且跟注主导的类别 → call 侧；
+ * - raise+allin ≥ aggroMin 且加注主导的类别 → aggro 侧；
+ * - 5bet+ 只允许 vs5betClasses（AA/KK，全下侧）；
+ * - 位置表缺失（如 hero=BB 不可能是开池者）→ 兜底继续集。
+ */
+export function preflopContinueSets(
+  pf: NonNullable<HeuristicInput["preflop"]>,
+  config: HeuristicsConfig,
+): { call: Set<HandClass>; aggro: Set<HandClass> } {
+  const pc = { ...PREFLOP_CFG_DEFAULTS, ...(config.preflop ?? {}) };
+  const call = new Set<HandClass>();
+  const aggro = new Set<HandClass>();
+  if (pf.raises >= 4) {
+    for (const hc of classSetOf(pc.vs5betClasses)) aggro.add(hc);
+    return { call, aggro };
+  }
+  if (pf.raises < 2) return { call, aggro };
+  const is4 = pf.raises >= 3;
+  const callMin = is4 ? pc.cold4betCallFreqAtLeast : pc.cold3betCallFreqAtLeast;
+  const aggroMin = is4 ? pc.cold4betAggroFreqAtLeast : pc.cold3betAggroFreqAtLeast;
+  let table = null;
+  if (pf.heroPos && pf.lastRaiserPos) {
+    const spot: PreflopSpot = is4
+      ? { kind: "vs-4bet", hero: pf.heroPos, fourBettor: pf.lastRaiserPos }
+      : { kind: "vs-3bet", hero: pf.heroPos, threeBettor: pf.lastRaiserPos };
+    table = getPreflopTable(spot);
+  }
+  if (table) {
+    for (const [hc, f] of Object.entries(table.strategy)) {
+      const c = f.call ?? 0;
+      const ag = (f.raise ?? 0) + (f.allin ?? 0);
+      if (ag >= aggroMin && ag > c) aggro.add(hc as HandClass);
+      else if (c >= callMin) call.add(hc as HandClass);
+    }
+  } else {
+    const fb = is4
+      ? { call: "", aggro: pc.fallbackVs4betAggro }
+      : { call: pc.fallbackVs3betCall, aggro: pc.fallbackVs3betAggro };
+    for (const hc of classSetOf(fb.call)) call.add(hc);
+    for (const hc of classSetOf(fb.aggro)) aggro.add(hc);
+  }
+  return { call, aggro };
+}
+
 /**
  * L4 启发式建议（PLAN 7.5）。
  * 流程：算特征（equity/SPR/赔率）→ 依序命中规则 → 先应用阈值偏移 →
@@ -194,19 +333,31 @@ export function suggestActionL4(
   reasonTable: ReasonTable,
 ): HeuristicResult {
   const { hero, board, villainRanges, pot, heroStack, toCall, position, rng } = input;
-  const street = board.length === 3 ? "flop" : board.length === 4 ? "turn" : "river";
-  const eq = equityVsRanges(hero, villainRanges, board, {
-    rng,
-    iterations: input.iterations ?? 8000,
-  });
-  const equity = eq.equity[0]!;
+  const street =
+    board.length === 3 ? "flop" : board.length === 4 ? "turn" : board.length === 5 ? "river" : "preflop";
+  const equity =
+    villainRanges.length === 0
+      ? 0.5 // 无对手范围数据（如翻前没记录到范围）：取中性权益，不中断
+      : equityVsRanges(hero, villainRanges, board, {
+          rng,
+          iterations: input.iterations ?? 8000,
+        }).equity[0]!;
   const maxVillainStack = (input.villainStacks ?? []).reduce((m, s) => Math.max(m, s), heroStack);
   const effStack = Math.min(heroStack, maxVillainStack);
   const spr = pot > 0 ? effStack / pot : effStack;
   const facing: "bet" | "none" = toCall > 0 ? "bet" : "none";
   const neededEquity = toCall > 0 ? toCall / (pot + 2 * toCall) : null;
   const mdf = toCall > 0 ? pot / (pot + toCall) : null;
-  const tex = classifyTexture(board);
+  const tex = board.length >= 3 ? classifyTexture(board) : null;
+  // 翻前继续集（仅 street=preflop 时有意义）
+  let continueCall = false;
+  let continueAggro = false;
+  if (street === "preflop" && input.preflop) {
+    const cls = handClassOf(hero[0], hero[1]);
+    const sets = preflopContinueSets(input.preflop, config);
+    continueCall = sets.call.has(cls);
+    continueAggro = sets.aggro.has(cls);
+  }
   const f: Features = {
     equity,
     neededEquity,
@@ -216,8 +367,12 @@ export function suggestActionL4(
     street,
     nVillains: villainRanges.length,
     position,
-    textureTags: new Set(tex.tags),
+    textureTags: new Set(tex?.tags ?? []),
     effStack,
+    raises: input.preflop?.raises ?? 0,
+    heroCold: input.preflop?.heroCold ?? false,
+    continueCall,
+    continueAggro,
   };
 
   // 1) 命中规则（按表内顺序）
@@ -230,8 +385,12 @@ export function suggestActionL4(
 
   // 3) 基准频率
   const freqs = new Map<string, number>();
-  if (facing === "none") {
-    const size = tex.dry ? d.betSizeDry : d.betSizeWet;
+  if (street === "preflop") {
+    // 翻前 L4（未覆盖局面）：默认保守——面对下注以弃牌为主，无人下注过牌。
+    // 具体收紧线（冷对 3bet+ / 4bet+ / 5bet+ 的顶端继续集）由 yaml 翻前规则给。
+    freqs.set(facing === "bet" ? "fold" : "check", 1);
+  } else if (facing === "none") {
+    const size = tex!.dry ? d.betSizeDry : d.betSizeWet;
     const betKey = `bet:${size}`;
     if (equity >= valueEquity) {
       freqs.set(betKey, 0.65);
@@ -306,6 +465,7 @@ export function suggestActionL4(
     source: "L4",
     suggested: viewOf(suggestKey!, pot, effStack, toCall),
     actions,
+    freqs: Object.fromEntries(freqs),
     reasons,
     firedRules: fired.map((r) => r.id),
     equity,
@@ -316,6 +476,112 @@ export function suggestActionL4(
 /** HeuristicResult → SpotStrategy（source L4，approximations 含「启发式」）。 */
 export function heuristicSpot(res: HeuristicResult, ctx: { pot: number; bigBlind: number }): SpotStrategy {
   return spotFromActions("L4", res.actions, ctx, { approximations: ["启发式"] });
+}
+
+// ── 解库校准辅助（scripts/bench/calibrate-heuristics.mts 用）─────
+
+/** L4 动作标签 → 6 桶归类（对比/L1 距离用）；"bet:<pct>" 归 "bet"。 */
+export function actionBucketOf(label: string): string {
+  return label.startsWith("bet:") ? "bet" : label;
+}
+
+/**
+ * L4 动作标签 → 解库节点动作下标。
+ * - fold/check/call：同 kind 第一个；
+ * - bet:<pct>：kind=bet 中 amount/pot 与 pct 最接近的；
+ * - raise：kind=raise 中 amount 与 toCall*3 最接近的（未给 toCall 取第一个）；
+ * - allin：kind=allin；缺省时退到「加到最多」的 raise/bet（近似全下）；
+ * 找不到任何可映射动作返回 -1。
+ */
+export function solverActionIndexForLabel(
+  label: string,
+  actions: readonly StrategyAction[],
+  pot: number,
+  toCall = 0,
+): number {
+  const idxOf = (kind: string) => actions.findIndex((a) => a.kind === kind);
+  if (label.startsWith("bet:")) {
+    const pct = Number(label.slice(4));
+    let best = -1;
+    let bestD = Infinity;
+    actions.forEach((a, i) => {
+      if (a.kind !== "bet" || a.amount === undefined) return;
+      const d = Math.abs(pot > 0 ? a.amount / pot - pct : a.amount - pct);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    return best;
+  }
+  if (label === "raise") {
+    let best = -1;
+    let bestD = Infinity;
+    const target = toCall > 0 ? toCall * 3 : 0;
+    actions.forEach((a, i) => {
+      if (a.kind !== "raise" || a.amount === undefined) return;
+      const d = Math.abs(a.amount - target);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    if (best >= 0) return best;
+    // 没有 raise 动作时按全下/最大下注近似
+    return solverActionIndexForLabel("allin", actions, pot, toCall);
+  }
+  if (label === "allin") {
+    const i = idxOf("allin");
+    if (i >= 0) return i;
+    let best = -1;
+    let bestAmt = -1;
+    actions.forEach((a, j) => {
+      if ((a.kind === "bet" || a.kind === "raise") && (a.amount ?? -1) > bestAmt) {
+        bestAmt = a.amount!;
+        best = j;
+      }
+    });
+    return best;
+  }
+  return idxOf(label);
+}
+
+/**
+ * 「照 L4 频率打」在该解库决策节点的期望 EV（筹码）：
+ * Σ L4freq[label] × solverEV[映射动作]；映射不到的频率按节点最差动作 EV 计
+ * （保守，不会高估 L4）。全部频率都映射不到时返回 null。
+ */
+export function evUnderL4(
+  freqs: ReadonlyMap<string, number>,
+  actions: readonly StrategyAction[],
+  evs: readonly number[],
+  pot: number,
+  toCall = 0,
+): number | null {
+  let minEv = Infinity;
+  for (const e of evs) if (e < minEv) minEv = e;
+  let ev = 0;
+  let mass = 0;
+  for (const [label, f] of freqs) {
+    if (f <= 0) continue;
+    mass += f;
+    const i = solverActionIndexForLabel(label, actions, pot, toCall);
+    ev += f * (i >= 0 && evs[i] !== undefined ? evs[i]! : minEv);
+  }
+  return mass > 0 && minEv !== Infinity ? ev : null;
+}
+
+/** 解库节点某组合的「照 L4 打」EV 损失（筹码）= solverMixedEV − evUnderL4。 */
+export function evLossVsSolution(
+  freqs: ReadonlyMap<string, number>,
+  actions: readonly StrategyAction[],
+  evs: readonly number[],
+  solverMixedEv: number,
+  pot: number,
+  toCall = 0,
+): number | null {
+  const l4ev = evUnderL4(freqs, actions, evs, pot, toCall);
+  return l4ev === null ? null : solverMixedEv - l4ev;
 }
 
 /**
@@ -353,7 +619,7 @@ export function heuristicInputFromObservation(
     return d === 0 ? modulus : d;
   };
   const lastToAct = live.reduce((a, b) => (order(b) > order(a) ? b : a));
-  return {
+  const out: HeuristicInput = {
     hero: obs.holeCards,
     board: obs.board,
     villainRanges: ranges,
@@ -366,4 +632,32 @@ export function heuristicInputFromObservation(
     rng,
     iterations: opts.iterations,
   };
+  // 翻前上下文：加注次数、hero 是否冷跟、位置（供 pf 规则与继续集用）
+  if (obs.street === "preflop") {
+    const acts = obs.events.filter(
+      (e): e is Extract<typeof e, { type: "action" }> =>
+        e.type === "action" && e.street === "preflop",
+    );
+    const raiseActs = acts.filter((e) => e.action.type === "bet" || e.action.type === "raise");
+    const lastRaiser = raiseActs.length ? raiseActs[raiseActs.length - 1]!.seat : null;
+    let heroPos: Position6 | undefined;
+    let lastRaiserPos: Position6 | undefined;
+    const start = obs.events.find((e) => e.type === "hand-start");
+    if (start && start.type === "hand-start") {
+      const active = start.seats.map((s) => s.seat);
+      try {
+        heroPos = positionOf(obs.seat, obs.button, active);
+        if (lastRaiser !== null) lastRaiserPos = positionOf(lastRaiser, obs.button, active);
+      } catch {
+        /* 人数不在 2..6：位置缺失，继续集走兜底范围 */
+      }
+    }
+    out.preflop = {
+      raises: raiseActs.length,
+      heroCold: !acts.some((e) => e.seat === obs.seat),
+      ...(heroPos !== undefined ? { heroPos } : {}),
+      ...(lastRaiserPos !== undefined ? { lastRaiserPos } : {}),
+    };
+  }
+  return out;
 }
