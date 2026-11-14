@@ -101,6 +101,12 @@ describe("rangeStrategyFromNode", () => {
     expect(rs.hands.find((h) => h.combo === "AsKd")!.weight).toBe(0.8);
     expect(rs.hands.find((h) => h.combo === "QhJh")!.weight).toBe(1);
   });
+
+  it("按解库筹码单位缩放 EV，频率保持不变", () => {
+    const rs = rangeStrategyFromNode(node, s, { repSuit: false, actingRange: [], valueScale: 0.02 });
+    expect(rs.hands.find((h) => h.combo === "AsKd")!.freqs).toEqual([0.3, 0.7]);
+    expect(rs.hands.find((h) => h.combo === "AsKd")!.evs).toEqual([0.2, 0.24]);
+  });
 });
 
 describe("repToActualPerm", () => {

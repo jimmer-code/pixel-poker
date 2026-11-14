@@ -63,6 +63,8 @@ export function rangeStrategyFromNode(
     perm?: Record<Suit, Suit>;
     /** 行动方当前加权范围（实际花色口径）。 */
     actingRange: readonly WeightedCombo[];
+    /** 节点 EV 的筹码单位换算；解库为 1bb=100，实战按盲注换回。 */
+    valueScale?: number;
   },
 ): RangeStrategy {
   const actions = spot.actions.map((s) => s.action);
@@ -89,7 +91,9 @@ export function rangeStrategyFromNode(
       (Number.isFinite(suffix) ? suffix : 1);
     const freqs = idxOf.map((i) => h.freqs[i] ?? 0);
     const evs =
-      h.evs && h.evs.length > 0 ? idxOf.map((i) => h.evs[i] ?? 0) : null;
+      h.evs && h.evs.length > 0
+        ? idxOf.map((i) => (h.evs![i] ?? 0) * (opts.valueScale ?? 1))
+        : null;
     hands.push({ combo: comboName, weight, freqs, evs });
   }
   return { actions, hands };

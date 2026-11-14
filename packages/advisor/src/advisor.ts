@@ -85,6 +85,26 @@ function dedupe(xs: readonly string[]): string[] {
   return [...new Set(xs)];
 }
 
+/** 解库的筹码单位固定为 1bb=100；把当前节点的动作/EV换回实战筹码。 */
+function scaleNodeToLive(
+  node: NonNullable<TrackResult["node"]>,
+  scale: number,
+): NonNullable<TrackResult["node"]> {
+  return {
+    ...node,
+    actions: node.actions?.map((action) =>
+      action.amount === undefined
+        ? action
+        : { ...action, amount: Math.max(1, Math.round(action.amount * scale)) },
+    ),
+    hands: node.hands?.map((hand) => ({
+      ...hand,
+      evs: hand.evs?.map((ev) => ev * scale),
+      ev: hand.ev * scale,
+    })),
+  };
+}
+
 /**
  * 翻前未覆盖局面 → 最近主线表近似：
  * - hero 面对加注但 classify 识别不了（溜入后加注、冷 4bet 等）：当作面对最后加注者的 vs-rfi。
@@ -337,10 +357,15 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
           const approx: string[] = [];
           if (track.libHit && !track.libHit.exact) approx.push("近似翻牌");
           try {
-            spot = spotFromNode(track.node!, track.heroHandName!, ctx, {
-              source: "L2",
-              approximations: approx,
-            });
+            spot = spotFromNode(
+              scaleNodeToLive(track.node!, obs.bigBlind / 100),
+              track.heroHandName!,
+              ctx,
+              {
+                source: "L2",
+                approximations: approx,
+              },
+            );
           } catch {
             notes.push("手牌不在解库范围：启发式兜底");
           }
@@ -378,6 +403,7 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
             ? repToActualPerm(track.libHit.flop, obs.board.slice(0, 3))
             : undefined,
         actingRange: track.ranges.get(heroSeat) ?? [],
+        valueScale: spot.source === "L2" ? obs.bigBlind / 100 : 1,
       });
     }
 
