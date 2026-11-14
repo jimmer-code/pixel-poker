@@ -28,8 +28,12 @@ test("像素字体字号守门：首页、每日训练、牌桌、学习页、�
   await page.goto("/?seed=37&speed=max");
   await assertPixelFontGrid(page, "home");
 
+  await page.goto("/trainer.html");
+  await page.getByTestId("spot-trainer").waitFor();
+  await assertPixelFontGrid(page, "trainer");
+
   await page.evaluate(() => localStorage.clear());
-  await page.reload();
+  await page.goto("/?seed=37&speed=max");
   await page.getByTestId("open-daily").click();
   await assertPixelFontGrid(page, "daily");
   await page.getByTestId("daily-exit").click();
