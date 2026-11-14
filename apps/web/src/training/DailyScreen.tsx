@@ -17,6 +17,7 @@ interface DailyProgress {
   date: string;
   step: DailyStep;
   hands: number;
+  profitBb: number;
 }
 
 const STORAGE_KEY = "pixel-poker.daily-training";
@@ -60,13 +61,13 @@ function readProgress(): DailyProgress {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<DailyProgress>;
       if (parsed.date === today && isStep(parsed.step)) {
-        return { date: today, step: parsed.step, hands: clampHands(parsed.hands) };
+        return { date: today, step: parsed.step, hands: clampHands(parsed.hands), profitBb: clampProfit(parsed.profitBb) };
       }
     }
   } catch {
     // 隐私模式或旧数据损坏时从今天的第一步开始。
   }
-  return { date: today, step: "wrongbook", hands: 0 };
+  return { date: today, step: "wrongbook", hands: 0, profitBb: 0 };
 }
 
 function isStep(value: unknown): value is DailyStep {
@@ -75,6 +76,10 @@ function isStep(value: unknown): value is DailyStep {
 
 function clampHands(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(500, Math.floor(value))) : 0;
+}
+
+function clampProfit(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
 function saveProgress(progress: DailyProgress): void {
@@ -131,7 +136,12 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
   const leaveTable = (): void => {
     const view = controller?.getSnapshot();
     if (view) {
-      updateProgress({ date: todayKey(), step: "hands", hands: Math.min(targetHands, sessionStartHands + view.handsPlayed) });
+      updateProgress({
+        date: todayKey(),
+        step: "hands",
+        hands: Math.min(targetHands, sessionStartHands + view.handsPlayed),
+        profitBb: progress.profitBb + (view.sessionProfitBb ?? 0),
+      });
     }
     controller?.stop();
     setController(null);
@@ -145,6 +155,7 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
       rng: cryptoRng(),
       speed: E2E ? "max" : "normal",
       bots: rosterBots(TRAINING_ROSTER),
+      resetStacksEachHand: true,
       coachEnabled: !E2E,
       ...(dailyAutoplayEnabled()
         ? { autoplay: { hands: targetHands, ...(heroBot ? { bot: heroBot } : {}) } }
@@ -165,14 +176,14 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
     if (progress.step !== "hands" || !controller) return;
     const hands = Math.min(targetHands, sessionStartHands + view.handsPlayed);
     if (hands !== progress.hands) {
-      saveProgress({ date: todayKey(), step: "hands", hands });
+      saveProgress({ date: todayKey(), step: "hands", hands, profitBb: progress.profitBb });
     }
     if (hands >= targetHands && !finishingHands.current) {
       finishingHands.current = true;
       void controller.waitForTrainingRecords().finally(() => {
         controller.stop();
         setController(null);
-        updateProgress({ date: todayKey(), step: "summary", hands: targetHands });
+        updateProgress({ date: todayKey(), step: "summary", hands: targetHands, profitBb: progress.profitBb + (view.sessionProfitBb ?? 0) });
         finishingHands.current = false;
       });
     }
@@ -279,7 +290,7 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
             <small className="daily-placeholder">训练桌：5 个 GTO 玩家，尽量把单挑翻后决策留给你。</small>
           </section>
         ) : null}
-        {progress.step === "summary" ? <DailySummary onExit={onExit} /> : null}
+        {progress.step === "summary" ? <DailySummary onExit={onExit} profitBb={progress.profitBb} /> : null}
       </main>
     </div>
   );
@@ -314,7 +325,7 @@ function DailyPlaceholder({
   );
 }
 
-function DailySummary({ onExit }: { onExit: () => void }): ReactNode {
+function DailySummary({ onExit, profitBb }: { onExit: () => void; profitBb: number }): ReactNode {
   const [metrics, setMetrics] = useState<{
     decisions: number;
     loss: number;
@@ -359,6 +370,7 @@ function DailySummary({ onExit }: { onExit: () => void }): ReactNode {
       <dl className="daily-summary-grid">
         <div><dt>决策数</dt><dd data-testid="daily-decisions">{value.decisions}</dd></div>
         <div><dt>总亏损</dt><dd data-testid="daily-loss">{value.loss.toFixed(2)}bb</dd></div>
+        <div><dt>实战盈亏</dt><dd data-testid="daily-session-profit">{profitBb >= 0 ? "+" : ""}{profitBb.toFixed(2)}bb</dd></div>
         <div><dt>每决策平均亏损</dt><dd data-testid="daily-loss-per-decision">{value.avg.toFixed(2)}bb</dd></div>
         <div><dt>近 7 天对比</dt><dd data-testid="daily-seven-day">{value.comparison}</dd></div>
         <div className="daily-summary-wide"><dt>最大的一个漏洞</dt><dd data-testid="daily-biggest-leak">{value.leak}</dd></div>

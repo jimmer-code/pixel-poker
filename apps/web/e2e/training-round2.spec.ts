@@ -109,6 +109,7 @@ test("每日训练 debug 手数可跑完四步并与日志相符", async ({ page
   const decisions = Number(await page.getByTestId("daily-decisions").textContent());
   expect(Number.isFinite(decisions)).toBe(true);
   expect(await page.getByTestId("daily-loss").textContent()).toMatch(/bb$/);
+  await expect(page.getByTestId("daily-session-profit")).toHaveText(/[+-]?\d+\.\d{2}bb/);
   await page.evaluate(async () => {
     const flush = (window as Window & { __PP_TRAINING_FLUSH__?: Promise<void> }).__PP_TRAINING_FLUSH__;
     await flush;

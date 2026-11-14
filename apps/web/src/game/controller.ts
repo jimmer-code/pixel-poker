@@ -87,6 +87,15 @@ export interface ShowdownView {
 export interface HandResult {
   handId: number;
   pot: number;
+  bigBlind?: number;
+  /** Hero 本手盈亏；筹码单位。 */
+  heroProfit?: number;
+  /** Hero 本手盈亏；bb 单位。 */
+  heroProfitBb?: number;
+  /** Hero 从本局开始累计盈亏；筹码单位。 */
+  sessionProfit?: number;
+  /** Hero 从本局开始累计盈亏；bb 单位。 */
+  sessionProfitBb?: number;
   winners: { seat: SeatIndex; name: string; amount: number }[];
   showdowns: ShowdownView[];
   byFold: boolean;
@@ -113,6 +122,10 @@ export interface GameView {
   bigBlind: number;
   result: HandResult | null;
   heroStack: number;
+  /** Hero 本局累计盈亏；筹码单位。 */
+  sessionProfit?: number;
+  /** Hero 本局累计盈亏；bb 单位。 */
+  sessionProfitBb?: number;
   needsRebuy: boolean;
   done: boolean;
   /** 当前 hero 决策点的教学数据；UI 只读，建议异步返回前可能为空。 */
@@ -138,6 +151,8 @@ export interface GameOptions {
   heroStack?: number;
   /** 补码后的筹码，默认等于 startingStack。 */
   rebuyStack?: number;
+  /** 每手开始前把所有座位补回起始筹码；训练标准局面默认可开启。 */
+  resetStacksEachHand?: boolean;
   smallBlind?: number;
   bigBlind?: number;
   speed?: Speed;
@@ -159,6 +174,8 @@ export interface GameOptions {
   coachMode?: ExplainMode;
   assistLevel?: AssistLevel;
   coachEnabled?: boolean;
+  /** 测试/诊断：每手正式发牌前回调所有座位的起始筹码。 */
+  onHandStart?: (stacks: readonly number[]) => void;
 }
 
 /** 实现了可选异步接口的 Bot（GTO Bot 等），契约同 runner.ts / apps/server room.ts。 */
@@ -197,6 +214,8 @@ export class GameController {
   private readonly autoplayHands: number | null;
   private readonly autoRebuyBots: boolean;
   private readonly heroAutoRebuy: boolean;
+  private readonly resetStacksEachHand: boolean;
+  private readonly onHandStartCallback: ((stacks: readonly number[]) => void) | null;
   private readonly holdShowdownMs: number | null;
   private readonly asyncDecideTimeoutMs: number;
   private readonly pendingAutoplayAdvice = new Set<Promise<void>>();
@@ -226,6 +245,8 @@ export class GameController {
   private handsPlayed = 0;
   private errors: string[] = [];
   private result: HandResult | null = null;
+  private sessionProfit = 0;
+  private handStartHeroStack = 0;
   private done = false;
   private view: GameView;
   private listeners = new Set<() => void>();
@@ -239,6 +260,8 @@ export class GameController {
     this.startingStack = opts.startingStack ?? 100 * (opts.bigBlind ?? 2);
     this.rebuyStack = opts.rebuyStack ?? this.startingStack;
     this.autoRebuyBots = opts.autoRebuyBots ?? true;
+    this.resetStacksEachHand = opts.resetStacksEachHand ?? false;
+    this.onHandStartCallback = opts.onHandStart ?? null;
     this.autoplayHands = opts.autoplay?.hands ?? null;
     this.holdShowdownMs = opts.holdShowdownMs ?? null;
     this.asyncDecideTimeoutMs = opts.asyncDecideTimeoutMs ?? ASYNC_DECIDE_TIMEOUT_MS;
@@ -431,7 +454,9 @@ export class GameController {
           break;
         }
 
-        if (this.heroStack() === 0) {
+        if (this.resetStacksEachHand) {
+          this.resetAllStacks();
+        } else if (this.heroStack() === 0) {
           if (this.heroAutoRebuy) {
             this.rebuySeat(HERO_SEAT);
           } else {
@@ -445,13 +470,19 @@ export class GameController {
           }
         }
 
-        if (this.autoRebuyBots) {
+        if (!this.resetStacksEachHand && this.autoRebuyBots) {
           for (let seat = 1; seat < 6; seat++) {
             if ((this.state.seats[seat]?.stack ?? 0) === 0) this.rebuySeat(seat);
           }
         }
 
         this.result = null;
+        this.handStartHeroStack = this.state.seats[HERO_SEAT]?.stack ?? this.startingStack;
+        try {
+          this.onHandStartCallback?.(this.state.seats.flatMap((seat) => seat ? [seat.stack] : []));
+        } catch (err) {
+          this.recordError(`每手重置回调失败：${messageOf(err)}`);
+        }
         try {
           this.state = startHand(this.state, this.rng);
         } catch (err) {
@@ -469,8 +500,9 @@ export class GameController {
         if (!(await this.playHand())) break;
 
         this.handsPlayed += 1;
+        this.sessionProfit += (this.state.seats[HERO_SEAT]?.stack ?? 0) - this.handStartHeroStack;
         this.callHandEnd();
-        this.result = this.buildResult();
+        this.result = this.buildResult((this.state.seats[HERO_SEAT]?.stack ?? 0) - this.handStartHeroStack);
         this.phase = "hand-end";
         this.thinkingSeat = null;
         this.emit();
@@ -688,6 +720,19 @@ export class GameController {
     });
   }
 
+  /** 每手标准局面：保留座位身份，重置所有座位到起始筹码。 */
+  private resetAllStacks(): void {
+    for (let seat = 0; seat < this.state.seats.length; seat++) {
+      const current = this.state.seats[seat];
+      if (!current || current.stack === this.startingStack) continue;
+      this.state = sitDown(standUp(this.state, seat), seat, {
+        playerId: current.playerId,
+        name: current.name,
+        stack: this.startingStack,
+      });
+    }
+  }
+
   private scaled(ms: number): number {
     return Math.round(ms * SPEED_FACTOR[this.speed]);
   }
@@ -869,7 +914,7 @@ export class GameController {
     return pot;
   }
 
-  private buildResult(): HandResult | null {
+  private buildResult(heroProfit = 0): HandResult | null {
     const hand = this.state.hand;
     if (!hand || !hand.finished) return null;
     const showdowns: ShowdownView[] = [];
@@ -896,6 +941,11 @@ export class GameController {
     return {
       handId: hand.id,
       pot: this.currentPot(),
+      bigBlind: this.state.config.bigBlind,
+      heroProfit,
+      heroProfitBb: heroProfit / Math.max(1, this.state.config.bigBlind),
+      sessionProfit: this.sessionProfit,
+      sessionProfitBb: this.sessionProfit / Math.max(1, this.state.config.bigBlind),
       winners,
       showdowns,
       byFold: showdowns.length === 0,
@@ -986,6 +1036,8 @@ export class GameController {
       bigBlind: this.state.config.bigBlind,
       result: this.result,
       heroStack: heroSeatView?.stack ?? 0,
+      sessionProfit: this.sessionProfit,
+      sessionProfitBb: this.sessionProfit / Math.max(1, this.state.config.bigBlind),
       needsRebuy: this.phase === "rebuy",
       done: this.done,
       advice: this.coachAdvice,

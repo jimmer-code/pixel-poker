@@ -20,6 +20,8 @@ export const OPEN_REVIEW_EVENT = "pp:open-review";
 export function ResultPanel({ result, seats, heroSeat, variant, onReviewHand }: Props) {
   if (!result) return null;
   const heroWon = result.winners.some((w) => w.seat === heroSeat);
+  const signedBb = (value: number): string => `${value >= 0 ? "+" : ""}${value.toFixed(2)}bb`;
+  const payoutText = (amount: number): string => result.bigBlind ? `+${(amount / result.bigBlind).toFixed(2)}bb` : `+${amount}`;
   return (
     <div
       className={`result-panel result-panel--${variant}${heroWon ? " hero-won" : ""}`}
@@ -34,6 +36,12 @@ export function ResultPanel({ result, seats, heroSeat, variant, onReviewHand }: 
         </span>
         <span className="result-pot">底池 {result.pot}</span>
       </div>
+
+      {result.heroProfitBb !== undefined && result.sessionProfitBb !== undefined ? (
+        <div className={`result-profit${result.heroProfitBb >= 0 ? " is-positive" : " is-negative"}`} data-testid="result-profit">
+          本手盈亏 <b>{signedBb(result.heroProfitBb)}</b> · 本局累计 <b>{signedBb(result.sessionProfitBb)}</b>
+        </div>
+      ) : null}
 
       {result.showdowns.length > 0 && (
         <div className="showdown-list">
@@ -85,7 +93,7 @@ export function ResultPanel({ result, seats, heroSeat, variant, onReviewHand }: 
             key={win.seat}
             className={`winner-chip${win.seat === heroSeat ? " hero" : ""}`}
           >
-            {win.name} <b>+{win.amount}</b>
+            {win.name} <b>{payoutText(win.amount)}</b>
           </span>
         ))}
       </div>

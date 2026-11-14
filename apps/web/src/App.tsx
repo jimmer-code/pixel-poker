@@ -5,7 +5,7 @@ import { readDebugOptions } from "./debug";
 import { GameController, type Speed } from "./game/controller";
 import { rosterBots, type TableRoster } from "./game/roster";
 import { browserGtoAdvisor } from "./game/gto";
-import { loadSpeed, loadTableRoster, saveSpeed } from "./settings";
+import { loadResetStacksEachHand, loadSpeed, loadTableRoster, saveSpeed } from "./settings";
 import { MenuScreen } from "./ui/MenuScreen";
 import { SettingsDialog } from "./ui/SettingsDialog";
 import { TableScreen } from "./ui/TableScreen";
@@ -39,13 +39,14 @@ export function App() {
   const controllerRef = useRef<GameController | null>(null);
 
   const startGame = useCallback(
-    (roster?: TableRoster) => {
+    (roster?: TableRoster, resetStacksEachHand = loadResetStacksEachHand()) => {
       controllerRef.current?.stop();
       const next = new GameController({
         rng: debug.seed !== null ? seededRng(debug.seed) : cryptoRng(),
         speed,
         // 选对手界面传进来的阵容；调试参数自动开局时用本地记住的那桌。
         bots: rosterBots(roster ?? loadTableRoster()),
+        resetStacksEachHand,
         ...(debug.autoplay !== null
           ? {
               autoplay: {

@@ -55,6 +55,7 @@ test("混合桌：5 个对手名牌按风格命名，开一手无错误", async 
 
   await page.goto("/?seed=3&speed=max");
   await openPicker(page);
+  await expect(page.getByTestId("reset-stacks-toggle").locator("input")).toBeChecked();
   await page.getByTestId("roster-mode-mixed").click();
   await expect(page.getByTestId("roster-preview")).toContainText("岩石·2");
   await expect(page.getByTestId("roster-preview")).toContainText("新手·6");
@@ -87,6 +88,7 @@ test("自选：GTO 可选，刷新后记住 5 个座位和难度", async ({ page
   await page.getByTestId("roster-seat-3").selectOption("reg");
   await page.getByTestId("roster-seat-4").selectOption("novice");
   await page.getByTestId("roster-difficulty-hard").click();
+  await page.getByTestId("reset-stacks-toggle").locator("input").uncheck();
   await expect(page.getByTestId("roster-difficulty-hard")).toHaveAttribute("aria-pressed", "true");
 
   // 刷新后阵容还在（settings.ts 写 localStorage），开桌后座位名与预览一致。
@@ -96,6 +98,7 @@ test("自选：GTO 可选，刷新后记住 5 个座位和难度", async ({ page
   await expect(page.getByTestId("roster-seat-0")).toHaveValue("gto");
   await expect(page.getByTestId("roster-seat-3")).toHaveValue("reg");
   await expect(page.getByTestId("roster-difficulty-hard")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("reset-stacks-toggle").locator("input")).not.toBeChecked();
 
   await page.getByTestId("roster-start").click();
   await expect(page.locator(".game-screen")).toHaveAttribute("data-opponents", GTO_FIRST_NAMES);

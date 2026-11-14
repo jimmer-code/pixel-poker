@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { loadTableRoster, saveTableRoster } from "../settings";
+import { loadResetStacksEachHand, loadTableRoster, saveResetStacksEachHand, saveTableRoster } from "../settings";
 import type { TableRoster } from "../game/roster";
 import { OpponentPicker } from "./OpponentPicker";
 import { LeakReport } from "../training/LeakReport";
@@ -7,7 +7,7 @@ import { listDecisionLogs } from "../training/store";
 import type { DecisionLog } from "../training/types";
 
 interface Props {
-  onStart: (roster: TableRoster) => void;
+  onStart: (roster: TableRoster, resetStacksEachHand: boolean) => void;
   onDaily: () => void;
   onSettings: () => void;
   onLearn: () => void;
@@ -22,6 +22,7 @@ interface Props {
 
 export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, onAbility, onHandbook, onOnline, onAbout, onReview, onlineUnavailable = false }: Props) {
   const [roster, setRoster] = useState<TableRoster>(() => loadTableRoster());
+  const [resetStacksEachHand, setResetStacksEachHand] = useState(loadResetStacksEachHand);
   const [picking, setPicking] = useState(false);
   const [logs, setLogs] = useState<DecisionLog[] | null>(null);
 
@@ -39,7 +40,12 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, 
       <OpponentPicker
         roster={roster}
         onChange={changeRoster}
-        onStart={() => onStart(roster)}
+        resetStacksEachHand={resetStacksEachHand}
+        onResetStacksEachHandChange={(value) => {
+          setResetStacksEachHand(value);
+          saveResetStacksEachHand(value);
+        }}
+        onStart={() => onStart(roster, resetStacksEachHand)}
         onBack={() => setPicking(false)}
       />
     );
