@@ -110,26 +110,32 @@ function choiceList(advice: Advice, obs: Observation): Choice[] {
     seen.add(key);
     out.push({ stat, action, key });
   };
-  advice.spot.actions.forEach(add);
   const legal = obs.legal;
   if (!legal) return out;
-  if (legal.canFold) add({ action: { kind: "fold" }, freq: 0, ev: null });
+  advice.spot.actions.filter((item) => !(legal.canCheck && item.action.kind === "fold")).forEach(add);
+  if (legal.canFold && !legal.canCheck) add({ action: { kind: "fold" }, freq: 0, ev: null });
   if (legal.canCheck) add({ action: { kind: "check" }, freq: 0, ev: null });
   else if (legal.callAmount > 0) add({ action: { kind: "call" }, freq: 0, ev: null });
   if (legal.betRange) {
     const { kind, min, max } = legal.betRange;
     const known = advice.spot.actions.some((item) => item.action.kind === kind || item.action.kind === "allin");
     if (!known) add({ action: { kind, to: min }, freq: 0, ev: null });
-    if (max > min && !advice.spot.actions.some((item) => item.action.to === max)) add({ action: { kind, to: max }, freq: 0, ev: null });
+    if (max > min && !advice.spot.actions.some((item) => item.action.to === max)) add({ action: { kind: "allin", to: max }, freq: 0, ev: null });
   }
-  return out;
+  const rank = (choice: Choice): number => {
+    if (choice.stat.action.kind === "fold") return 0;
+    if (choice.stat.action.kind === "check" || choice.stat.action.kind === "call") return 1;
+    if (choice.stat.action.kind === "allin") return 3;
+    return 2;
+  };
+  return out.sort((a, b) => rank(a) - rank(b) || (a.stat.action.to ?? 0) - (b.stat.action.to ?? 0));
 }
 
-function textOf(segments: readonly TextSeg[] | undefined, explanation?: Explanation): string {
+function textOf(segments: readonly TextSeg[] | undefined, explanation?: Explanation, reviewNumbers?: Record<string, { display: { simple: string } }>): string {
   if (!segments) return "";
   return segments.map((segment) => {
     if (segment.t === "text" || segment.t === "term") return segment.text;
-    return explanation?.numbers[segment.id]?.display.simple ?? segment.id;
+    return reviewNumbers?.[segment.id]?.display.simple ?? explanation?.numbers[segment.id]?.display.simple ?? segment.id;
   }).join("");
 }
 
@@ -380,7 +386,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
           <div className="st-reveal-head"><span className="st-grade">{GRADE_TEXT[review.grade]}</span>{review.mixed ? <span className="st-mixed">混合策略内，正常</span> : null}</div>
           <div className="st-frequency" aria-label="GTO 动作频率">{uiAdvice.spot.actions.map((item) => <div key={actionKey(item.action.kind, item.action.to)} className={selected && actionKey(selected.stat.action.kind, selected.stat.action.to) === actionKey(item.action.kind, item.action.to) ? "is-picked" : ""} style={{ width: `${Math.max(2, item.freq * 100)}%` }}><span>{actionText(item, spot.obs)}</span><b>{Math.round(item.freq * 100)}%</b></div>)}</div>
           {review.evLossPotPct ? <p className="st-loss">EV 损失 {review.evLossBb100?.value ? `${(review.evLossBb100.value / 100).toFixed(2)}bb · ` : ""}{review.evLossPotPct.display.simple}</p> : <p className="st-loss">翻前按频率评级，暂不计算 EV</p>}
-          <p className="st-reason">{textOf(review.reason, explanation ?? undefined)}</p>
+          <p className="st-reason">{textOf(review.reason, explanation ?? undefined, review.numbers)}</p>
           {explanation?.chain?.length ? <details className="st-chain"><summary>展开推理链</summary>{explanation.chain.map((step) => <p key={step.id}>{textOf(step.text, explanation)}</p>)}</details> : null}
           <div className="st-reveal-actions"><button type="button" className="st-link" onClick={() => setHeatmapOpen(true)}>打开 13×13 范围策略</button><button type="button" className="st-next" data-testid="spot-next" onClick={next}>{index + 1 >= spots.length ? "看本组结果" : "下一题 →"}</button></div>
         </section>
