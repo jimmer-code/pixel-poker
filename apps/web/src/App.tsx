@@ -10,6 +10,8 @@ import { TableScreen } from "./ui/TableScreen";
 import { LearnScreen } from "./learn/LearnScreen";
 import { OnlineScreen } from "./online/OnlineScreen";
 import { AboutScreen } from "./about/AboutScreen";
+import { ReviewScreen } from "./review/ReviewScreen";
+import { OPEN_REVIEW_EVENT } from "./ui/ResultPanel";
 
 export function App() {
   const debugEnabled = import.meta.env.DEV || import.meta.env.VITE_E2E === "1";
@@ -20,10 +22,12 @@ export function App() {
   const [speed, setSpeed] = useState<Speed>(() => debug.speed ?? loadSpeed());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [controller, setController] = useState<GameController | null>(null);
-  const [screen, setScreen] = useState<"menu" | "learn" | "online" | "about">(() =>
+  const [screen, setScreen] = useState<"menu" | "learn" | "online" | "about" | "review">(() =>
     // 邀请链接 /?room=<id> 直接进联机流程（T-15），其余仍是主菜单。
     new URLSearchParams(window.location.search).has("room") ? "online" : "menu",
   );
+  /** 复盘屏要直接打开的那一手（"复盘这手" 用）；null = 显示列表。 */
+  const [reviewIndex, setReviewIndex] = useState<number | null>(null);
   const controllerRef = useRef<GameController | null>(null);
 
   const startGame = useCallback(
@@ -66,6 +70,19 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 「复盘这手」：ResultPanel 在自己的白名单内派发事件，App 负责切屏（T-30）。
+  useEffect(() => {
+    const openReview = (): void => {
+      controllerRef.current?.stop();
+      controllerRef.current = null;
+      setController(null);
+      setReviewIndex(0);
+      setScreen("review");
+    };
+    globalThis.addEventListener(OPEN_REVIEW_EVENT, openReview);
+    return () => globalThis.removeEventListener(OPEN_REVIEW_EVENT, openReview);
+  }, []);
+
   return (
     <div className="app" data-debug-autoplay={debug.autoplay ?? undefined}>
       {controller ? (
@@ -82,6 +99,14 @@ export function App() {
         <OnlineScreen onExit={() => setScreen("menu")} />
       ) : screen === "about" ? (
         <AboutScreen onExit={() => setScreen("menu")} />
+      ) : screen === "review" ? (
+        <ReviewScreen
+          onExit={() => {
+            setReviewIndex(null);
+            setScreen("menu");
+          }}
+          initialIndex={reviewIndex}
+        />
       ) : (
         <MenuScreen
           onStart={startGame}
@@ -89,6 +114,10 @@ export function App() {
           onLearn={() => setScreen("learn")}
           onOnline={() => setScreen("online")}
           onAbout={() => setScreen("about")}
+          onReview={() => {
+            setReviewIndex(null);
+            setScreen("review");
+          }}
         />
       )}
       {settingsOpen && (

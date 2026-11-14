@@ -6,9 +6,18 @@ interface Props {
   seats: SeatView[];
   heroSeat: number;
   variant: "sidebar" | "drawer";
+  /**
+   * 一手结束时「复盘这手」（T-30）。不传时仍然显示按钮：点击后派发
+   * `pp:open-review` 事件（App 监听后切到复盘屏），这样 T-29 的 TableScreen
+   * 不用改签名也能接线。
+   */
+  onReviewHand?: () => void;
 }
 
-export function ResultPanel({ result, seats, heroSeat, variant }: Props) {
+/** 「复盘这手」按钮派发的事件名（App 监听）。 */
+export const OPEN_REVIEW_EVENT = "pp:open-review";
+
+export function ResultPanel({ result, seats, heroSeat, variant, onReviewHand }: Props) {
   if (!result) return null;
   const heroWon = result.winners.some((w) => w.seat === heroSeat);
   return (
@@ -54,6 +63,21 @@ export function ResultPanel({ result, seats, heroSeat, variant }: Props) {
           弃牌
         </div>
       )}
+
+      <button
+        type="button"
+        className="btn result-review-btn"
+        data-testid="review-this-hand"
+        onClick={() => {
+          if (onReviewHand) {
+            onReviewHand();
+            return;
+          }
+          globalThis.dispatchEvent(new CustomEvent(OPEN_REVIEW_EVENT));
+        }}
+      >
+        复盘这手
+      </button>
 
       <div className="result-winners">
         {result.winners.map((win) => (

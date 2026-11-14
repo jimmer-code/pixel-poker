@@ -1,0 +1,739 @@
+/* T-30 复盘页样式。沿用 styles.css 的像素风变量与 viz.css 的动作配色。 */
+
+.rv-mobile-mode {
+  display: none;
+}
+
+.rv-screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-image:
+    repeating-linear-gradient(to right, rgba(36, 29, 18, 0.035) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(to bottom, rgba(36, 29, 18, 0.035) 0 1px, transparent 1px 32px);
+}
+
+.rv-top {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 14px;
+  border-bottom: 2px solid var(--ink);
+  background: var(--surface);
+}
+
+.rv-title {
+  font-size: 24px;
+  line-height: 1.2;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rv-sub {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.rv-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rv-count {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.rv-muted {
+  color: var(--ink-3);
+}
+
+.rv-small {
+  font-size: 12px;
+}
+
+.rv-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-3);
+}
+
+/* ---------- 结果面板的「复盘这手」按钮（TableScreen 侧栏/抽屉共用） ---------- */
+
+.result-review-btn {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.result-panel--drawer .result-review-btn {
+  margin-top: 4px;
+}
+
+/* ---------- 列表 ---------- */
+
+.rv-empty {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  border: 2px dashed var(--edge-soft);
+  background: var(--surface);
+}
+
+.rv-empty b {
+  font-size: 24px;
+}
+
+.rv-empty p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.rv-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.rv-row {
+  display: grid;
+  grid-template-columns: 96px 88px minmax(0, 1fr) 68px auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  box-shadow: 3px 3px 0 var(--shadow);
+  text-align: left;
+}
+
+.rv-row:hover {
+  background: var(--surface-2);
+}
+
+.rv-row-when {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.rv-row-cards {
+  display: flex;
+  gap: 2px;
+}
+
+.rv-row-result {
+  font-size: 12px;
+}
+
+.rv-row-go {
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.rv-badge {
+  display: inline-block;
+  border: 2px solid currentColor;
+  padding: 0 5px;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.rv-badge.g-best {
+  background: var(--a-call);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.rv-badge.g-ok {
+  background: var(--a-fold);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.rv-badge.g-warn {
+  background: #c98a2e;
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.rv-badge.g-bad {
+  background: var(--a-raise);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.rv-badge.g-none {
+  color: var(--ink-3);
+}
+
+/* ---------- 三栏 ---------- */
+
+.rv-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 12px 14px;
+  overflow: auto;
+}
+
+.rv-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: visible;
+}
+
+/* 三栏内不压缩子项：否则热力图/决策卡会被压扁、标题叠到上一个元素上。 */
+.rv-col > * {
+  flex: none;
+}
+
+.rv-hero-cards {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.rv-pot {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.rv-streets {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.rv-street {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 6px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  text-align: left;
+}
+
+.rv-street b {
+  font-size: 12px;
+}
+
+.rv-street small {
+  font-size: 12px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rv-street.on {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.rv-street.on small {
+  color: var(--paper);
+}
+
+.rv-board {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 34px;
+}
+
+.rv-events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 2px solid var(--edge-soft);
+  background: var(--surface);
+  min-height: 40px;
+}
+
+.rv-event {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.rv-event .rv-who {
+  flex: none;
+  width: 30px;
+  color: var(--ink-3);
+}
+
+.rv-event.hero .rv-who {
+  color: var(--accent);
+}
+
+.rv-event-jump {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--a-call);
+  text-decoration: underline;
+}
+
+.rv-decisions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rv-decision {
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rv-decision.on {
+  box-shadow: 3px 3px 0 var(--shadow);
+  border-color: var(--accent);
+}
+
+.rv-dec-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-size: 12px;
+}
+
+.rv-dec-head b {
+  flex: none;
+}
+
+.rv-dec-head .rv-badge {
+  margin-left: auto;
+}
+
+.rv-gto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rv-gto-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 92px 56px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.rv-gto-bar {
+  height: 10px;
+  border: 1px solid var(--edge-soft);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.rv-gto-bar i {
+  display: block;
+  height: 100%;
+}
+
+.rv-gto-freq {
+  text-align: right;
+  color: var(--ink-2);
+}
+
+.rv-gto-ev {
+  text-align: right;
+  color: var(--ink-3);
+}
+
+.rv-dec-extra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.rv-mixed {
+  border: 2px solid var(--a-call);
+  color: var(--a-call);
+  padding: 0 4px;
+}
+
+.rv-layer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* 决策卡里的一句话原因：数字做成小按钮，点开看公式/来源。 */
+.rv-dec-reason {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--ink-2);
+}
+
+.rv-num-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.rv-num {
+  border: 1px solid var(--accent);
+  background: rgba(217, 95, 43, 0.12);
+  color: var(--ink);
+  padding: 0 3px;
+  margin: 0 1px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.rv-term {
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
+.rv-num-pop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  background: var(--surface-2);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.rv-num-pop b {
+  font-size: 12px;
+}
+
+.rv-num-close {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-3);
+  text-decoration: underline;
+}
+
+.rv-dec-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-3);
+  line-height: 1.7;
+}
+
+/* ---------- 中间：范围 ---------- */
+
+.rv-range-toggle {
+  align-self: flex-start;
+  flex: none;
+  background: var(--surface);
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- 右栏卡片 ---------- */
+
+.rv-card {
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rv-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rv-card-head b {
+  font-size: 12px;
+}
+
+.rv-chart-grid {
+  stroke: rgba(36, 29, 18, 0.18);
+  stroke-width: 1;
+}
+
+.rv-eq-line {
+  fill: none;
+  stroke: var(--a-call);
+  stroke-width: 2;
+}
+
+.rv-eq-dot {
+  fill: var(--accent);
+}
+
+.rv-eq-dot.on {
+  fill: var(--ink);
+}
+
+.rv-eq-pt {
+  cursor: pointer;
+}
+
+.rv-chart-label {
+  font-size: 8px;
+  fill: var(--ink-2);
+  font-family: var(--font);
+}
+
+.rv-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rv-slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.rv-slider-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.rv-cf-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.rv-cf-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.rv-cf-grid b {
+  font-size: 12px;
+}
+
+.rv-verdict {
+  align-self: flex-start;
+  border: 2px solid var(--ink);
+  padding: 1px 8px;
+  font-size: 12px;
+}
+
+.rv-verdict.call {
+  background: var(--a-call);
+  color: var(--paper);
+}
+
+.rv-verdict.fold {
+  background: var(--a-fold);
+  color: var(--paper);
+}
+
+.rv-verdict small {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.rv-cf-scale {
+  position: relative;
+  height: 10px;
+  margin: 4px 0 2px;
+}
+
+.rv-cf-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 2px;
+  background: var(--edge-soft);
+}
+
+.rv-cf-crit {
+  position: absolute;
+  top: 0;
+  width: 0;
+}
+
+.rv-cf-crit i {
+  position: absolute;
+  left: -1px;
+  top: 0;
+  width: 2px;
+  height: 10px;
+  background: var(--a-raise);
+}
+
+.rv-cf-now {
+  position: absolute;
+  top: 1px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  background: var(--ink);
+  border: 1px solid var(--paper);
+}
+
+/* ---------- 复盘页里的专业视图面板 ---------- */
+
+.rv-screen .vz-panel {
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  padding: 8px 10px;
+}
+
+.rv-mid .vz-grid13 {
+  max-width: 100%;
+}
+
+/* ---------- 手机 / 平板 ---------- */
+
+@media (max-width: 1100px) {
+  .rv-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .rv-right {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+@media (max-width: 760px) {
+  .rv-top {
+    min-height: 44px;
+    padding: 4px 8px;
+  }
+
+  .rv-title {
+    font-size: 12px;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .rv-top-right .vz-seg {
+    display: none;
+  }
+
+  .rv-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    padding: 8px;
+    gap: 8px;
+  }
+
+  /* 单列排布时每栏按内容撑开：min-height:0 会让 flex 子项被压扁、
+     内容溢出画到下一栏上（手机上会出现范围切换条压住决策卡）。 */
+  .rv-col {
+    min-height: auto;
+    flex: none;
+    overflow: visible;
+  }
+
+  .rv-decisions,
+  .rv-events,
+  .rv-decisions > * {
+    flex: none;
+  }
+
+  .rv-row {
+    grid-template-columns: 70px 64px minmax(0, 1fr) 56px;
+    gap: 6px;
+  }
+
+  .rv-row-go {
+    display: none;
+  }
+
+  .rv-right {
+    display: flex;
+  }
+
+  .rv-gto-row {
+    grid-template-columns: 62px minmax(0, 1fr) 80px;
+  }
+
+  .rv-gto-ev {
+    display: none;
+  }
+
+  .rv-dec-head {
+    flex-wrap: wrap;
+  }
+
+  .rv-cf-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  /* 手机上顶栏只放返回和标题，模式开关在正文里（否则 375px 放不下）。 */
+  .rv-top-right .btn {
+    display: none;
+  }
+
+  .rv-mobile-mode {
+    display: flex;
+    align-self: flex-start;
+  }
+
+  .rv-top {
+    gap: 6px;
+  }
+
+  .rv-title {
+    font-size: 12px;
+    text-align: center;
+    flex: 1;
+  }
+
+  .rv-sub {
+    font-size: 12px;
+  }
+}
