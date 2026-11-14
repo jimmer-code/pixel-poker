@@ -8,8 +8,7 @@
 //           逐次记录 开会话 / step(4) / snapshot / dispose 的同步耗时（归因用）。
 //   A     — 单房间：2 个 GTO Bot 单挑（HU 必为 BTN-vs-BB，命中 srp-btn-vs-bb /
 //           3bet-bb-vs-btn 场景 → 转/河触发真 L3）。advisor 用生产同款
-//           createNodeAdvisor（解库指 data/solves/sample；未覆盖翻牌按
-//           「翻牌未求解」降级但场景仍有效，转/河照常 L3）。
+//           createNodeAdvisor（解库指 data/solves/lib；翻牌命中 L2，转/河继续测 L3）。
 //   B     — 双房间并发：两个房间各 2 个 GTO Bot，共享同一 advisor 与
 //           Semaphore(1)（生产 server.ts 的接线），验证跨房间串行、排队与
 //           事件循环行为。
@@ -61,7 +60,7 @@ const PHASE_B_S = arg("--b-s", QUICK ? 25 : 90);
 const PROBE_STEPS = arg("--probe-steps", QUICK ? 8 : 24);
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
-const SOLVE_LIB_DIR = `${REPO}/data/solves/sample`;
+const SOLVE_LIB_DIR = `${REPO}/data/solves/lib`;
 
 // 与生产场景对齐的房规：100bb 筹码深，BTN 开 2.5bb、BB 跟注后翻牌 pot=500、
 // 有效筹码 9750，落在 srp-btn-vs-bb（pot 550 / 9750，容差 15%）内；
@@ -538,7 +537,7 @@ async function main(): Promise<void> {
     platform: `${os.platform()} ${os.arch()}`,
     cpu: `${os.cpus()[0]?.model ?? "?"} x${os.cpus().length}`,
     wasm: "packages/solver/wasm (本次 pnpm build:solver 产物, gitignored)",
-    solveLib: `data/solves/sample`,
+    solveLib: `data/solves/lib`,
     thinkLimitMs: 8000,
     semaphore: 1,
     heartbeatMs: HEARTBEAT_MS,
@@ -550,7 +549,7 @@ async function main(): Promise<void> {
   console.log(`[probe] ${JSON.stringify(probeOut)}`);
 
   // 共享 advisor：与 apps/server/src/bots/factory.ts 的 sharedAdvisor 一致，
-  // 解库指向本机 sample 库（data/solves/lib 全量在 InstaBox 上跑）。
+  // 解库指向本机已入库的全量 lib。
   const advisor = createNodeAdvisor({ solveLibDir: SOLVE_LIB_DIR });
   const slots = new Semaphore(1);
 
