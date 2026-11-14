@@ -4,7 +4,7 @@
 
 - 状态（2026-11-15）：M0–M3 完成；M4 训练闭环完成（首页漏洞报告、局面快练、每日训练、错题本、算牌器 `/calc.html`，实战每手补满 100bb）。联机代码完成未部署。下一批候选：9 人桌、扩解库（3bet 位置组合/多人池）、转河快练、剥削练习。
 - 需求与方案的唯一来源：[`PLAN.md`](PLAN.md)。需求变更先改 PLAN.md 再改代码。
-- 计划部署：首尔机 `tencent`，域名 `poker.lemonation.cloud`；批量求解在 InstaBox。上线后在 `~/ops-hub/portfolio.yaml` 登记并在本文件末尾补「运维登记」段。
+- 单机模式已部署：https://poker.acity.me（首尔机 `tencent`，静态，自用 basic auth），见末尾「运维登记」。批量求解在 InstaBox。
 
 ## 开发
 
@@ -34,3 +34,9 @@ Claude 负责规划和验收；任务派给子 agent（前端：dsh + CommandCod
 ## 已完成并入库：InstaBox 翻牌解库（2026-11-14）
 
 全量解库已完成并入库：8 个场景 × 150 个代表翻牌，共 1200 个 `.ppflop`，全部满足 `exploitabilityPct ≤ 0.5`。文件位于 `data/solves/lib/<scenarioId>/<flop>.ppflop`，合并清单为 `data/solves/lib/manifest.jsonl`；可用 `node packages/solver/scripts/validate-solvelib.mjs` 复核。
+
+## 运维登记
+
+- 线上：https://poker.acity.me（单机模式，纯静态；2026-11-15 上线）。联机服务端未部署。
+- 登记：`~/ops-hub/portfolio.yaml` 的 `pixel-poker`；部署说明 `~/ops-hub/deploy/pixel-poker/SOURCE.md`。
+- 发布：`bash ~/ops-hub/deploy/pixel-poker/deploy.sh`（先提交代码）。访问口令：`ops secrets get PIXEL_POKER_WEB_PASSWORD`（用户 jimmy）。
