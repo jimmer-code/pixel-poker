@@ -1,0 +1,798 @@
+/* T-30 专业视图 / 复盘页样式。
+   沿用 apps/web/src/styles.css 的像素风变量（--ink/--surface/--accent/--a-*），
+   不另起配色；字体一律 12px / 24px 的整数倍（PLAN 6.5.7）。 */
+
+/* ---------- 动作配色（PLAN 6.5.2，全站固定） ---------- */
+
+.vz-f-fold {
+  background: var(--a-fold, #6f8aa6);
+}
+.vz-f-call {
+  background: var(--a-call, #2f7d4f);
+}
+/* 下注/加注：尺度越大颜色越深 */
+.vz-f-bet-sm {
+  background: #e2896a;
+}
+.vz-f-bet-md {
+  background: var(--a-raise, #d0442b);
+}
+.vz-f-bet-lg {
+  background: #a3331c;
+}
+.vz-f-allin {
+  background: var(--a-allin, #7d1f12);
+}
+.vz-f-out {
+  background: var(--surface-2, #f1e8d2);
+  outline: 1px dashed var(--ink-4, #a99878);
+  outline-offset: -1px;
+}
+
+/* ---------- 浮层骨架 ---------- */
+
+.vz-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  background: rgba(36, 29, 18, 0.62);
+}
+
+.vz-overlay-pc {
+  padding: 28px clamp(20px, 8vw, 140px);
+  align-items: stretch;
+  justify-content: center;
+}
+
+.vz-overlay-mobile {
+  padding: 0;
+  align-items: stretch;
+}
+
+.vz-sheet {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface, #fffaf0);
+  border: 3px solid var(--ink, #241d12);
+  box-shadow: 6px 6px 0 var(--shadow, rgba(36, 29, 18, 0.92));
+  overflow: hidden;
+}
+
+.vz-overlay-mobile .vz-sheet {
+  border-width: 0;
+  box-shadow: none;
+}
+
+.vz-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 2px solid var(--ink, #241d12);
+  background: var(--surface-2, #f1e8d2);
+}
+
+.vz-head-left,
+.vz-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vz-head-left b {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.vz-tag {
+  display: inline-block;
+  border: 2px solid currentColor;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-3, #8a795d);
+  white-space: nowrap;
+}
+
+.vz-seg {
+  display: flex;
+  border: 2px solid var(--ink, #241d12);
+  background: var(--surface, #fffaf0);
+}
+
+.vz-seg button {
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--ink-2, #5f5138);
+}
+
+.vz-seg button.on {
+  background: var(--ink, #241d12);
+  color: var(--paper, #f7f1de);
+}
+
+.vz-btn {
+  border: 2px solid var(--ink, #241d12);
+  background: var(--surface, #fffaf0);
+  box-shadow: 2px 2px 0 var(--shadow, rgba(36, 29, 18, 0.92));
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.vz-btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-2, #5f5138);
+}
+
+.vz-spot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 12px;
+  border-bottom: 2px solid var(--edge-soft, rgba(36, 29, 18, 0.32));
+  font-size: 12px;
+  color: var(--ink-2, #5f5138);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.vz-hole {
+  font-size: 12px;
+  color: var(--ink, #241d12);
+}
+
+.vz-tabs {
+  flex: none;
+  display: flex;
+  border-bottom: 2px solid var(--ink, #241d12);
+}
+
+.vz-tabs button {
+  padding: 6px 14px;
+  font-size: 12px;
+  color: var(--ink-3, #8a795d);
+  border-right: 2px solid var(--edge-soft, rgba(36, 29, 18, 0.32));
+}
+
+.vz-tabs button.on {
+  background: var(--ink, #241d12);
+  color: var(--paper, #f7f1de);
+}
+
+.vz-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px 12px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- 面板 ---------- */
+
+.vz-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vz-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vz-panel-head b {
+  font-size: 12px;
+}
+
+.vz-guide {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 2px solid var(--accent, #d95f2b);
+  background: rgba(217, 95, 43, 0.1);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.vz-guide span {
+  flex: 1;
+  min-width: 0;
+}
+
+.vz-muted {
+  color: var(--ink-3, #8a795d);
+}
+
+.vz-small {
+  font-size: 12px;
+}
+
+.vz-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-3, #8a795d);
+}
+
+/* ---------- 13×13 网格 ---------- */
+
+.vz-grid-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.vz-grid13 {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 1px;
+  width: 100%;
+  max-width: min(100%, 560px);
+  aspect-ratio: 1 / 1;
+  background: var(--ink, #241d12);
+  border: 2px solid var(--ink, #241d12);
+  user-select: none;
+}
+
+.vz-gcell {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface, #fffaf0);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--ink, #241d12);
+  min-height: 0;
+}
+
+.vz-gcell.out {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--surface-2, #f1e8d2) 0 3px,
+    var(--surface, #fffaf0) 3px 6px
+  );
+}
+
+.vz-gcell.out .vz-glabel {
+  color: var(--ink-4, #a99878);
+}
+
+.vz-gcell.me {
+  outline: 2px solid var(--accent, #d95f2b);
+  outline-offset: -2px;
+  z-index: 2;
+}
+
+.vz-gcell.sel {
+  outline: 2px solid var(--ink, #241d12);
+  outline-offset: -2px;
+  z-index: 3;
+}
+
+.vz-gfill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.vz-gfill i {
+  display: block;
+  width: 100%;
+}
+
+.vz-glabel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  /* 13 列在 375px 屏上每格约 26px：2 个字符必须缩小才放得下（PLAN 6.5.7 的整数倍字体
+     约束针对正文；格内是数据标签，用像素字体的缩小档并在手机上隐藏字母标签）。 */
+  font-size: 12px;
+  transform: scale(0.72);
+  letter-spacing: -0.3px;
+  text-shadow:
+    0 0 2px var(--surface, #fffaf0),
+    0 0 2px var(--surface, #fffaf0),
+    0 0 3px var(--surface, #fffaf0);
+  pointer-events: none;
+}
+
+.vz-gcell.in .vz-glabel {
+  font-weight: bold;
+}
+
+.vz-gletter {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  font-size: 12px;
+  transform: scale(0.72);
+  transform-origin: bottom right;
+  line-height: 1;
+  color: var(--paper, #f7f1de);
+  background: rgba(36, 29, 18, 0.62);
+  padding: 0 1px;
+  pointer-events: none;
+}
+
+.vz-gme {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0 1px;
+  font-size: 12px;
+  line-height: 1.2;
+  background: var(--accent, #d95f2b);
+  color: var(--paper, #f7f1de);
+  pointer-events: none;
+}
+
+.vz-grid13-mono .vz-gcell {
+  display: grid;
+  place-items: center;
+}
+
+.vz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--ink-2, #5f5138);
+}
+
+.vz-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vz-legend i {
+  width: 12px;
+  height: 12px;
+  display: inline-block;
+  border: 1px solid var(--ink, #241d12);
+}
+
+/* ---------- 格子详情 ---------- */
+
+.vz-cell-detail {
+  border: 2px solid var(--ink, #241d12);
+  background: var(--surface-2, #f1e8d2);
+  padding: 8px 10px;
+  min-width: 0;
+}
+
+.vz-cd-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.vz-cd-head b {
+  font-size: 24px;
+}
+
+.vz-cd-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vz-cd-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 96px 64px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.vz-cd-bar {
+  height: 10px;
+  border: 1px solid var(--edge-soft, rgba(36, 29, 18, 0.32));
+  background: var(--surface, #fffaf0);
+  overflow: hidden;
+}
+
+.vz-cd-bar i {
+  display: block;
+  height: 100%;
+}
+
+.vz-cd-freq {
+  color: var(--ink-2, #5f5138);
+  text-align: right;
+}
+
+.vz-cd-ev {
+  color: var(--ink-3, #8a795d);
+  text-align: right;
+}
+
+.vz-combo-list {
+  margin-top: 8px;
+}
+
+.vz-combos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 4px;
+}
+
+.vz-combo {
+  font-size: 12px;
+  color: var(--ink-2, #5f5138);
+  border: 1px solid var(--edge-soft, rgba(36, 29, 18, 0.32));
+  background: var(--surface, #fffaf0);
+  padding: 2px 5px;
+}
+
+.vz-missing {
+  border: 2px dashed var(--edge-soft, rgba(36, 29, 18, 0.32));
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vz-missing b {
+  font-size: 12px;
+}
+
+.vz-missing p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-3, #8a795d);
+}
+
+/* ---------- 档位条 ---------- */
+
+.vz-tier-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vz-tier {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 2px solid var(--ink, #241d12);
+  background: var(--surface, #fffaf0);
+  text-align: left;
+}
+
+.vz-tier:disabled {
+  cursor: default;
+}
+
+.vz-tier-name {
+  font-size: 12px;
+}
+
+.vz-tier-bar {
+  display: flex;
+  height: 16px;
+  border: 1px solid var(--ink, #241d12);
+  background: var(--surface-2, #f1e8d2);
+  overflow: hidden;
+}
+
+.vz-tier-bar i {
+  display: block;
+  height: 100%;
+}
+
+.vz-tier-n {
+  font-size: 12px;
+  color: var(--ink-3, #8a795d);
+  text-align: right;
+}
+
+/* ---------- 范围对比 ---------- */
+
+.vz-compare-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--edge-soft, rgba(36, 29, 18, 0.32));
+}
+
+.vz-compare-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vz-compare-summary b {
+  font-size: 12px;
+}
+
+.vz-vs {
+  color: var(--ink-4, #a99878);
+  margin: 0 2px;
+}
+
+.vz-vs-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 108px minmax(0, 1fr);
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-3, #8a795d);
+  padding: 4px 0;
+}
+
+.vz-vs-head span:last-child {
+  text-align: right;
+}
+
+.vz-vs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 108px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.vz-vs-side {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.vz-vs-side.right {
+  justify-content: flex-end;
+}
+
+.vz-vs-bar {
+  flex: 1;
+  min-width: 0;
+  height: 14px;
+  border: 1px solid var(--ink, #241d12);
+  background: var(--surface, #fffaf0);
+  overflow: hidden;
+  display: flex;
+}
+
+.vz-vs-side.left .vz-vs-bar {
+  justify-content: flex-end;
+}
+
+.vz-vs-side.left .vz-vs-bar i {
+  background: var(--ink, #241d12);
+}
+
+.vz-vs-side.right .vz-vs-bar i {
+  background: var(--accent, #d95f2b);
+}
+
+.vz-vs-bar i {
+  display: block;
+  height: 100%;
+}
+
+.vz-vs-n {
+  flex: none;
+  width: 40px;
+  font-size: 12px;
+  color: var(--ink-2, #5f5138);
+}
+
+.vz-vs-side.right .vz-vs-n {
+  text-align: right;
+}
+
+.vz-vs-mid {
+  font-size: 12px;
+  text-align: center;
+  color: var(--ink-2, #5f5138);
+}
+
+/* ---------- 权益分布 ---------- */
+
+.vz-equity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 0;
+  border-bottom: 2px solid var(--edge-soft, rgba(36, 29, 18, 0.32));
+}
+
+.vz-equity-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.vz-chart {
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+}
+
+.vz-chart-bar {
+  fill: var(--a-fold, #6f8aa6);
+}
+
+.vz-chart-bar.hi {
+  fill: var(--a-call, #2f7d4f);
+}
+
+.vz-chart-axis {
+  stroke: var(--ink, #241d12);
+  stroke-width: 1;
+}
+
+.vz-chart-mean {
+  stroke: var(--accent, #d95f2b);
+  stroke-width: 2;
+}
+
+.vz-chart-label {
+  font-size: 8px;
+  fill: var(--ink-3, #8a795d);
+  font-family: var(--font);
+}
+
+.vz-progress {
+  height: 12px;
+  border: 2px solid var(--ink, #241d12);
+  background: var(--surface-2, #f1e8d2);
+  overflow: hidden;
+}
+
+.vz-progress-bar {
+  display: block;
+  height: 100%;
+  background: var(--accent, #d95f2b);
+  transition: width 60ms linear;
+}
+
+.vz-equity-error {
+  color: var(--a-raise, #d0442b);
+  font-size: 12px;
+}
+
+.vz-mix-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--ink-2, #5f5138);
+}
+
+.vz-mix-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vz-mix-legend i {
+  width: 12px;
+  height: 12px;
+  display: inline-block;
+  border: 1px solid var(--ink, #241d12);
+}
+
+.vz-tier-table {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 6px;
+  font-size: 12px;
+}
+
+.vz-tt-head,
+.vz-tt-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+
+.vz-tt-head {
+  color: var(--ink-3, #8a795d);
+  border-bottom: 1px solid var(--edge-soft, rgba(36, 29, 18, 0.32));
+  padding-bottom: 2px;
+}
+
+.vz-tt-row small {
+  color: var(--ink-3, #8a795d);
+  font-size: 12px;
+}
+
+/* ---------- 手机 ---------- */
+
+.vz-overlay-mobile .vz-head {
+  padding: 6px 8px;
+}
+
+.vz-overlay-mobile .vz-head-left b {
+  font-size: 12px;
+}
+
+.vz-overlay-mobile .vz-tag {
+  display: none;
+}
+
+.vz-overlay-mobile .vz-body {
+  padding: 8px 8px 20px;
+}
+
+.vz-overlay-mobile .vz-cd-row {
+  grid-template-columns: 62px minmax(0, 1fr) 84px;
+  grid-template-areas:
+    "name bar freq"
+    "name bar ev";
+  row-gap: 1px;
+}
+
+.vz-overlay-mobile .vz-cd-name {
+  grid-area: name;
+}
+
+.vz-overlay-mobile .vz-cd-bar {
+  grid-area: bar;
+}
+
+.vz-overlay-mobile .vz-cd-freq {
+  grid-area: freq;
+}
+
+.vz-overlay-mobile .vz-cd-ev {
+  grid-area: ev;
+}
+
+.vz-overlay-mobile .vz-glabel {
+  letter-spacing: -0.6px;
+  transform: scale(0.62);
+}
+
+.vz-overlay-mobile .vz-gletter {
+  transform: scale(0.62);
+}
+
+.vz-overlay-mobile .vz-compare-summary {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.vz-overlay-mobile .vz-vs-head,
+.vz-overlay-mobile .vz-vs-row {
+  grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr);
+  gap: 4px;
+}
+
+.vz-overlay-mobile .vz-vs-n {
+  width: 32px;
+}
+
+.vz-overlay-mobile .vz-tier {
+  grid-template-columns: 76px minmax(0, 1fr) 48px;
+  gap: 4px;
+}

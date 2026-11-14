@@ -9,7 +9,8 @@
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview",
     "e2e": "playwright test",
-    "gen:prototypes": "tsx src/prototypes/fixtures/gen.ts"
+    "gen:prototypes": "tsx src/prototypes/fixtures/gen.ts",
+    "gen:review-fixtures": "tsx scripts/gen-review-fixtures.mts"
   },
   "dependencies": {
     "@pp/advisor": "workspace:*",
