@@ -1,0 +1,459 @@
+// 局面快练出题器（T-36）。
+// 所有局面都先由 @pp/engine 推进到决策点，再交给 advisor 校验答案层级。
+// 这样出题器不会凭手工拼出一个引擎永远到不了的 Observation。
+import {
+  applyAction,
+  createTable,
+  observe,
+  sitDown,
+  startHand,
+  type Action,
+  type Observation,
+  type TableState,
+} from "@pp/engine";
+import {
+  combosOf,
+  FULL_DECK,
+  handClassOf,
+  isCard,
+  type Card,
+  type Rng,
+} from "@pp/evaluator";
+import {
+  createAdvisor,
+  type Advice,
+  type Advisor,
+  type FlopSolutionHit,
+  type ScenarioSpec,
+} from "@pp/advisor";
+import {
+  decodeFlopFile,
+  loadFlopSolution,
+  registerFlopIndex,
+  representativeOf,
+  type FlopSolution,
+  type FlopIndex,
+  type NodeStrategy,
+} from "@pp/solver";
+import {
+  PREFLOP_TABLES_ALL,
+  type Position6,
+  type PreflopTable,
+} from "@pp/strategy";
+import {
+  loadCoachData,
+  tagDecision,
+  type ConceptNode,
+} from "@pp/coach";
+import type { TrainingSpot } from "./types";
+import flopIndex from "../../../../data/flops/index.json";
+
+registerFlopIndex(flopIndex as FlopIndex);
+
+export interface GenerateSpotsOptions {
+  count: number;
+  rng: Rng;
+  focusConceptIds?: string[];
+  origins?: ("preflop" | "flop")[];
+}
+
+/** 6 人桌固定座位布局：第一手按钮在 0，顺时针为 SB、BB、UTG、HJ、CO。 */
+const SEAT_OF: Record<Position6, number> = {
+  BTN: 0,
+  SB: 1,
+  BB: 2,
+  UTG: 3,
+  HJ: 4,
+  CO: 5,
+};
+
+const POSITION_TEXT: Record<Position6, string> = {
+  BTN: "按钮位 BTN",
+  SB: "小盲 SB",
+  BB: "大盲 BB",
+  UTG: "枪口位 UTG",
+  HJ: "劫持位 HJ",
+  CO: "关煞位 CO",
+};
+
+/** 与 data/scenarios/6max-100bb.yaml 对齐的 8 个已入库翻牌场景。 */
+const FLOP_SCENARIOS: readonly ScenarioSpec[] = [
+  { id: "srp-btn-vs-bb", kind: "srp", pot: 550, effectiveStack: 9750, betTree: "medium", oop: { pos: "BB", action: "call" }, ip: { pos: "BTN", action: "raise" } },
+  { id: "srp-co-vs-bb", kind: "srp", pot: 550, effectiveStack: 9750, betTree: "medium", oop: { pos: "BB", action: "call" }, ip: { pos: "CO", action: "raise" } },
+  { id: "srp-hj-vs-bb", kind: "srp", pot: 450, effectiveStack: 9800, betTree: "medium", oop: { pos: "BB", action: "call" }, ip: { pos: "HJ", action: "raise" } },
+  { id: "srp-utg-vs-bb", kind: "srp", pot: 450, effectiveStack: 9800, betTree: "medium", oop: { pos: "BB", action: "call" }, ip: { pos: "UTG", action: "raise" } },
+  { id: "srp-sb-vs-bb", kind: "srp", pot: 600, effectiveStack: 9700, betTree: "medium", oop: { pos: "SB", action: "raise" }, ip: { pos: "BB", action: "call" } },
+  { id: "3bet-bb-vs-btn", kind: "3bet", pot: 2850, effectiveStack: 8600, betTree: "default", oop: { pos: "BB", action: "raise" }, ip: { pos: "BTN", action: "call" } },
+  { id: "3bet-sb-vs-btn", kind: "3bet", pot: 2400, effectiveStack: 8850, betTree: "default", oop: { pos: "SB", action: "raise" }, ip: { pos: "BTN", action: "call" } },
+  { id: "3bet-btn-vs-co", kind: "3bet", pot: 1650, effectiveStack: 9250, betTree: "default", oop: { pos: "CO", action: "call" }, ip: { pos: "BTN", action: "raise" } },
+];
+
+/** 这些是解库索引中的代表翻牌，按轮次取样可覆盖干燥、湿润、对子和同花面。 */
+const REPRESENTATIVE_FLOPS: readonly Card[][] = [
+  ["3h", "3d", "2c"],
+  ["4h", "3d", "2c"],
+  ["8c", "7d", "3c"],
+  ["Ac", "Kd", "Qc"],
+  ["Ah", "Jd", "9c"],
+  ["5h", "4d", "3c"],
+  ["Tc", "9d", "8c"],
+  ["Ad", "7c", "2c"],
+];
+
+const SOLUTION_CACHE = new Map<string, Promise<FlopSolutionHit>>();
+let generatorAdvisor: Advisor | null = null;
+let conceptsPromise: Promise<readonly ConceptNode[]> | null = null;
+
+function randomIndex(rng: Rng, n: number): number {
+  return Math.max(0, Math.min(n - 1, Math.floor(rng.next() * n)));
+}
+
+function pick<T>(rng: Rng, values: readonly T[]): T {
+  const value = values[randomIndex(rng, values.length)];
+  if (value === undefined) throw new Error("出题器候选为空");
+  return value;
+}
+
+function positionOfSeat(seat: number): Position6 {
+  const entry = (Object.entries(SEAT_OF) as [Position6, number][]).find(([, value]) => value === seat);
+  if (!entry) throw new Error(`未知座位 ${seat}`);
+  return entry[0];
+}
+
+function holeFromSolver(hand: string): [Card, Card] | null {
+  const raw = hand.split(":", 1)[0] ?? "";
+  if (raw.length !== 4) return null;
+  const a = raw.slice(0, 2) as Card;
+  const b = raw.slice(2, 4) as Card;
+  if (!isCard(a) || !isCard(b) || a === b) return null;
+  return [a, b];
+}
+
+function handScore(freqs: readonly number[]): number {
+  const top = Math.max(0, ...freqs);
+  // 频率混合点更值得练，但仍保留一部分清晰的价值/弃牌题。
+  return 0.35 + (1 - top) * 3.2 + top * 0.45;
+}
+
+function weightedPick<T>(rng: Rng, entries: readonly { value: T; weight: number }[]): T {
+  const total = entries.reduce((sum, item) => sum + Math.max(0, item.weight), 0);
+  if (total <= 0) return pick(rng, entries.map((item) => item.value));
+  let cursor = rng.next() * total;
+  for (const entry of entries) {
+    cursor -= Math.max(0, entry.weight);
+    if (cursor <= 0) return entry.value;
+  }
+  return entries[entries.length - 1]!.value;
+}
+
+function pickPreflopHole(table: PreflopTable, rng: Rng): [Card, Card] {
+  const entries: { value: [Card, Card]; weight: number }[] = [];
+  for (const [hc, frequencies] of Object.entries(table.strategy)) {
+    const combos = combosOf(hc as Parameters<typeof combosOf>[0]);
+    const score = handScore(Object.values(frequencies));
+    for (const cards of combos) entries.push({ value: [...cards] as [Card, Card], weight: score });
+  }
+  if (entries.length === 0) return ["As", "Kd"];
+  return weightedPick(rng, entries);
+}
+
+function deckWithAssignments(assignments: ReadonlyMap<number, Card>, board: readonly Card[] = []): Card[] {
+  const out: (Card | null)[] = Array.from({ length: FULL_DECK.length }, () => null);
+  const used = new Set<Card>();
+  for (const [slot, card] of assignments) {
+    if (out[slot] !== null || used.has(card)) throw new Error("出题器生成了重复牌");
+    out[slot] = card;
+    used.add(card);
+  }
+  board.forEach((card, i) => {
+    const slot = 12 + i;
+    if (out[slot] !== null || used.has(card)) throw new Error("公共牌与底牌冲突");
+    out[slot] = card;
+    used.add(card);
+  });
+  const rest = FULL_DECK.filter((card) => !used.has(card));
+  let cursor = 0;
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] === null) out[i] = rest[cursor++]!;
+  }
+  return out as Card[];
+}
+
+function holeSlots(seat: number): [number, number] {
+  // beginHand 的 dealOrder 在第一手按钮 0 时为 [1,2,3,4,5,0]。
+  const order = [1, 2, 3, 4, 5, 0];
+  const first = order.indexOf(seat);
+  if (first < 0) throw new Error(`未知发牌座位 ${seat}`);
+  return [first, 6 + first];
+}
+
+function initialState(heroSeat: number, hero: [Card, Card], board: readonly Card[] = []): TableState {
+  let table = createTable({ maxSeats: 6, smallBlind: 50, bigBlind: 100 });
+  for (let seat = 0; seat < 6; seat++) {
+    table = sitDown(table, seat, { playerId: `p${seat}`, name: positionOfSeat(seat), stack: 10_000 });
+  }
+  const slots = holeSlots(heroSeat);
+  const deck = deckWithAssignments(new Map([[slots[0], hero[0]], [slots[1], hero[1]]]), board);
+  return startHand(table, { next: () => 0.5 }, { deck });
+}
+
+function actorOf(state: TableState): number {
+  const actor = state.hand?.toAct;
+  if (actor === null || actor === undefined) throw new Error("牌局已经没有行动者");
+  return actor;
+}
+
+function foldUntil(state: TableState, target: number): TableState {
+  let next = state;
+  for (let i = 0; i < 12 && next.hand?.toAct !== target; i++) {
+    next = applyAction(next, actorOf(next), { type: "fold" });
+  }
+  if (next.hand?.toAct !== target) throw new Error(`无法推进到座位 ${target}`);
+  return next;
+}
+
+function raiseSize(pos: Position6, level: "open" | "threebet" | "fourbet", allin = false): number {
+  if (allin) return 10_000;
+  if (level === "open") return pos === "SB" ? 300 : pos === "UTG" || pos === "HJ" ? 200 : 250;
+  if (level === "threebet") return pos === "BB" ? 1_400 : pos === "SB" ? 1_150 : 750;
+  return 2_800;
+}
+
+function preflopObservation(tableSpec: PreflopTable, hero: [Card, Card]): Observation {
+  const spot = tableSpec.spot;
+  const heroSeat = SEAT_OF[spot.hero];
+  let state = initialState(heroSeat, hero);
+  const raise = (position: Position6, level: "open" | "threebet" | "fourbet", allin = false) => {
+    state = foldUntil(state, SEAT_OF[position]);
+    state = applyAction(state, SEAT_OF[position], { type: "raise", to: raiseSize(position, level, allin) });
+  };
+  if (spot.kind === "rfi") {
+    state = foldUntil(state, heroSeat);
+  } else if (spot.kind === "vs-rfi") {
+    raise(spot.opener, "open");
+    state = foldUntil(state, heroSeat);
+  } else if (spot.kind === "vs-3bet") {
+    raise(spot.hero, "open");
+    raise(spot.threeBettor, "threebet");
+    state = foldUntil(state, heroSeat);
+  } else if (spot.kind === "vs-4bet") {
+    // 4bet 表的 fourBettor 是开池者，hero 是中间的 3bettor。
+    raise(spot.fourBettor, "open");
+    raise(spot.hero, "threebet");
+    raise(spot.fourBettor, "fourbet", spot.facing === "allin");
+    state = foldUntil(state, heroSeat);
+  } else {
+    throw new Error("快练暂不生成 vs-5bet");
+  }
+  return observe(state, heroSeat);
+}
+
+function scenarioPreflopLine(state: TableState, scenario: ScenarioSpec): TableState {
+  const oop = SEAT_OF[scenario.oop.pos];
+  const ip = SEAT_OF[scenario.ip.pos];
+  // 只使用解库文件对应的翻前主线；行动金额与场景 pot/effectiveStack 精确一致。
+  if (scenario.kind === "srp") {
+    const opener = scenario.ip.action === "raise" ? ip : oop;
+    state = foldUntil(state, opener);
+    state = applyAction(state, opener, { type: "raise", to: scenario.pot === 600 ? 300 : scenario.pot === 450 ? 200 : 250 });
+    const caller = opener === ip ? oop : ip;
+    state = foldUntil(state, caller);
+    state = applyAction(state, caller, { type: "call" });
+  } else {
+    const opener = ip;
+    state = foldUntil(state, opener);
+    state = applyAction(state, opener, { type: "raise", to: 250 });
+    const threeBettor = oop;
+    state = foldUntil(state, threeBettor);
+    state = applyAction(state, threeBettor, { type: "raise", to: scenario.id === "3bet-bb-vs-btn" ? 1_400 : scenario.id === "3bet-sb-vs-btn" ? 1_150 : 750 });
+    state = foldUntil(state, opener);
+    state = applyAction(state, opener, { type: "call" });
+  }
+  return state;
+}
+
+function pickFlopNode(solution: FlopSolution, mode: "oop" | "ip-check" | "ip-cbet"): NodeStrategy | null {
+  if (mode === "oop") return solution.root.kind === "decision" ? solution.root : null;
+  const child = solution.root.children?.[mode === "ip-check" ? 0 : 1];
+  return child?.kind === "decision" ? child : null;
+}
+
+function pickFlopHole(node: NodeStrategy, rng: Rng): [Card, Card] | null {
+  const entries = (node.hands ?? [])
+    .map((hand) => ({ value: holeFromSolver(hand.hand), weight: handScore(hand.freqs) }))
+    .filter((item): item is { value: [Card, Card]; weight: number } => item.value !== null);
+  return entries.length > 0 ? weightedPick(rng, entries) : null;
+}
+
+function flopObservation(
+  scenario: ScenarioSpec,
+  mode: "oop" | "ip-check" | "ip-cbet",
+  hero: [Card, Card],
+  board: readonly Card[],
+): Observation {
+  const heroSeat = SEAT_OF[mode === "oop" ? scenario.oop.pos : scenario.ip.pos];
+  let state = initialState(heroSeat, hero, board);
+  state = scenarioPreflopLine(state, scenario);
+  const oopSeat = SEAT_OF[scenario.oop.pos];
+  if (mode === "ip-check") {
+    state = applyAction(state, oopSeat, { type: "check" });
+  } else if (mode === "ip-cbet") {
+    const root = state.hand?.toAct === oopSeat;
+    if (!root) throw new Error("解库场景翻牌先行动者不一致");
+    state = applyAction(state, oopSeat, { type: "bet", to: 182 });
+  }
+  return observe(state, heroSeat);
+}
+
+async function solutionOf(scenario: ScenarioSpec, flop: readonly Card[]): Promise<FlopSolutionHit> {
+  const key = `${scenario.id}|${flop.join("")}`;
+  const hit = SOLUTION_CACHE.get(key);
+  if (hit) return hit;
+  const promise = (async (): Promise<FlopSolutionHit> => {
+    const rep = representativeOf(flop);
+    if (typeof window !== "undefined") {
+      const response = await fetch(`/data/solves/lib/${scenario.id}/${rep.flop.join("")}.ppflop`);
+      if (!response.ok) throw new Error(`解库文件 HTTP ${response.status}`);
+      const solution = await decodeFlopFile(new Uint8Array(await response.arrayBuffer()));
+      return { exact: rep.exact, flop: rep.flop, solution };
+    }
+    return loadFlopSolution(scenario.id, flop, { lib: "lib" });
+  })();
+  SOLUTION_CACHE.set(key, promise);
+  return promise;
+}
+
+function getGeneratorAdvisor(): Advisor {
+  if (generatorAdvisor) return generatorAdvisor;
+  generatorAdvisor = createAdvisor({
+    solver: null,
+    scenarios: [...FLOP_SCENARIOS],
+    solveLib: { load: (scenarioId, flop) => solutionOf(FLOP_SCENARIOS.find((s) => s.id === scenarioId)!, flop) },
+  });
+  return generatorAdvisor;
+}
+
+function spotLabel(obs: Observation, advice: Advice): string {
+  const hero = positionOfSeat(obs.seat);
+  const board = obs.board.length > 0 ? ` · 翻牌 ${obs.board.join(" ")}` : "";
+  return `${POSITION_TEXT[hero]} · ${obs.street === "preflop" ? "翻前决策" : "翻牌决策"}${board}`;
+}
+
+async function conceptsOf(): Promise<readonly ConceptNode[]> {
+  conceptsPromise ??= loadCoachData().then((data) => data.concepts);
+  return conceptsPromise;
+}
+
+async function makePreflopCandidate(table: PreflopTable, rng: Rng, concepts: readonly ConceptNode[]): Promise<{ spot: TrainingSpot; advice: Advice } | null> {
+  const hole = pickPreflopHole(table, rng);
+  let obs: Observation;
+  try {
+    obs = preflopObservation(table, hole);
+  } catch {
+    return null;
+  }
+  let advice: Advice;
+  try {
+    advice = await getGeneratorAdvisor().advise(obs);
+  } catch {
+    return null;
+  }
+  if (advice.layer !== "L1" || !obs.legal) return null;
+  const conceptIds = tagDecision(obs, advice.spot, concepts);
+  const id = `gen:preflop:${table.id}:${hole.join("")}`;
+  return { spot: { id, obs, heroSeat: obs.seat, origin: "preflop", conceptIds, label: spotLabel(obs, advice) }, advice };
+}
+
+async function makeFlopCandidate(
+  scenario: ScenarioSpec,
+  mode: "oop" | "ip-check" | "ip-cbet",
+  flop: readonly Card[],
+  rng: Rng,
+  concepts: readonly ConceptNode[],
+): Promise<{ spot: TrainingSpot; advice: Advice } | null> {
+  let hit: FlopSolutionHit;
+  try {
+    hit = await solutionOf(scenario, flop);
+  } catch {
+    return null;
+  }
+  const node = pickFlopNode(hit.solution, mode);
+  if (!node) return null;
+  const hole = pickFlopHole(node, rng);
+  if (!hole) return null;
+  let obs: Observation;
+  try {
+    obs = flopObservation(scenario, mode, hole, flop);
+  } catch {
+    return null;
+  }
+  let advice: Advice;
+  try {
+    advice = await getGeneratorAdvisor().advise(obs);
+  } catch {
+    return null;
+  }
+  if (advice.layer !== "L2" || !obs.legal) return null;
+  const conceptIds = tagDecision(obs, advice.spot, concepts);
+  const labelMode = mode === "oop" ? "OOP 先行动" : mode === "ip-check" ? "IP 面对过牌" : "IP 面对持续下注";
+  const id = `gen:flop:${scenario.id}:${flop.join("")}:${mode}:${hole.join("")}`;
+  return {
+    spot: { id, obs, heroSeat: obs.seat, origin: "flop", conceptIds, label: `${labelMode} · ${spotLabel(obs, advice)}` },
+    advice,
+  };
+}
+
+/**
+ * 生成一组可直接交给 SpotTrainer 的局面。
+ * focusConceptIds 会优先保留命中标签的题；候选不足时才用相近题补足。
+ */
+export async function generateSpots(opts: GenerateSpotsOptions): Promise<TrainingSpot[]> {
+  const count = Math.max(0, Math.floor(opts.count));
+  if (count === 0) return [];
+  const origins = opts.origins?.length ? [...new Set(opts.origins)] : ["preflop", "flop"];
+  const focus = new Set(opts.focusConceptIds ?? []);
+  const concepts = await conceptsOf();
+  const out: TrainingSpot[] = [];
+  const accepted = new Set<string>();
+  const targetModes: ("oop" | "ip-check" | "ip-cbet")[] = ["oop", "ip-check", "ip-cbet"];
+  const allPreflopTables = PREFLOP_TABLES_ALL.filter((table) => ["rfi", "vs-rfi", "vs-3bet", "vs-4bet"].includes(table.spot.kind));
+  const focusedPreflopTables = allPreflopTables.filter((table) => {
+    if (focus.size === 0) return false;
+    return [...focus].some((id) =>
+      (id === "preflop.rfi" && table.spot.kind === "rfi") ||
+      (id === "preflop.3bet" && table.spot.kind === "vs-3bet") ||
+      (id === "preflop.4bet" && table.spot.kind === "vs-4bet") ||
+      (id === "preflop.vs3bet" && table.spot.kind === "vs-3bet") ||
+      (id === "preflop.vs4bet" && table.spot.kind === "vs-4bet") ||
+      (id === "preflop"),
+    );
+  });
+  const forcePreflopFocus = focusedPreflopTables.length > 0 && origins.includes("preflop");
+  let attempts = 0;
+  const maxAttempts = Math.max(80, count * 80);
+
+  while (out.length < count && attempts++ < maxAttempts) {
+    const origin = forcePreflopFocus
+      ? "preflop"
+      : origins[out.length < origins.length ? out.length : randomIndex(opts.rng, origins.length)]!;
+    let candidate: { spot: TrainingSpot; advice: Advice } | null = null;
+    if (origin === "preflop") {
+      const tables = forcePreflopFocus ? focusedPreflopTables : allPreflopTables;
+      candidate = await makePreflopCandidate(pick(opts.rng, tables), opts.rng, concepts);
+    } else {
+      const scenario = pick(opts.rng, FLOP_SCENARIOS);
+      const mode = targetModes[out.length % targetModes.length]!;
+      const flop = pick(opts.rng, REPRESENTATIVE_FLOPS);
+      candidate = await makeFlopCandidate(scenario, mode, flop, opts.rng, concepts);
+    }
+    if (!candidate || accepted.has(candidate.spot.id)) continue;
+    const focused = focus.size === 0 || candidate.spot.conceptIds.some((id) => focus.has(id));
+    // 前半段只收命中 focus 的题，后半段允许相近题补足，避免死循环。
+    if (focus.size > 0 && !focused && attempts < Math.floor(maxAttempts * 0.55)) continue;
+    accepted.add(candidate.spot.id);
+    out.push(candidate.spot);
+  }
+  return out;
+}
+
+export { FLOP_SCENARIOS, REPRESENTATIVE_FLOPS };

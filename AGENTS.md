@@ -13,6 +13,7 @@
 - `pnpm build:solver` 编求解器产物（原生 CLI + `packages/solver/wasm/`），源码没变时秒退。
 - `pnpm test` 跑 fast 组 + net 组（apps/server 联机对局，需独占窗口，<60s）；`pnpm test:slow` 跑 slow 组（求解器、10 万手基准、drills 全量）。
 - 结构见 PLAN.md 第 11.2 节。已有：`packages/evaluator`（牌、随机数、牌力评估、胜率）、`packages/engine`（规则引擎）。
+- 局面快练位于 `apps/web/src/training/spots.ts` 与 `SpotTrainer.tsx`（出题器先用引擎推进局面，再由 advisor 校验 L1/L2 答案）。
 
 ## 约定
 
