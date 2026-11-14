@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameView, Speed } from "../game/controller";
-import { integerScale, type LayoutMode } from "../game/layout";
+import { displayScale, type LayoutMode } from "../game/layout";
 import { TableRenderer } from "../render/tableRenderer";
 
 interface Props {
@@ -22,7 +22,9 @@ export function PokerCanvas({ view, mode, speed }: Props) {
     if (!host) return;
     const measure = (): void => {
       const rect = host.getBoundingClientRect();
-      setScale(integerScale(mode, Math.max(1, rect.width - 8), Math.max(1, rect.height - 8)));
+      // 牌桌留出边框/阴影的余量；PC 取可用区域的最大等比尺寸，手机和平板仍是整数倍。
+      const margin = mode === "pc" ? 20 : 8;
+      setScale(displayScale(mode, Math.max(1, rect.width - margin), Math.max(1, rect.height - margin)));
     };
     measure();
     const observer = new ResizeObserver(measure);

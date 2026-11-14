@@ -3,6 +3,7 @@ import type { GameController, GameView, Speed } from "../game/controller";
 import { SPEED_LABELS } from "../game/controller";
 import { layoutFor, type LayoutMode } from "../game/layout";
 import { ActionBar } from "./ActionBar";
+import { MiniCard } from "./MiniCard";
 import { PokerCanvas } from "./PokerCanvas";
 import { ResultPanel } from "./ResultPanel";
 import { CoachPanel } from "../hud";
@@ -164,6 +165,7 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
           onPointerDown={onDrawerPointerDown}
           onPointerUp={onDrawerPointerUp}
         >
+          {mode === "mobile" && drawerExpanded ? <MobileHandSummary view={view} /> : null}
           <CoachPanel
             view={view}
             mode={coachMode}
@@ -224,6 +226,33 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
       {proOpen && view.advice && view.coachObservation ? (
         <ProOverlay advice={view.advice} obs={view.coachObservation} mode={coachMode} layout={mode === "pc" ? "pc" : "mobile"} onClose={() => setProOpen(false)} />
       ) : null}
+    </div>
+  );
+}
+
+function MobileHandSummary({ view }: { view: GameView }) {
+  const hero = view.seats.find((seat) => seat.isHero);
+  const callAmount = view.legal?.callAmount ?? 0;
+  return (
+    <div className="hud-hand-summary" data-testid="hud-hand-summary">
+      <div className="hud-hand-summary-cards">
+        <div className="hud-hand-summary-group">
+          <span className="hud-hand-summary-label">手牌</span>
+          <span className="hud-hand-summary-card-row">
+            {hero?.holeCards?.map((card) => <MiniCard key={card} card={card} />) ?? <span>—</span>}
+          </span>
+        </div>
+        <div className="hud-hand-summary-group hud-hand-summary-group--board">
+          <span className="hud-hand-summary-label">公共牌</span>
+          <span className="hud-hand-summary-card-row">
+            {view.board.length > 0 ? view.board.map((card) => <MiniCard key={card} card={card} />) : <span>—</span>}
+          </span>
+        </div>
+      </div>
+      <div className="hud-hand-summary-meta">
+        <span>底池 <b>{view.pot}</b></span>
+        <span>需跟注 <b>{callAmount}</b></span>
+      </div>
     </div>
   );
 }

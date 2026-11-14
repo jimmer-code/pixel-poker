@@ -4,7 +4,7 @@ export type LayoutMode = "pc" | "tablet" | "mobile";
 /**
  * - tablet：接近方形的大屏（折叠屏展开 884×1000 等）。用 425×340 的基础分辨率 ×2，
  *   让牌桌宽度达到视口 85% 以上；教练面板改为底部抽屉。
- * - pc：横向大屏，480×270 ×整数倍 + 右侧教练面板。
+ * - pc：横向大屏，480×270 按左侧可用区域等比显示 + 右侧教练面板。
  * - mobile：竖屏窄屏，270×480 ×整数倍 + 底部抽屉。
  */
 export function layoutFor(width: number, height: number): LayoutMode {
@@ -33,4 +33,20 @@ export function integerScale(
   const base = BASE_SIZE[mode];
   const fit = Math.min(availableWidth / base.width, availableHeight / base.height);
   return Math.max(1, Math.floor(fit));
+}
+
+/**
+ * 牌桌在不同上下文的显示缩放：手机/平板坚持整数倍，PC 用可用宽高的最大等比尺寸。
+ * PC 左侧区域在 1280px 宽时只有约 800px，整数倍会退回 1×，导致牌桌明显偏小；
+ * 最近邻采样仍由 Pixi 画布保持，手机的像素字体和牌桌则不经过非整数缩放。
+ */
+export function displayScale(
+  mode: LayoutMode,
+  availableWidth: number,
+  availableHeight: number,
+): number {
+  if (mode !== "pc") return integerScale(mode, availableWidth, availableHeight);
+  const base = BASE_SIZE[mode];
+  const fit = Math.min(availableWidth / base.width, availableHeight / base.height);
+  return Math.max(1, fit);
 }

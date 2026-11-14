@@ -1823,6 +1823,81 @@ input[type="number"] {
   display: none;
 }
 
+.hud-hand-summary {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border-bottom: 2px solid var(--ink);
+  background: var(--surface-2);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.hud-hand-summary-cards,
+.hud-hand-summary-group,
+.hud-hand-summary-card-row,
+.hud-hand-summary-meta {
+  display: flex;
+  align-items: center;
+}
+
+.hud-hand-summary-cards {
+  min-width: 0;
+  gap: 10px;
+}
+
+.hud-hand-summary-group {
+  min-width: 0;
+  gap: 4px;
+}
+
+.hud-hand-summary-group--board {
+  flex: 1;
+}
+
+.hud-hand-summary-label {
+  flex: 0 0 auto;
+  color: var(--ink-2);
+}
+
+.hud-hand-summary-card-row {
+  min-width: 0;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.hud-hand-summary .mini-card {
+  display: inline-flex;
+  flex: 0 0 22px;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 22px;
+  height: 28px;
+  padding: 1px 2px;
+  font-size: 12px;
+  line-height: 12px;
+}
+
+.hud-hand-summary .mini-rank {
+  align-self: flex-start;
+}
+
+.hud-hand-summary .mini-suit {
+  align-self: flex-end;
+}
+
+.hud-hand-summary-meta {
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 5px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--edge-soft);
+  color: var(--ink-2);
+}
+
+.hud-hand-summary-meta b {
+  color: var(--ink);
+}
+
 .hud-grip {
   position: absolute;
   top: 3px;
@@ -2018,9 +2093,26 @@ input[type="number"] {
     margin: 8px;
   }
 
-  /* 展开讲解时把竖向牌桌压进剩余高度，仍让 hero 手牌留在视口内。 */
-  .game-screen[data-layout="mobile"] .game-main[data-coach-expanded="true"] .poker-canvas {
-    transform: scaleY(0.45);
-    transform-origin: top center;
+  /* 全屏讲解盖在牌桌上，牌桌保持原始纵横比；动作条有更高层级，继续常驻底部。 */
+  .game-screen[data-layout="mobile"] .mobile-drawer[data-expanded="true"] {
+    position: absolute;
+    top: 38px;
+    right: 8px;
+    bottom: 0;
+    left: 8px;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    overflow: hidden auto;
+    padding-bottom: 220px;
+  }
+
+  .game-screen[data-layout="mobile"] .mobile-drawer[data-expanded="true"] .hud-panel {
+    flex: 0 0 auto;
+    overflow: visible;
   }
 }

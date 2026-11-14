@@ -4,6 +4,8 @@ import { extname, relative, resolve, sep } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
+const e2eServerPort = process.env.PP_E2E_SERVER_PORT ?? "8791";
+
 // packages/advisor/src/env/browser.ts 建求解 Worker 的写法有两个打包问题：
 // 1) `new URL("../../solver/src/worker.ts", import.meta.url)` 少了一级 ../
 //    （实际指向 packages/advisor/solver/，dev 和 build 下都是 404）；
@@ -109,8 +111,8 @@ export default defineConfig({
     headers: crossOriginIsolation,
     // 联机开发代理：/api 建房、/ws 牌局（apps/server 默认监听 8791）。
     proxy: {
-      "/api": { target: "http://127.0.0.1:8791", changeOrigin: true },
-      "/ws": { target: "ws://127.0.0.1:8791", ws: true },
+      "/api": { target: `http://127.0.0.1:${e2eServerPort}`, changeOrigin: true },
+      "/ws": { target: `ws://127.0.0.1:${e2eServerPort}`, ws: true },
     },
   },
   preview: { headers: crossOriginIsolation },

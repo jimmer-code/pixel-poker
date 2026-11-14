@@ -172,7 +172,7 @@ export function CoachPanel({
             ) : null}
           </div>
 
-          {explanation.counterfactual ? <div className="hud-counterfactual" data-testid="hud-counterfactual"><b>换个条件</b><span>{renderSegments(explanation.counterfactual, explanation.numbers, setNumber, setTerm)}</span></div> : null}
+          {explanation.counterfactual ? <div className="hud-counterfactual" data-testid="hud-counterfactual"><span>{renderSegments(explanation.counterfactual, explanation.numbers, setNumber, setTerm)}</span></div> : null}
 
           <div className="hud-actions-row">
             <button type="button" className="hud-pro-button" data-testid="pro-view-button" onClick={onOpenPro} disabled={!view.advice || !view.coachObservation}>专业视图</button>
@@ -258,11 +258,21 @@ function LedgerView({ ledger }: { ledger: NonNullable<GameView["explanation"]>["
 
 function renderSegments(segments: TextSeg[], numbers: Record<string, NumberRef>, onNumber: (number: NumberRef) => void, onTerm: (term: string) => void): ReactNode {
   return segments.map((segment, index) => {
-    if (segment.t === "text") return <span key={index}>{segment.text}</span>;
+    if (segment.t === "text") return <span key={index}>{normalizeTextSegment(segment.text, index, segments, numbers)}</span>;
     if (segment.t === "term") return <button type="button" className="hud-term" key={index} onClick={() => onTerm(segment.text)}>{segment.text}</button>;
     const number = numbers[segment.id];
     return number ? <button type="button" className="hud-number" key={index} data-testid={`number-${number.id}`} onClick={() => onNumber(number)}>{number.display.simple}</button> : null;
   });
+}
+
+/** 注入 fixture 允许把单位写进 display；避免模板再接一个「张」时出现重复单位。 */
+function normalizeTextSegment(text: string, index: number, segments: TextSeg[], numbers: Record<string, NumberRef>): string {
+  if (index === 0) return text;
+  const previous = segments[index - 1];
+  if (!previous || previous.t !== "num") return text;
+  const number = numbers[previous.id];
+  if (number?.unit !== "count" || !number.display.simple.trimEnd().endsWith("张")) return text;
+  return text.replace(/^(\s*)张(?=\s|outs|牌|$)/, "$1");
 }
 
 function DecisionReviewCard({ review, numbers, onNumber, onTerm }: { review: NonNullable<GameView["decisionReview"]>; numbers: Record<string, NumberRef>; onNumber: (number: NumberRef) => void; onTerm: (term: string) => void }) {
