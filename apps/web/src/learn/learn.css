@@ -1618,6 +1618,7 @@
   background: var(--surface);
   box-shadow: 4px 4px 0 var(--shadow);
   padding: 8px;
+  overflow: visible;
 }
 
 .learn-radar {
@@ -1724,9 +1725,15 @@
 }
 
 .learn-concept-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
   white-space: nowrap;
+}
+
+.learn-latin-token {
+  font-family: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", sans-serif;
+  font-synthesis: none;
 }
 
 .learn-concept-tier {
@@ -2299,6 +2306,10 @@
 /* SVG 标签使用 presentation attribute 时也要落在像素字体的整数倍网格上。 */
 .learn-radar text {
   font-size: 12px !important;
+}
+
+.learn-radar {
+  overflow: visible;
 }
 
 .learn-screen .learn-btn-sm,

@@ -199,6 +199,8 @@ export class GameController {
   private readonly heroAutoRebuy: boolean;
   private readonly holdShowdownMs: number | null;
   private readonly asyncDecideTimeoutMs: number;
+  private readonly pendingAutoplayAdvice = new Set<Promise<void>>();
+  private allowPendingTrainingRecords = false;
   private hudAdvisor: Advisor | null = null;
   private coachEnabled: boolean;
   private coachMode: ExplainMode;
@@ -356,8 +358,16 @@ export class GameController {
     this.heroResolve = null;
     this.rebuyResolve?.();
     this.rebuyResolve = null;
+    this.allowPendingTrainingRecords = false;
     this.thinkingSeat = null;
     this.emit();
+  }
+
+  /** 等待自动打牌期间尚未落库的 hero 训练记录。 */
+  async waitForTrainingRecords(): Promise<void> {
+    this.allowPendingTrainingRecords = true;
+    await Promise.all([...this.pendingAutoplayAdvice]);
+    this.allowPendingTrainingRecords = false;
   }
 
   /** 玩家动作。未轮到玩家或动作非法时返回 false，不改变状态。 */
@@ -538,14 +548,16 @@ export class GameController {
           if (!this.applySafely(seat, chosenAction)) return false;
         }
         if (heroAdvicePromise) {
-          void heroAdvicePromise.then((advice) => {
+          const recordTask = heroAdvicePromise.then((advice) => {
             if (!advice) return;
-            if (!this.running || this.state.hand?.id !== hand.id) {
+            if ((!this.running && !this.allowPendingTrainingRecords) || (!this.allowPendingTrainingRecords && this.state.hand?.id !== hand.id)) {
               noteTrainingDrop("late");
               return;
             }
-            this.recordHeroDecision(obs, advice, chosenAction);
+            return this.recordHeroDecision(obs, advice, chosenAction);
           });
+          this.pendingAutoplayAdvice.add(recordTask);
+          void recordTask.finally(() => this.pendingAutoplayAdvice.delete(recordTask));
           // 让出一次事件循环给 L1/L4 等快速 advice；L3 慢算仍不会拖住自动牌局。
           await Promise.race([heroAdvicePromise, new Promise<void>((resolve) => setTimeout(resolve, 0))]);
         }
@@ -815,9 +827,9 @@ export class GameController {
     return this.coachEnabled || this.hudAdvisor !== null || typeof window !== "undefined";
   }
 
-  private recordHeroDecision(obs: Observation, advice: Advice, action: Action): void {
+  private recordHeroDecision(obs: Observation, advice: Advice, action: Action): Promise<void> {
     const spot = makeSpotFromObs(obs, HERO_SEAT, "hand");
-    void recordDecision({ kind: "table", spot, advice, action }).catch(() => {
+    return recordDecision({ kind: "table", spot, advice, action }).then(() => undefined).catch(() => {
       // 存储故障降级后仍不应卡住牌局；统计仅用于诊断。
       noteTrainingDrop("failed");
     });

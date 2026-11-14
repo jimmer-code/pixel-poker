@@ -84,6 +84,12 @@ export function makeNum(
 /** numbers 收集器：add 返回 NumberRef 并登记，保证模板引用的 id 都在 numbers 里。 */
 export class NumberBag {
   readonly map: Record<string, NumberRef> = {};
+  readonly displayBigBlind: number | null;
+
+  constructor(displayBigBlind?: number) {
+    this.displayBigBlind = displayBigBlind !== undefined && displayBigBlind > 0 ? displayBigBlind : null;
+  }
+
   add(
     id: string,
     unit: NumberRef["unit"],
@@ -93,6 +99,11 @@ export class NumberBag {
     substituted?: string,
   ): NumberRef {
     const n = makeNum(id, unit, value, source, formula, substituted);
+    if (unit === "chips" && this.displayBigBlind !== null) {
+      const bb = value / this.displayBigBlind;
+      const text = `${Math.abs(bb - Math.round(bb)) < 0.005 ? Math.round(bb) : bb.toFixed(1)}bb`;
+      n.display = { simple: text, pro: text };
+    }
     this.map[id] = n;
     return n;
   }

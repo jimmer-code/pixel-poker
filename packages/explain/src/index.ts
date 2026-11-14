@@ -91,6 +91,8 @@ export interface ExplainOptions {
   rng?: Rng;
   /** 评级阈值；缺省读 data/coach/grading.yaml。 */
   grading?: GradingConfig;
+  /** 当前局面的大盲；提供后，讲解里的筹码数字显示为 bb。 */
+  bigBlind?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -185,7 +187,7 @@ interface Ctx {
 }
 
 function makeCtx(data: ExplainData, opts: ExplainOptions): Ctx {
-  const nums = new NumberBag();
+  const nums = new NumberBag(opts.bigBlind);
   const known = new Set(opts.knownConcepts ?? []);
   const rctx = (params: Record<string, string>): RenderCtx => ({
     numbers: nums.map,
@@ -360,7 +362,7 @@ export function explain(advice: Advice, obs: Observation, opts: ExplainOptions =
   const spot = advice.spot;
   const mode = opts.mode ?? "simple";
   const pro = mode === "pro";
-  const ctx = makeCtx(data, opts);
+  const ctx = makeCtx(data, { ...opts, bigBlind: opts.bigBlind ?? obs.bigBlind });
   const hole = obs.holeCards;
   const rng = opts.rng ?? defaultRng(obs);
   const opponents = oppSeats(obs);
@@ -826,7 +828,7 @@ export function explain(advice: Advice, obs: Observation, opts: ExplainOptions =
 /** 行动后点评。advice 是 hero 行动前那一刻的建议，action 是 hero 实际动作。 */
 export function explainDecision(
   advice: Advice,
-  _obs: Observation,
+  obs: Observation,
   action: Action,
   opts: ExplainOptions = {},
 ): DecisionReview {
@@ -842,7 +844,7 @@ export function explainDecision(
   const heroFreq = match.stats.reduce((s, x, i) => s + x.freq * (match.weights[i] ?? 0), 0);
   const inMix = gr.mixed && match.stats.length === 1 && heroFreq >= grading.mixedMinFreq;
 
-  const nums = new NumberBag();
+  const nums = new NumberBag(opts.bigBlind ?? obs.bigBlind);
   const best = topAction(spot);
   const src = `grade() · ${spot.source}`;
   nums.add("freqHero", "prob", heroFreq, src, "你的动作在策略里的频率", `${(heroFreq * 100).toFixed(1)}%`);

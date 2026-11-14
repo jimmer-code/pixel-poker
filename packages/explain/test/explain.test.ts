@@ -410,6 +410,14 @@ describe("自然频数：分母档位与配对", () => {
   });
 });
 
+describe("筹码显示", () => {
+  it("讲解数字在有大盲上下文时显示 bb，保留一位小数并去掉 .0", () => {
+    const bag = new NumberBag(100);
+    expect(bag.add("whole", "chips", 1400, "test").display.simple).toBe("14bb");
+    expect(bag.add("fraction", "chips", 1450, "test").display.simple).toBe("14.5bb");
+  });
+});
+
 // ---------- T-32：成牌名口语化 ----------
 
 describe("成牌名：madeHandText 按底牌/牌面关系翻成口语", () => {
@@ -527,12 +535,13 @@ describe("主动下注打磨：范围措辞跟阈值走、EV 说差值、动作�
     const adv = advicePaWith({ 0: heroStrongRange, 1: villainWeakRange }, { check: 310, bet: 388 });
     const eS = explain(adv, obsPaBase, { mode: "simple" });
     const evS = segsToText(stepOf(eS, "pa.ev")!.text, eS.numbers, "simple");
-    expect(evS).toContain("多赚 78");
+    expect(evS).toContain("多赚 0.8bb");
     expect(evS).not.toContain("388");
     const eP = explain(adv, obsPaBase, { mode: "pro" });
     const evP = segsToText(stepOf(eP, "pa.ev")!.text, eP.numbers, "pro");
-    expect(evP).toContain("388");
-    expect(evP).toContain("310");
+    expect(evP).toContain("0.8bb");
+    expect(evP).not.toContain("388");
+    expect(evP).not.toContain("310");
     expect(evP).toContain("含自己投入的份额");
     expect(eP.numbers["evDiff"]!.value).toBe(78);
   });

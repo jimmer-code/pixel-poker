@@ -32,6 +32,15 @@
   gap: 12px;
 }
 
+.st-table-top {
+  flex-wrap: wrap;
+}
+
+.st-pot {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .st-header {
   width: min(960px, 100%);
   margin: 0 auto 14px;
