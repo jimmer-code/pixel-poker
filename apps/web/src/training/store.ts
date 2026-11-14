@@ -206,6 +206,9 @@ export async function recordDecision(input: {
       grade: gr.grade,
       evLossPotPct: gr.evLossPotPct,
       evLossBb: gr.evLossBb,
+      ...(input.advice.headsUp !== undefined ? { headsUp: input.advice.headsUp } : {}),
+      ...(input.advice.scenarioId !== undefined ? { scenarioId: input.advice.scenarioId } : {}),
+      ...(input.advice.libHit !== undefined ? { libHit: input.advice.libHit } : {}),
     };
 
     let state = await readProgress();

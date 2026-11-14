@@ -34,7 +34,7 @@ export function AboutScreen({ onExit }: Props) {
               <a href={SOURCE_URL} target="_blank" rel="noreferrer noopener">
                 源代码（AGPL-3.0）
               </a>
-              <span className="about-todo">仓库还没公开，链接暂为占位。</span>
+              <span className="about-todo">仓库公开后会在这里提供项目链接。</span>
             </p>
           </section>
 

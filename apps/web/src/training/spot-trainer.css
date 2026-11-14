@@ -164,13 +164,13 @@
 
 .st-action-line {
   margin: 0;
-  overflow: hidden;
+  overflow: visible;
   color: rgba(255, 250, 240, .7);
   font-size: 12px;
   line-height: 20px;
   text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .st-answer,

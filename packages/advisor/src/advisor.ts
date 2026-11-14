@@ -399,6 +399,9 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
             iterations: track.solve.iterations,
           }
         : {}),
+      ...(track.scenario ? { scenarioId: track.scenario.id } : {}),
+      headsUp: track.headsUp,
+      libHit: track.libHit !== null,
       timing: { totalMs: performance.now() - t0, solveMs: track.solveMs },
     };
   };

@@ -145,6 +145,10 @@ export interface Advice {
   exploitabilityPct?: number;
   /** L3 实时求解已跑的迭代数；非 L3 结果无此字段。 */
   iterations?: number;
+  /** 翻后场景追踪信息；用于训练诊断。 */
+  scenarioId?: string;
+  headsUp?: boolean;
+  libHit?: boolean;
   timing: AdviceTiming;
   /**
    * 当前决策点上「行动方整个范围」每个组合的策略（热力图/范围对比用，2026-11-14 约定，T-28 填）。

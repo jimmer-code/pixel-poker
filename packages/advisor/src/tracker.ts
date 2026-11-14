@@ -607,16 +607,19 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       const kind = preflopRaises === 1 ? "srp" : preflopRaises === 2 ? "3bet" : null;
       if (kind && lastRaiser !== null) {
         const callerSeat = lastRaiser === oopSeat ? ipSeat : oopSeat;
+        // 解库场景统一按 1bb=100 筹码生成；实战桌可以使用任意盲注，
+        // 因此匹配前先换算到解库的筹码单位（默认桌是 1/2）。
+        const scenarioScale = 100 / Math.max(1, obs.bigBlind);
         scenario = matchScenario({
           scenarios: env.scenarios,
           kind,
           aggressorPos: positions.get(lastRaiser)!,
           callerPos: positions.get(callerSeat!)!,
-          pot: streetPotStart,
+          pot: streetPotStart * scenarioScale,
           effectiveStack: Math.min(
             (startStacks.get(oopSeat!) ?? 0) - totalCommitted(oopSeat!),
             (startStacks.get(ipSeat!) ?? 0) - totalCommitted(ipSeat!),
-          ),
+          ) * scenarioScale,
           potTol: env.limits.scenarioPotTolerance,
           stackTol: env.limits.scenarioStackTolerance,
         });

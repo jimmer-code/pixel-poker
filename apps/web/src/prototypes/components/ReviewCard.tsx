@@ -219,7 +219,7 @@ export function ReviewCard({
         </div>
         {why ? (
           <div className="llm-placeholder" data-testid="llm-placeholder">
-            <b>LLM 讲解（原型占位）</b>
+            <b>LLM 讲解（开发中）</b>
             <p>
               正式版本这里会调用教练模型，用你自己的话解释这手牌：为什么 {actionName(chosen.kind)} 是{rating}、对手范围里哪些牌会付钱、下一次遇到同样牌面怎么想。数字仍由引擎给出，LLM 只负责润色和回答追问。
             </p>

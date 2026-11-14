@@ -58,6 +58,7 @@ export function LeakReport({ onPractice }: LeakReportProps): ReactNode {
                   <span>平均 {row.avgLossBb.toFixed(2)} bb/决策</span>
                   <span>{trend}</span>
                 </div>
+                <div className="learn-leak-compact">亏 {row.evLostBb.toFixed(1)}bb · {row.mistakes} 次失误</div>
               </div>
               <button type="button" className="learn-btn learn-btn-sm" onClick={() => onPractice(row.conceptIds ?? [row.conceptId])}>
                 练这个

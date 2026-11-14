@@ -2,6 +2,7 @@ import type { Speed } from "./game/controller";
 
 export interface DebugOptions {
   autoplay: number | null;
+  heroBot: "gto" | null;
   speed: Speed | null;
   seed: number | null;
   holdShowdown: boolean;
@@ -15,7 +16,7 @@ export interface DebugOptions {
  */
 export function readDebugOptions(search: string, enabled = false): DebugOptions {
   // 生产构建里不认这些参数，避免 ?seed= 固定牌堆。
-  if (!enabled) return { autoplay: null, speed: null, seed: null, holdShowdown: false };
+  if (!enabled) return { autoplay: null, heroBot: null, speed: null, seed: null, holdShowdown: false };
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const autoplayRaw = params.get("autoplay");
   const autoplayValue = Number(autoplayRaw);
@@ -23,6 +24,7 @@ export function readDebugOptions(search: string, enabled = false): DebugOptions 
     autoplayRaw !== null && Number.isFinite(autoplayValue) && autoplayValue > 0
       ? Math.floor(autoplayValue)
       : null;
+  const heroBot = params.get("heroBot") === "gto" ? "gto" : null;
 
   const speedRaw = params.get("speed");
   const speed =
@@ -39,6 +41,7 @@ export function readDebugOptions(search: string, enabled = false): DebugOptions 
 
   return {
     autoplay,
+    heroBot,
     speed,
     seed,
     holdShowdown: params.get("hold") === "showdown",

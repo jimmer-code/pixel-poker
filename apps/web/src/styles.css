@@ -337,6 +337,10 @@ textarea {
   display: none;
 }
 
+.menu-insight .learn-leak-report .learn-leak-compact {
+  display: none;
+}
+
 .menu-insight .learn-leak-report .learn-btn {
   min-height: 44px;
   padding: 4px 8px;
@@ -484,6 +488,15 @@ textarea {
   padding: 20px;
   color: var(--ink-2);
   font-size: 12px;
+}
+
+@media (max-width: 639px) {
+  .menu-insight .learn-leak-report .learn-leak-compact {
+    display: block;
+    color: var(--ink-3);
+    font-size: 12px;
+    line-height: 20px;
+  }
 }
 
 .menu-secondary small {
