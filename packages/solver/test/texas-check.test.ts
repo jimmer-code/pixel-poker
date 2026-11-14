@@ -52,6 +52,15 @@ describe("TexasSolver 抽查存档", () => {
           expect(r.comparison.response.overallMaxDiffPp).toBeLessThanOrEqual(archive.thresholds.overallActionDiffPp);
           expect(r.comparison.response.handWeightedMeanDiffPp).toBeLessThanOrEqual(archive.thresholds.handMeanDiffPp);
         }
+      } else {
+        const rootMiss = r.comparison.root.overallMaxDiffPp > archive.thresholds.overallActionDiffPp ||
+          r.comparison.root.handWeightedMeanDiffPp > archive.thresholds.handMeanDiffPp;
+        const responseMiss = r.comparison.response && (
+          r.comparison.response.overallMaxDiffPp > archive.thresholds.overallActionDiffPp ||
+          r.comparison.response.handWeightedMeanDiffPp > archive.thresholds.handMeanDiffPp
+        );
+        const convergenceMiss = r.texas.exploitabilityPct > 0.3;
+        expect(rootMiss || responseMiss || convergenceMiss, `${r.id} differs without evidence`).toBe(true);
       }
     }
     expect(archive.results.filter((r: any) => r.id.includes("scenario")).every((r: any) =>
