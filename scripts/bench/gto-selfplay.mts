@@ -9,7 +9,10 @@ import { seededRng } from "../../packages/evaluator/src/index.ts";
 const nHands = Number(process.argv[2] ?? 20);
 const advisor0 = createNodeAdvisor({
   solveLibDir: `${process.cwd()}/data/solves/lib`,
-  limits: { solve: { stepBatchIters: 1, turnMsBudget: 120, riverMsBudget: 60, maxIterations: 8 } },
+  // T-31 返工 1：msBudget 放大让 maxIterations 封顶先命中——快照迭代数不再随墙钟
+  // 预算波动（tracker 按 budget 等收敛），配合固定种子 rng → 全跑数字完全可复现。
+  limits: { solve: { stepBatchIters: 1, turnMsBudget: 30000, riverMsBudget: 30000, maxIterations: 8 } },
+  rng: seededRng(20261115),
 });
 const counts = { L1: 0, L2: 0, L3: 0, L4: 0 };
 let totalMs = 0;
