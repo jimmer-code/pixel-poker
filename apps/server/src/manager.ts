@@ -15,6 +15,7 @@ export class RoomManager {
     private readonly defaults: RoomDefaults,
     private readonly botFactory: BotFactory,
     private readonly maxRooms: number,
+    private readonly onRoomDestroyed?: (roomId: string) => void,
   ) {}
 
   /** roomId 用 base64url 16 位（96 bit），不可猜测（PLAN 9.1） */
@@ -32,7 +33,10 @@ export class RoomManager {
       this.rng,
       this.defaults,
       this.botFactory,
-      (r) => this.rooms.delete(r.id),
+      (r) => {
+        this.rooms.delete(r.id);
+        this.onRoomDestroyed?.(r.id);
+      },
     );
     this.rooms.set(roomId, room);
     return { roomId, hostToken, room };

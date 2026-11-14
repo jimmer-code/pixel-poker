@@ -410,5 +410,10 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
         .then((sc) => trackHand(obs, envFor(sc)))
         .catch(() => {});
     },
+    dispose(): void {
+      sessions.disposeAll();
+      solveCache.clear();
+      libCache.clear();
+    },
   };
 }

@@ -60,7 +60,7 @@ export interface RoomDefaults {
   thinkSlots?: Semaphore;
 }
 
-export type BotFactory = (style: BotStyle, difficulty: BotDifficulty) => Bot;
+export type BotFactory = (style: BotStyle, difficulty: BotDifficulty, roomId?: string) => Bot;
 
 export interface Player {
   playerId: string;
@@ -431,7 +431,7 @@ export class Room {
     }
     if (seat >= this.config.seats) fail("bad-message", "bad seat");
     if (this.state.seats[seat] !== null) fail("seat-taken", "seat occupied");
-    const bot = this.botFactory(style, difficulty);
+    const bot = this.botFactory(style, difficulty, this.id);
     const b: BotSeat = {
       playerId: `bot${++this.botSeq}`,
       bot,

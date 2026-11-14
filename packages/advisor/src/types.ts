@@ -179,4 +179,6 @@ export interface Advisor {
    *  advise 立即返回）。牌一发下来就调用（PLAN 7.2）。尽力而为，不抛错。
    */
   prewarm(obs: Observation): void;
+  /** 释放本 advisor 持有的渐进求解会话和缓存；服务端销毁房间时调用。 */
+  dispose?(): void;
 }

@@ -24,6 +24,12 @@ export interface ServerConfig {
    * 小机器上只能串行；排队等槽由 botThinkLimitMs 兜底）。
    */
   solverConcurrency: number;
+  /** 服务端实时求解模式：默认 off，符合 PLAN 9.3；worker 才会把 L3 放入 worker_threads。 */
+  serverSolver: "off" | "worker";
+  /** 每个 solver worker 的 V8 老生代内存上限（MB）。 */
+  solverWorkerMemoryMb: number;
+  /** worker 单次 advisor 请求的超时（毫秒），超时该次决策降级 L4。 */
+  solverWorkerTimeoutMs: number;
 }
 
 const num = (v: string | undefined, dflt: number): number => {
@@ -44,5 +50,8 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): ServerConfi
     botThinkScale: num(env.PP_BOT_THINK_SCALE, 1),
     botThinkLimitMs: num(env.PP_BOT_THINK_LIMIT_MS, 8_000),
     solverConcurrency: num(env.PP_SOLVER_CONCURRENCY, 1),
+    serverSolver: env.PP_SERVER_SOLVER === "worker" ? "worker" : "off",
+    solverWorkerMemoryMb: Math.max(64, num(env.PP_SOLVER_WORKER_MEMORY_MB, 512)),
+    solverWorkerTimeoutMs: Math.max(1, num(env.PP_SOLVER_WORKER_TIMEOUT_MS, 8_000)),
   };
 }
