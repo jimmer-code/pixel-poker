@@ -38,14 +38,21 @@ import {
   type TrackResult,
 } from "./tracker";
 import { loadScenarios } from "./scenarios";
+import {
+  rangeStrategyFromNode,
+  rangeStrategyFromPreflop,
+  repToActualPerm,
+} from "./rangeStrategy";
 import type {
   Advice,
   Advisor,
   AdvisorDeps,
   FlopSolutionHit,
+  RangeStrategy,
   ScenarioSpec,
   SolverLike,
 } from "./types";
+import type { PreflopTable } from "@pp/strategy";
 
 const DEFAULT_LIMITS = {
   maxMemoryBytes: 1 << 30, // 1 GiB
@@ -259,6 +266,7 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
     const ctx: SpotContext = { pot: obs.pot, bigBlind: obs.bigBlind };
     const notes: string[] = [...track.notes];
     let spot: SpotStrategy | null = null;
+    let preflopTable: PreflopTable | null = null;
 
     if (obs.street === "preflop") {
       const ps = classifyPreflopSpot(obs);
@@ -267,6 +275,7 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
         // 查询层合成兜底表（上游缺该线，如 BTN vs UTG/CO 的 4bet 全下）：
         // 频率是合成近似值，必须在 Advice 里明确可辨识。
         const table = spot ? getPreflopTable(ps) : null;
+        preflopTable = table;
         if (spot && table && isSyntheticPreflopTable(table)) {
           spot = {
             ...spot,
@@ -321,6 +330,25 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
       if (!spot) spot = await l4Postflop(obs, track, ctx);
     }
 
+    // T-28：行动方整段范围的逐组合策略（HUD 热力图/范围对比/复盘用；L4 省略）。
+    let rangeStrategy: RangeStrategy | undefined;
+    if (spot.source === "L1" && preflopTable) {
+      rangeStrategy = rangeStrategyFromPreflop(preflopTable, spot);
+    } else if (
+      (spot.source === "L2" || spot.source === "L3") &&
+      track.node?.kind === "decision" &&
+      (track.node.hands?.length ?? 0) > 0
+    ) {
+      rangeStrategy = rangeStrategyFromNode(track.node, spot, {
+        repSuit: track.nodeSuit === "rep",
+        perm:
+          track.nodeSuit === "rep" && track.libHit
+            ? repToActualPerm(track.libHit.flop, obs.board.slice(0, 3))
+            : undefined,
+        actingRange: track.ranges.get(heroSeat) ?? [],
+      });
+    }
+
     if (track.offGtoLine) notes.push("行动线偏离 GTO 主线，范围与频率为近似");
     const approximations = dedupe([...spot.approximations, ...notes]);
     const ranges: Record<SeatIndex, WeightedCombo[]> = {};
@@ -332,6 +360,7 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
       approximations,
       offGtoLine: track.offGtoLine,
       ranges,
+      ...(rangeStrategy ? { rangeStrategy } : {}),
       ...(track.solve
         ? {
             exploitabilityPct: track.solve.exploitabilityPct,

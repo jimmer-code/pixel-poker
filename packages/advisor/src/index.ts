@@ -27,3 +27,8 @@ export {
 } from "./ranges";
 export { createNodeAdvisor, type NodeAdvisorOptions } from "./env/node";
 export { createBrowserAdvisor, type BrowserAdvisorOptions } from "./env/browser";
+export {
+  rangeStrategyFromNode,
+  rangeStrategyFromPreflop,
+  repToActualPerm,
+} from "./rangeStrategy";
