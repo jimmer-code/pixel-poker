@@ -11,6 +11,7 @@ import { LearnScreen } from "./learn/LearnScreen";
 import { OnlineScreen } from "./online/OnlineScreen";
 import { AboutScreen } from "./about/AboutScreen";
 import { ReviewScreen } from "./review/ReviewScreen";
+import { DailyScreen } from "./training/DailyScreen";
 import { OPEN_REVIEW_EVENT } from "./ui/ResultPanel";
 
 export function App() {
@@ -22,12 +23,14 @@ export function App() {
   const [speed, setSpeed] = useState<Speed>(() => debug.speed ?? loadSpeed());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [controller, setController] = useState<GameController | null>(null);
-  const [screen, setScreen] = useState<"menu" | "learn" | "online" | "about" | "review">(() =>
+  const [screen, setScreen] = useState<"menu" | "daily" | "learn" | "online" | "about" | "review">(() =>
     // 邀请链接 /?room=<id> 直接进联机流程（T-15），其余仍是主菜单。
     new URLSearchParams(window.location.search).has("room") ? "online" : "menu",
   );
   /** 复盘屏要直接打开的那一手（"复盘这手" 用）；null = 显示列表。 */
   const [reviewIndex, setReviewIndex] = useState<number | null>(null);
+  const [learnTab, setLearnTab] = useState<"arena" | "wrongbook" | "handbook" | "ability">("arena");
+  const [onlineUnavailable, setOnlineUnavailable] = useState(false);
   const controllerRef = useRef<GameController | null>(null);
 
   const startGame = useCallback(
@@ -94,7 +97,9 @@ export function App() {
           onOpenSettings={() => setSettingsOpen(true)}
         />
       ) : screen === "learn" ? (
-        <LearnScreen onExit={() => setScreen("menu")} />
+        <LearnScreen initialTab={learnTab} onExit={() => setScreen("menu")} />
+      ) : screen === "daily" ? (
+        <DailyScreen onExit={() => setScreen("menu")} onOpenSettings={() => setSettingsOpen(true)} />
       ) : screen === "online" ? (
         <OnlineScreen onExit={() => setScreen("menu")} />
       ) : screen === "about" ? (
@@ -110,14 +115,33 @@ export function App() {
       ) : (
         <MenuScreen
           onStart={startGame}
+          onDaily={() => setScreen("daily")}
           onSettings={() => setSettingsOpen(true)}
-          onLearn={() => setScreen("learn")}
-          onOnline={() => setScreen("online")}
+          onLearn={() => {
+            setLearnTab("arena");
+            setScreen("learn");
+          }}
+          onAbility={() => {
+            setLearnTab("ability");
+            setScreen("learn");
+          }}
+          onHandbook={() => {
+            setLearnTab("handbook");
+            setScreen("learn");
+          }}
+          onOnline={() => {
+            if (import.meta.env.PROD) {
+              setOnlineUnavailable(true);
+              return;
+            }
+            setScreen("online");
+          }}
           onAbout={() => setScreen("about")}
           onReview={() => {
             setReviewIndex(null);
             setScreen("review");
           }}
+          onlineUnavailable={onlineUnavailable}
         />
       )}
       {settingsOpen && (

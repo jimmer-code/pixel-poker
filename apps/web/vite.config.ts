@@ -89,6 +89,7 @@ function browserDataFiles(): { file: string; output: string }[] {
   addDir(resolve(repoDataDir, "solves/lib"), "solves/lib");
   addDir(resolve(repoDataDir, "coach"), "coach");
   addDir(resolve(repoDataDir, "bet-trees"), "bet-trees");
+  addDir(resolve(repoDataDir, "preflop"), "preflop");
   addDir(resolve(repoDataDir, "scenarios"), "scenarios");
   const flopIndex = resolve(repoDataDir, "flops/index.json");
   out.push({ file: flopIndex, output: "flops/index.json" });
@@ -97,7 +98,9 @@ function browserDataFiles(): { file: string; output: string }[] {
 
 function contentType(ext: string): string {
   if (ext === ".json") return "application/json; charset=utf-8";
+  if (ext === ".jsonl") return "application/json; charset=utf-8";
   if (ext === ".yaml" || ext === ".yml") return "text/yaml; charset=utf-8";
+  if (ext === ".wasm") return "application/wasm";
   if (ext === ".ppflop") return "application/octet-stream";
   return "application/octet-stream";
 }

@@ -127,6 +127,7 @@
   background: var(--surface);
   box-shadow: 3px 3px 0 var(--shadow);
   text-align: left;
+  min-height: 56px;
 }
 
 .rv-row:hover {
@@ -518,7 +519,7 @@
 }
 
 .rv-chart-label {
-  font-size: 8px;
+  font-size: 12px;
   fill: var(--ink-2);
   font-family: var(--font);
 }
@@ -735,5 +736,9 @@
 
   .rv-sub {
     font-size: 12px;
+  }
+
+  .rv-row {
+    min-height: 60px;
   }
 }

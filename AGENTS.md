@@ -23,6 +23,7 @@
 - **AI 公平性**：Bot 只能拿到 `Observation`（`packages/engine/src/types.ts`），永远拿不到别人的底牌和牌堆。见 PLAN.md 第 6.4.1 节。
 - **服务端 GTO**：默认 `PP_SERVER_SOLVER=off`，联机只走翻前表、翻牌解库和 L4；需要实时 L3 时显式启用 `worker`，求解在按房间隔离会话的 worker_threads 中运行。
 - 新依赖先核对与 AGPL-3.0 兼容，再登记到 `THIRD_PARTY_LICENSES.md`。
+- web 可作为静态站点部署：运行 `pnpm --filter web build` 后托管 `apps/web/dist`，并由服务器提供 COOP/COEP（`same-origin` / `require-corp`）响应头。
 
 ## 开发流程
 
