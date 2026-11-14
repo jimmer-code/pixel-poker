@@ -12,6 +12,7 @@
     "gen:prototypes": "tsx src/prototypes/fixtures/gen.ts"
   },
   "dependencies": {
+    "@pp/advisor": "workspace:*",
     "@pp/bots": "workspace:*",
     "@pp/coach": "workspace:*",
     "@pp/drills": "workspace:*",

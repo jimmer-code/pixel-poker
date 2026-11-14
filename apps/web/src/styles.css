@@ -433,6 +433,10 @@ input {
   background: #ece4d2;
 }
 
+.roster-chip[data-style="gto"] {
+  background: #e3ddf3;
+}
+
 .roster-custom {
   display: flex;
   flex-direction: column;

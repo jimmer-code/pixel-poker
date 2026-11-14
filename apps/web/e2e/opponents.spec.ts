@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { installGtoAdvisorStub } from "./gto-stub";
 
 const SHOTS = path.resolve("e2e/screenshots/opponents");
 const ABOUT_SHOTS = path.resolve("e2e/screenshots/about");
@@ -10,6 +11,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 fs.mkdirSync(ABOUT_SHOTS, { recursive: true });
 
 const MIXED_NAMES = "岩石·2|疯子·3|鱼·4|老手·5|新手·6";
+const GTO_FIRST_NAMES = "GTO·2|疯子·3|鱼·4|老手·5|新手·6";
 
 async function openPicker(page: Page): Promise<void> {
   await page.getByTestId("start-game").click();
@@ -68,16 +70,18 @@ test("混合桌：5 个对手名牌按风格命名，开一手无错误", async 
   expect(errors).toEqual([]);
 });
 
-test("自选：GTO 禁用并标「即将开放」，刷新后记住 5 个座位和难度", async ({ page }) => {
+test("自选：GTO 可选，刷新后记住 5 个座位和难度", async ({ page }) => {
+  // 注入稳定的假 advisor：开桌不依赖解库文件 / Worker / WASM（T-24）。
+  await installGtoAdvisorStub(page);
   await page.goto("/?seed=3&speed=max");
   await openPicker(page);
   await page.getByTestId("roster-mode-custom").click();
 
   const gtoOption = page.getByTestId("roster-seat-0").locator('option[value="gto"]');
-  await expect(gtoOption).toBeDisabled();
-  await expect(gtoOption).toContainText("即将开放");
+  await expect(gtoOption).toBeEnabled();
+  await expect(gtoOption).toHaveText("GTO");
 
-  await page.getByTestId("roster-seat-0").selectOption("rock");
+  await page.getByTestId("roster-seat-0").selectOption("gto");
   await page.getByTestId("roster-seat-1").selectOption("maniac");
   await page.getByTestId("roster-seat-2").selectOption("fish");
   await page.getByTestId("roster-seat-3").selectOption("reg");
@@ -89,12 +93,12 @@ test("自选：GTO 禁用并标「即将开放」，刷新后记住 5 个座位�
   await page.reload();
   await openPicker(page);
   await expect(page.getByTestId("roster-mode-custom")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("roster-seat-0")).toHaveValue("rock");
+  await expect(page.getByTestId("roster-seat-0")).toHaveValue("gto");
   await expect(page.getByTestId("roster-seat-3")).toHaveValue("reg");
   await expect(page.getByTestId("roster-difficulty-hard")).toHaveAttribute("aria-pressed", "true");
 
   await page.getByTestId("roster-start").click();
-  await expect(page.locator(".game-screen")).toHaveAttribute("data-opponents", MIXED_NAMES);
+  await expect(page.locator(".game-screen")).toHaveAttribute("data-opponents", GTO_FIRST_NAMES);
 });
 
 test("关于页：主菜单打开，含 Leakproof / CC BY 4.0 / AGPL，能返回", async ({ page }) => {

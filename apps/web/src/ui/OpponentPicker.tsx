@@ -73,9 +73,6 @@ export function OpponentPicker({ roster, onChange, onStart, onBack }: Props) {
                         {ROSTER_STYLE_LABELS[item]}
                       </option>
                     ))}
-                    <option value="gto" disabled>
-                      GTO（即将开放）
-                    </option>
                   </select>
                 </label>
               ))}
@@ -99,7 +96,8 @@ export function OpponentPicker({ roster, onChange, onStart, onBack }: Props) {
               </div>
             </div>
             <p className="roster-hint">
-              「新手」用自带的新手策略，难度只影响岩石 / 疯子 / 鱼 / 老手。
+              「新手」用自带的新手策略；「GTO」是求解器打法，不受难度影响；统一难度只作用于岩石
+              / 疯子 / 鱼 / 老手。
             </p>
           </div>
         ) : (
@@ -114,7 +112,7 @@ export function OpponentPicker({ roster, onChange, onStart, onBack }: Props) {
 
         <div className="roster-foot">
           <span className="roster-hint">
-            「GTO」风格即将开放：浏览器端 GTO 环境接入后可选。
+            「GTO」在浏览器本地算：翻前范围表 + 解库 + 实时求解，没有解库文件时自动降级。
           </span>
           <button
             type="button"
