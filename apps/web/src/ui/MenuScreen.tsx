@@ -53,8 +53,8 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onAbility, o
           </div>
           <div className="menu-insight menu-insight-curve" data-testid="loss-curve-placeholder">
             <span className="menu-insight-label">近 7 天每决策平均亏损</span>
-            <div className="loss-sparkline" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></div>
-            <small>T-35 合并后接入数据</small>
+            <p className="menu-empty-state">数据积累后显示趋势</p>
+            <small>T-35 合并后接入真实数据</small>
           </div>
         </div>
 
@@ -72,6 +72,15 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onAbility, o
             <span>快练</span>
             <small>按概念刷题，马上看到反馈</small>
           </button>
+          <a
+            className="btn menu-btn"
+            data-testid="open-calc"
+            href="/calc.html"
+            style={{ textDecoration: "none" }}
+          >
+            <span>算牌器</span>
+            <small>算胜率、心算练习、速查卡</small>
+          </a>
           <button type="button" className="btn menu-btn" data-testid="start-game" onClick={() => setPicking(true)}>
             <span>自由桌</span>
             <small>选对手 · 100bb / 盲注 1/2</small>
