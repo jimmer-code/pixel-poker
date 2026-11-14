@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seededRng } from "@pp/evaluator";
-import { generateSpots } from "../src/training/spots";
+import { DEFAULT_SPOT_DISTRIBUTION, generateSpots } from "../src/training/spots";
 
 describe("局面快练出题器", () => {
   it("只返回引擎可行动且牌面不冲突的 L1/L2 局面", async () => {
@@ -33,5 +33,19 @@ describe("局面快练出题器", () => {
     const hit = spots.filter((spot) => spot.conceptIds.includes("preflop.3bet")).length;
     expect(hit).toBeGreaterThanOrEqual(10);
     expect(hit / spots.length).toBeGreaterThan(0.5);
+  });
+
+  it("200 道翻前题符合可调默认配比（±5 个百分点）", async () => {
+    const spots = await generateSpots({ count: 200, rng: seededRng(20261115), origins: ["preflop"] });
+    const counts = {
+      rfi: spots.filter((spot) => spot.conceptIds.includes("preflop.rfi")).length,
+      "bb-defense": spots.filter((spot) => spot.conceptIds.includes("preflop.bb-defense")).length,
+      "vs-rfi": spots.filter((spot) => spot.conceptIds.includes("preflop.vs-rfi") && !spot.conceptIds.includes("preflop.bb-defense")).length,
+      "vs-3bet": spots.filter((spot) => spot.conceptIds.includes("preflop.3bet")).length,
+      "vs-4bet": spots.filter((spot) => spot.conceptIds.includes("preflop.4bet")).length,
+    };
+    for (const [bucket, target] of Object.entries(DEFAULT_SPOT_DISTRIBUTION)) {
+      expect((counts[bucket as keyof typeof counts] ?? 0) / spots.length).toBeCloseTo(target, 1);
+    }
   });
 });

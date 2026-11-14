@@ -57,6 +57,17 @@ export interface GenerateSpotsOptions {
   origins?: ("preflop" | "flop")[];
 }
 
+export type PreflopSpotBucket = "rfi" | "bb-defense" | "vs-rfi" | "vs-3bet" | "vs-4bet";
+
+/** 默认翻前配比：真实出现频率与学习价值的折中，可由调用方后续替换。 */
+export const DEFAULT_SPOT_DISTRIBUTION: Readonly<Record<PreflopSpotBucket, number>> = Object.freeze({
+  rfi: 0.30,
+  "bb-defense": 0.25,
+  "vs-rfi": 0.20,
+  "vs-3bet": 0.18,
+  "vs-4bet": 0.07,
+});
+
 /** 6 人桌固定座位布局：第一手按钮在 0，顺时针为 SB、BB、UTG、HJ、CO。 */
 const SEAT_OF: Record<Position6, number> = {
   BTN: 0,
@@ -112,6 +123,35 @@ function pick<T>(rng: Rng, values: readonly T[]): T {
   const value = values[randomIndex(rng, values.length)];
   if (value === undefined) throw new Error("出题器候选为空");
   return value;
+}
+
+function scheduleOf<T>(count: number, weights: readonly { value: T; weight: number }[], rng: Rng): T[] {
+  if (count <= 0 || weights.length === 0) return [];
+  const total = weights.reduce((sum, item) => sum + item.weight, 0);
+  const counts = weights.map((item) => ({ ...item, count: Math.floor((count * item.weight) / total) }));
+  let remaining = count - counts.reduce((sum, item) => sum + item.count, 0);
+  const order = counts
+    .map((item, index) => ({ item, index, fraction: (count * item.weight) / total - item.count }))
+    .sort((a, b) => b.fraction - a.fraction);
+  for (const entry of order) {
+    if (remaining <= 0) break;
+    counts[entry.index]!.count++;
+    remaining--;
+  }
+  const out: T[] = [];
+  for (const item of counts) for (let i = 0; i < item.count; i++) out.push(item.value);
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = randomIndex(rng, i + 1);
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+function preflopBucketOf(table: PreflopTable): PreflopSpotBucket {
+  if (table.spot.kind === "rfi") return "rfi";
+  if (table.spot.kind === "vs-3bet") return "vs-3bet";
+  if (table.spot.kind === "vs-4bet") return "vs-4bet";
+  return table.spot.hero === "BB" ? "bb-defense" : "vs-rfi";
 }
 
 function positionOfSeat(seat: number): Position6 {
@@ -429,20 +469,42 @@ export async function generateSpots(opts: GenerateSpotsOptions): Promise<Trainin
     );
   });
   const forcePreflopFocus = focusedPreflopTables.length > 0 && origins.includes("preflop");
+  const originSchedule = forcePreflopFocus
+    ? []
+    : origins.length === 1
+      ? Array.from({ length: count }, () => origins[0]!)
+      : scheduleOf(count, origins.map((value) => ({ value, weight: 1 })), opts.rng);
+  const preflopCount = originSchedule.filter((origin) => origin === "preflop").length;
+  const preflopSchedule = scheduleOf(
+    preflopCount,
+    (Object.entries(DEFAULT_SPOT_DISTRIBUTION) as [PreflopSpotBucket, number][]).map(([value, weight]) => ({ value, weight })),
+    opts.rng,
+  );
+  const flopSchedule = scheduleOf(
+    originSchedule.filter((origin) => origin === "flop").length,
+    ["oop", "ip-check", "ip-cbet"].map((value) => ({ value: value as "oop" | "ip-check" | "ip-cbet", weight: 1 })),
+    opts.rng,
+  );
+  let originCursor = 0;
+  let preflopCursor = 0;
+  let flopCursor = 0;
   let attempts = 0;
   const maxAttempts = Math.max(80, count * 80);
 
   while (out.length < count && attempts++ < maxAttempts) {
     const origin = forcePreflopFocus
       ? "preflop"
-      : origins[out.length < origins.length ? out.length : randomIndex(opts.rng, origins.length)]!;
+      : originSchedule[originCursor] ?? origins[0]!;
     let candidate: { spot: TrainingSpot; advice: Advice } | null = null;
     if (origin === "preflop") {
-      const tables = forcePreflopFocus ? focusedPreflopTables : allPreflopTables;
+      const bucket = forcePreflopFocus ? null : preflopSchedule[preflopCursor];
+      const tables = forcePreflopFocus
+        ? focusedPreflopTables
+        : allPreflopTables.filter((table) => !bucket || preflopBucketOf(table) === bucket);
       candidate = await makePreflopCandidate(pick(opts.rng, tables), opts.rng, concepts);
     } else {
       const scenario = pick(opts.rng, FLOP_SCENARIOS);
-      const mode = targetModes[out.length % targetModes.length]!;
+      const mode = flopSchedule[flopCursor] ?? targetModes[flopCursor % targetModes.length]!;
       const flop = pick(opts.rng, REPRESENTATIVE_FLOPS);
       candidate = await makeFlopCandidate(scenario, mode, flop, opts.rng, concepts);
     }
@@ -452,6 +514,11 @@ export async function generateSpots(opts: GenerateSpotsOptions): Promise<Trainin
     if (focus.size > 0 && !focused && attempts < Math.floor(maxAttempts * 0.55)) continue;
     accepted.add(candidate.spot.id);
     out.push(candidate.spot);
+    if (!forcePreflopFocus) {
+      originCursor++;
+      if (origin === "preflop") preflopCursor++;
+      else flopCursor++;
+    }
   }
   return out;
 }

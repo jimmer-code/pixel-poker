@@ -4,6 +4,20 @@
   padding: clamp(12px, 3vw, 32px);
   background: var(--canvas, #f3ecd9);
   color: var(--ink, #241d12);
+  font-synthesis: none;
+  font-weight: 400;
+}
+
+.st-shell b,
+.st-shell strong {
+  font-weight: 400;
+}
+
+.st-shell h1,
+.st-shell h2,
+.st-shell h3,
+.st-shell .st-next {
+  font-weight: 400;
 }
 
 .st-header,
@@ -25,8 +39,8 @@
 .st-eyebrow {
   margin: 0 0 4px;
   color: var(--ink-3, #8a795d);
-  font-size: 11px;
-  line-height: 18px;
+  font-size: 12px;
+  line-height: 20px;
 }
 
 .st-header h1,
@@ -91,7 +105,7 @@
   font-size: 12px;
 }
 
-.st-card {
+.st-table .mini-card {
   display: inline-flex;
   width: 44px;
   height: 58px;
@@ -102,15 +116,16 @@
   background: #fffaf0;
   color: #241d12;
   font-family: var(--font, monospace);
+  gap: 2px;
   font-size: 16px;
-  line-height: 16px;
+  line-height: 18px;
   box-shadow: 2px 2px 0 rgba(36, 29, 18, .55);
 }
 
-.st-card i {
-  font-size: 11px;
-  font-style: normal;
-  line-height: 14px;
+.st-table .mini-rank,
+.st-table .mini-suit {
+  font-size: 16px;
+  line-height: 18px;
 }
 
 .suit-h { color: #c8321f; }
@@ -121,7 +136,7 @@
 .st-hole-row {
   justify-content: center;
   color: rgba(255, 250, 240, .72);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .st-hand {
@@ -141,8 +156,8 @@
   margin: 0;
   overflow: hidden;
   color: rgba(255, 250, 240, .7);
-  font-size: 11px;
-  line-height: 18px;
+  font-size: 12px;
+  line-height: 20px;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -291,7 +306,6 @@
   min-width: 128px;
   background: var(--accent, #d95f2b);
   color: var(--paper, #f7f1de);
-  font-weight: bold;
   text-align: center;
 }
 
@@ -321,8 +335,8 @@
   text-align: center;
 }
 
-.st-score b { font-size: 20px; }
-.st-score span { font-size: 10px; }
+.st-score b { font-size: 24px; }
+.st-score span { font-size: 12px; }
 .st-score.is-best { color: var(--a-call, #2f7d4f); }
 .st-score.is-ok { color: #ae7b1f; }
 .st-score.is-mistake { color: var(--a-raise, #d0442b); }
@@ -330,8 +344,8 @@
 
 .st-worst { margin-top: 22px; }
 .st-worst h2 { margin: 0 0 8px; font-size: 13px; }
-.st-worst button { display: flex; width: 100%; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 11px; }
-.st-worst button b { font-size: 10px; }
+.st-worst button { display: flex; width: 100%; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 12px; line-height: 20px; }
+.st-worst button b { font-size: 12px; }
 .st-worst .is-best { color: var(--a-call, #2f7d4f); }
 .st-worst .is-ok { color: #ae7b1f; }
 .st-worst .is-mistake,

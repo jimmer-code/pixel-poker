@@ -7,6 +7,7 @@ import { ProOverlay } from "../viz";
 import { ensureExplainData } from "../viz/explainData";
 import { explainForHud, reviewForHud } from "../hud/explain";
 import { browserGtoAdvisor } from "../game/gto";
+import { MiniCard } from "../ui/MiniCard";
 import type { TrainingSpot } from "./types";
 import "./spot-trainer.css";
 
@@ -63,8 +64,8 @@ function actionKey(kind: string, to?: number): string {
 function actionText(stat: ActionStat, obs: Observation): string {
   const a = stat.action;
   if ((a.kind === "bet" || a.kind === "raise" || a.kind === "allin") && a.to !== undefined) {
-    const bb = a.to / obs.bigBlind;
-    return `${actionLabel(a)} · ${bb % 1 === 0 ? bb : bb.toFixed(1)}bb`;
+    const base = a.potPct !== undefined ? actionLabel(a) : a.kind === "allin" ? "全下" : a.kind === "raise" ? "加注" : "下注";
+    return `${base} · ${formatBb(a.to, obs.bigBlind)}`;
   }
   return actionLabel(a);
 }
@@ -134,29 +135,54 @@ function textOf(segments: readonly TextSeg[] | undefined, explanation?: Explanat
 
 function boardCards(obs: Observation): ReactNode {
   return obs.board.length > 0
-    ? <div className="st-board" aria-label="公共牌">{obs.board.map((card) => <span key={card} className="st-card">{card[0]}<i className={`suit-${card[1]}`}>{card[1]}</i></span>)}</div>
+    ? <div className="st-board" aria-label="公共牌">{obs.board.map((card) => <MiniCard key={card} card={card} />)}</div>
     : <div className="st-board st-board-empty">翻前 · 尚无公共牌</div>;
 }
 
 function handCards(obs: Observation): ReactNode {
-  return <div className="st-hand" aria-label="你的手牌">{obs.holeCards?.map((card) => <span key={card} className="st-card">{card[0]}<i className={`suit-${card[1]}`}>{card[1]}</i></span>)}</div>;
+  return <div className="st-hand" aria-label="你的手牌">{obs.holeCards?.map((card) => <MiniCard key={card} card={card} />)}</div>;
+}
+
+function seatLabel(obs: Observation, seat: number): string {
+  const name = obs.seats.find((item) => item.seat === seat)?.name;
+  return name && !name.startsWith("p") ? name : ["BTN", "SB", "BB", "UTG", "HJ", "CO"][seat] ?? `玩家${seat + 1}`;
+}
+
+function formatBb(chips: number, bigBlind: number): string {
+  return `${(chips / Math.max(1, bigBlind)).toFixed(1)}bb`;
 }
 
 function actionLine(obs: Observation): string {
-  const events = obs.events.filter((event) => event.type === "action").slice(-7);
+  const events = obs.events.filter((event): event is Extract<typeof event, { type: "action" }> => event.type === "action").slice(-7);
   if (events.length === 0) return "还没有行动";
-  return events.map((event) => {
-    if (event.type !== "action") return "";
-    const seat = event.seat === obs.seat ? "你" : `座位${event.seat + 1}`;
-    const a = event.action.type === "call" ? "跟注" : event.action.type === "check" ? "过牌" : event.action.type === "fold" ? "弃牌" : `${event.action.type === "raise" ? "加注" : "下注"}到 ${event.action.to}`;
-    return `${seat}${a}`;
-  }).join(" · ");
+  const chunks: string[] = [];
+  for (let i = 0; i < events.length; i++) {
+    const event = events[i]!;
+    if (event.action.type === "fold") {
+      const folded = [seatLabel(obs, event.seat)];
+      while (events[i + 1]?.action.type === "fold") folded.push(seatLabel(obs, events[++i]!.seat));
+      chunks.push(`${folded.join("、")}弃牌`);
+      continue;
+    }
+    const actor = event.seat === obs.seat ? "你" : seatLabel(obs, event.seat);
+    const a = event.action.type === "call"
+      ? "跟注"
+      : event.action.type === "check"
+        ? "过牌"
+        : `${event.action.type === "raise" ? "加注到" : "下注到"} ${formatBb(event.action.to, obs.bigBlind)}`;
+    chunks.push(`${actor}${a}`);
+  }
+  return chunks.join(" · ");
 }
 
-function effectiveStackText(obs: Observation): number {
+function effectiveStackText(obs: Observation): string {
+  const allInEvent = [...obs.events].reverse().find((event) => event.type === "action" && event.allIn && event.seat !== obs.seat);
+  if (allInEvent && allInEvent.type === "action") return `对手全下 ${formatBb(allInEvent.committed, obs.bigBlind)}`;
   const live = obs.seats.filter((seat) => seat.inHand && !seat.allIn);
-  if (live.length > 0) return Math.min(...live.map((seat) => seat.stack));
-  return obs.seats.find((seat) => seat.seat === obs.seat)?.stack ?? 0;
+  const chips = live.length > 0
+    ? Math.min(...live.map((seat) => seat.stack))
+    : obs.seats.find((seat) => seat.seat === obs.seat)?.stack ?? 0;
+  return formatBb(chips, obs.bigBlind);
 }
 
 function summaryFrom(
@@ -208,6 +234,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
   const [skipped, setSkipped] = useState(0);
   const [finished, setFinished] = useState(false);
   const cache = useRef(new Map<number, Advice>());
+  const replayId = useRef<string | null>(null);
 
   const spot = spots[index] ?? null;
 
@@ -227,9 +254,15 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
       return;
     }
     const cached = cache.current.get(index);
+    const previous = results.find((item) => item.spot.id === spot.id);
+    const replaying = replayId.current === spot.id && previous !== undefined;
     if (cached) {
       setAdvice(cached);
       setLoading(false);
+      if (replaying) {
+        setReview(previous.review);
+        void explainForHud(cached, spot.obs, "simple").then(setExplanation).catch(() => {});
+      }
       return;
     }
     setLoading(true);
@@ -244,6 +277,10 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
       cache.current.set(index, next);
       setAdvice(next);
       setLoading(false);
+      if (replaying) {
+        setReview(previous.review);
+        void explainForHud(next, spot.obs, "simple").then(setExplanation).catch(() => {});
+      }
     }).catch(() => {
       if (!cancelled) {
         if (timeout !== null) window.clearTimeout(timeout);
@@ -267,6 +304,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
 
   function choose(choice: Choice): void {
     if (!spot || !uiAdvice || review) return;
+    replayId.current = null;
     setSelected(choice);
     const nextReview = reviewForHud(uiAdvice, spot.obs, choice.action, "simple");
     setReview(nextReview);
@@ -296,7 +334,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
   }
 
   if (finished) {
-    const summary = summaryFrom(spots, results);
+    const summary = summaryFrom(spots, results, skipped);
     return (
       <main className="st-shell" data-testid="spot-summary">
         <section className="st-summary">
@@ -306,7 +344,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
           <div className="st-score-grid">
             {(Object.entries(GRADE_TEXT) as [Grade, string][]).map(([grade, label]) => <div key={grade} className={`st-score ${GRADE_CLASS[grade]}`}><b>{summary[grade === "best" ? "best" : grade === "ok" ? "acceptable" : grade === "mistake" ? "mistakes" : "blunders"]}</b><span>{label}</span></div>)}
           </div>
-          <div className="st-worst"><h2>最值得重看</h2>{summary.worst.length === 0 ? <p>还没有答题记录。</p> : summary.worst.map((item) => <button type="button" key={item.spot.id} onClick={() => { const i = spots.findIndex((candidate) => candidate.id === item.spot.id); if (i >= 0) { setFinished(false); setIndex(i); } }}><span>{item.spot.label}</span><b className={GRADE_CLASS[item.grade]}>{GRADE_TEXT[item.grade]}</b></button>)}</div>
+          <div className="st-worst"><h2>最值得重看</h2>{summary.worst.length === 0 ? <p>还没有答题记录。</p> : summary.worst.map((item) => <button type="button" key={item.spot.id} onClick={() => { const i = spots.findIndex((candidate) => candidate.id === item.spot.id); if (i >= 0) { replayId.current = item.spot.id; setFinished(false); setIndex(i); } }}><span>{item.spot.label}</span><b className={GRADE_CLASS[item.grade]}>{GRADE_TEXT[item.grade]}</b></button>)}</div>
         </section>
       </main>
     );
@@ -321,7 +359,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
         <span className={`st-layer ${uiAdvice?.layer ?? ""}`}>{uiAdvice?.layer ?? (loading ? "…" : "—")}</span>
       </header>
       <section className="st-table" aria-label="局面示意">
-        <div className="st-table-top"><span className="st-pot">底池 {spot.obs.pot} · 有效筹码 {effectiveStackText(spot.obs)}</span><span className="st-position">你在 {spot.obs.seats.find((seat) => seat.seat === spot.heroSeat)?.name ?? `座位${spot.heroSeat + 1}`}</span></div>
+        <div className="st-table-top"><span className="st-pot">底池 {formatBb(spot.obs.pot, spot.obs.bigBlind)} · 有效筹码 {effectiveStackText(spot.obs)}</span><span className="st-position">你在 {seatLabel(spot.obs, spot.heroSeat)}</span></div>
         {boardCards(spot.obs)}
         <div className="st-hole-row"><span>你的手牌</span>{handCards(spot.obs)}</div>
         <p className="st-label">{spot.label}</p>
@@ -333,14 +371,14 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
         <section className="st-answer" aria-label="选择动作">
           <p className="st-question">这一刻你怎么打？</p>
           <div className="st-actions" role="group" aria-label="动作选项">
-            {choices.map((choice) => <button key={choice.key} type="button" data-testid={`spot-action-${choice.stat.action.kind}`} className={`st-action st-action-${choice.stat.action.kind}${selected?.key === choice.key ? " is-selected" : ""}`} disabled={review !== null} onClick={() => choose(choice)}><b>{actionText(choice.stat, spot.obs)}</b>{choice.stat.freq > 0 ? <span>{Math.round(choice.stat.freq * 100)}%</span> : null}</button>)}
+            {choices.map((choice) => <button key={choice.key} type="button" data-testid={`spot-action-${choice.stat.action.kind}`} className={`st-action st-action-${choice.stat.action.kind}${selected?.key === choice.key ? " is-selected" : ""}`} disabled={review !== null} onClick={() => choose(choice)}><b>{actionText(choice.stat, spot.obs)}</b></button>)}
           </div>
         </section>
       ) : null}
       {review && uiAdvice ? (
         <section className={`st-reveal ${GRADE_CLASS[review.grade]}`} data-testid="spot-reveal">
           <div className="st-reveal-head"><span className="st-grade">{GRADE_TEXT[review.grade]}</span>{review.mixed ? <span className="st-mixed">混合策略内，正常</span> : null}</div>
-          <div className="st-frequency" aria-label="GTO 动作频率">{uiAdvice.spot.actions.map((item) => <div key={actionKey(item.action.kind, item.action.to)} className={selected && actionKey(selected.stat.action.kind, selected.stat.action.to) === actionKey(item.action.kind, item.action.to) ? "is-picked" : ""} style={{ width: `${Math.max(2, item.freq * 100)}%` }}><span>{actionLabel(item.action)}</span><b>{Math.round(item.freq * 100)}%</b></div>)}</div>
+          <div className="st-frequency" aria-label="GTO 动作频率">{uiAdvice.spot.actions.map((item) => <div key={actionKey(item.action.kind, item.action.to)} className={selected && actionKey(selected.stat.action.kind, selected.stat.action.to) === actionKey(item.action.kind, item.action.to) ? "is-picked" : ""} style={{ width: `${Math.max(2, item.freq * 100)}%` }}><span>{actionText(item, spot.obs)}</span><b>{Math.round(item.freq * 100)}%</b></div>)}</div>
           {review.evLossPotPct ? <p className="st-loss">EV 损失 {review.evLossBb100?.value ? `${(review.evLossBb100.value / 100).toFixed(2)}bb · ` : ""}{review.evLossPotPct.display.simple}</p> : <p className="st-loss">翻前按频率评级，暂不计算 EV</p>}
           <p className="st-reason">{textOf(review.reason, explanation ?? undefined)}</p>
           {explanation?.chain?.length ? <details className="st-chain"><summary>展开推理链</summary>{explanation.chain.map((step) => <p key={step.id}>{textOf(step.text, explanation)}</p>)}</details> : null}
