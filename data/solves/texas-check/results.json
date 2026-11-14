@@ -1,0 +1,2012 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-14T10:44:05.770Z",
+  "texasSolver": {
+    "commit": "02c8021ee1307c18aa1e76b772c6ae1451601bc6",
+    "branch": "console",
+    "binary": "external: .../pixel-poker-tasks/texassolver/install/console_solver",
+    "sourcePatched": false
+  },
+  "thresholds": {
+    "overallActionDiffPp": 3,
+    "handMeanDiffPp": 5
+  },
+  "cases": [
+    {
+      "id": "river-polar-50",
+      "kind": "river-polar",
+      "pool": "SRP",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "2s",
+        "3d",
+        "4h",
+        "5c",
+        "Kd"
+      ],
+      "oopRange": "AdAc,6d6c,Tc9d",
+      "ipRange": "QdQc",
+      "pot": 100,
+      "effectiveStack": 400,
+      "betPct": 50,
+      "theory": "p=100,b=50: bluff share 25%, MDF 66.7%"
+    },
+    {
+      "id": "river-polar-100",
+      "kind": "river-polar",
+      "pool": "SRP",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "2s",
+        "3d",
+        "4h",
+        "5c",
+        "Kd"
+      ],
+      "oopRange": "AdAc,6d6c,Tc9d",
+      "ipRange": "QdQc",
+      "pot": 100,
+      "effectiveStack": 400,
+      "betPct": 100,
+      "theory": "p=100,b=100: bluff share 33.3%, MDF 50%"
+    },
+    {
+      "id": "river-polar-150",
+      "kind": "river-polar",
+      "pool": "SRP",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "2s",
+        "3d",
+        "4h",
+        "5c",
+        "Kd"
+      ],
+      "oopRange": "AdAc,6d6c,Tc9d",
+      "ipRange": "QdQc",
+      "pot": 100,
+      "effectiveStack": 400,
+      "betPct": 150,
+      "theory": "p=100,b=150: bluff share 42.9%, MDF 40%"
+    },
+    {
+      "id": "river-theory-mdf",
+      "kind": "river-polar",
+      "pool": "SRP",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "2s",
+        "3d",
+        "4h",
+        "5c",
+        "Kd"
+      ],
+      "oopRange": "AdAc,6d6c,Tc9d",
+      "ipRange": "QdQc",
+      "pot": 100,
+      "effectiveStack": 400,
+      "betPct": 75,
+      "theory": "p=100,b=75: bluff share 30%, MDF 57.1%"
+    },
+    {
+      "id": "river-general-paired",
+      "kind": "river-general",
+      "pool": "SRP",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "Qs",
+        "Jh",
+        "2h",
+        "5c",
+        "3s"
+      ],
+      "oopRange": "AdAc,KdKc,QsQd,Tc9d",
+      "ipRange": "JcJd,TdTc,9c8d",
+      "pot": 200,
+      "effectiveStack": 400,
+      "betPct": 50
+    },
+    {
+      "id": "river-general-flush",
+      "kind": "river-general",
+      "pool": "SRP",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "Ah",
+        "Kd",
+        "7h",
+        "2h",
+        "9c"
+      ],
+      "oopRange": "AsKs,QhJh,Tc9c",
+      "ipRange": "AcQd,JdTd,8h7h",
+      "pot": 200,
+      "effectiveStack": 400,
+      "betPct": 75
+    },
+    {
+      "id": "river-3bet-oop",
+      "kind": "river-general",
+      "pool": "3bet",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "Ad",
+        "7c",
+        "2s",
+        "9h",
+        "Ks"
+      ],
+      "oopRange": "AcAh,KcKh,AsQs",
+      "ipRange": "QdQc,JdJc,TdTc",
+      "pot": 2850,
+      "effectiveStack": 8600,
+      "betPct": 50
+    },
+    {
+      "id": "river-3bet-facing",
+      "kind": "river-general",
+      "pool": "3bet",
+      "node": "OOP root and facing-bet response",
+      "board": [
+        "Jc",
+        "8d",
+        "3s",
+        "Qs",
+        "2h"
+      ],
+      "oopRange": "AhAd,KcKd,QhJh",
+      "ipRange": "AcQc,JdTd,9c8c",
+      "pot": 2400,
+      "effectiveStack": 8850,
+      "betPct": 100
+    },
+    {
+      "id": "turn-srp",
+      "kind": "turn",
+      "pool": "SRP",
+      "node": "OOP turn root and facing-bet response",
+      "board": [
+        "Td",
+        "9d",
+        "6h",
+        "Qc"
+      ],
+      "oopRange": "AdAc,KdKc,Tc9c",
+      "ipRange": "QsQh,JcJd,8c7c",
+      "pot": 200,
+      "effectiveStack": 900,
+      "betPct": 50,
+      "continuationBetPct": 50
+    },
+    {
+      "id": "turn-3bet-facing",
+      "kind": "turn",
+      "pool": "3bet",
+      "node": "OOP turn root and facing-bet response",
+      "board": [
+        "Jc",
+        "8d",
+        "3s",
+        "Qs"
+      ],
+      "oopRange": "AhAd,KcKd,QhJh",
+      "ipRange": "AcQc,JdTd,9c8c",
+      "pot": 2400,
+      "effectiveStack": 8850,
+      "betPct": 75,
+      "continuationBetPct": 75
+    },
+    {
+      "id": "flop-lite-srp",
+      "kind": "flop",
+      "pool": "SRP",
+      "node": "OOP flop root and facing-bet response",
+      "board": [
+        "7s",
+        "6d",
+        "2c"
+      ],
+      "oopRange": "AdAc,KdKc,8c7c",
+      "ipRange": "QsQh,JcJd,Tc9c",
+      "pot": 200,
+      "effectiveStack": 900,
+      "betPct": 75,
+      "continuationBetPct": 75
+    },
+    {
+      "id": "flop-lite-3bet",
+      "kind": "flop",
+      "pool": "3bet",
+      "node": "OOP flop root and facing-bet response",
+      "board": [
+        "Ah",
+        "Kd",
+        "2c"
+      ],
+      "oopRange": "AcAs,KcKs,QdQs",
+      "ipRange": "JcJd,TcTd,9c9d",
+      "pot": 2850,
+      "effectiveStack": 8600,
+      "betPct": 75,
+      "continuationBetPct": 75
+    }
+  ],
+  "results": [
+    {
+      "id": "river-polar-50",
+      "texas": {
+        "root": {
+          "actions": [
+            "check",
+            "bet:50.000000"
+          ],
+          "hands": {
+            "6d6c": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "AdAc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "Tc9d": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "call",
+            "fold"
+          ],
+          "hands": {
+            "QdQc": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        },
+        "maxRssBytes": 3276800,
+        "peakFootprintBytes": 2032000,
+        "reportedExploitability": "Total exploitability 18.75 precent"
+      },
+      "native": {
+        "exploitabilityPct": 0.16758156,
+        "iterations": 120,
+        "memoryBytes": 144946,
+        "root": {
+          "actions": [
+            "check",
+            "bet:50.000000"
+          ],
+          "hands": {
+            "6d6c": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "Tc9d": {
+              "freqs": [
+                0.31758603,
+                0.682414
+              ]
+            },
+            "AdAc": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "fold",
+            "call"
+          ],
+          "hands": {
+            "QdQc": {
+              "freqs": [
+                0.3376958,
+                0.6623042
+              ]
+            }
+          }
+        }
+      },
+      "comparison": {
+        "root": {
+          "aggregateTexas": {
+            "check": 0,
+            "bet:50.000000": 1
+          },
+          "aggregateNative": {
+            "check": 0.1058620068241398,
+            "bet:50.000000": 0.8941379931758602
+          },
+          "actionDiffPp": {
+            "check": 10.586200682413981,
+            "bet:50.000000": 10.586200682413981
+          },
+          "overallMaxDiffPp": 10.586200682413981,
+          "handWeightedMeanDiffPp": 10.586201,
+          "handP95DiffPp": 31.758603,
+          "handCount": 3,
+          "ev": null
+        },
+        "response": {
+          "aggregateTexas": {
+            "call": 1,
+            "fold": 0
+          },
+          "aggregateNative": {
+            "fold": 0.3376958,
+            "call": 0.6623042
+          },
+          "actionDiffPp": {
+            "call": 33.76958,
+            "fold": 33.76958
+          },
+          "overallMaxDiffPp": 33.76958,
+          "handWeightedMeanDiffPp": 33.76958,
+          "handP95DiffPp": 33.76958,
+          "handCount": 1,
+          "ev": null
+        }
+      },
+      "referenceStatus": "blocked-upstream"
+    },
+    {
+      "id": "river-polar-100",
+      "texas": {
+        "root": {
+          "actions": [
+            "check",
+            "bet:100.000000"
+          ],
+          "hands": {
+            "6d6c": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "AdAc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "Tc9d": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "call",
+            "fold"
+          ],
+          "hands": {
+            "QdQc": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        },
+        "maxRssBytes": 3276800,
+        "peakFootprintBytes": 2032000,
+        "reportedExploitability": "Total exploitability 18.75 precent"
+      },
+      "native": {
+        "exploitabilityPct": 0,
+        "iterations": 20,
+        "memoryBytes": 144946,
+        "root": {
+          "actions": [
+            "check",
+            "bet:100.000000"
+          ],
+          "hands": {
+            "6d6c": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "Tc9d": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "AdAc": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "fold",
+            "call"
+          ],
+          "hands": {
+            "QdQc": {
+              "freqs": [
+                0.9531116,
+                0.046888407
+              ]
+            }
+          }
+        }
+      },
+      "comparison": {
+        "root": {
+          "aggregateTexas": {
+            "check": 0,
+            "bet:100.000000": 1
+          },
+          "aggregateNative": {
+            "check": 0,
+            "bet:100.000000": 1
+          },
+          "actionDiffPp": {
+            "check": 0,
+            "bet:100.000000": 0
+          },
+          "overallMaxDiffPp": 0,
+          "handWeightedMeanDiffPp": 0,
+          "handP95DiffPp": 0,
+          "handCount": 3,
+          "ev": null
+        },
+        "response": {
+          "aggregateTexas": {
+            "call": 1,
+            "fold": 0
+          },
+          "aggregateNative": {
+            "fold": 0.9531115933282189,
+            "call": 0.04688840667178116
+          },
+          "actionDiffPp": {
+            "call": 95.31115933282189,
+            "fold": 95.31115933282189
+          },
+          "overallMaxDiffPp": 95.31115933282189,
+          "handWeightedMeanDiffPp": 95.31116,
+          "handP95DiffPp": 95.31116,
+          "handCount": 1,
+          "ev": null
+        }
+      },
+      "referenceStatus": "blocked-upstream"
+    },
+    {
+      "id": "river-polar-150",
+      "texas": {
+        "root": {
+          "actions": [
+            "check",
+            "bet:150.000000"
+          ],
+          "hands": {
+            "6d6c": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "AdAc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "Tc9d": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "call",
+            "fold"
+          ],
+          "hands": {
+            "QdQc": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        },
+        "maxRssBytes": 3293184,
+        "peakFootprintBytes": 2048384,
+        "reportedExploitability": "Total exploitability 18.75 precent"
+      },
+      "native": {
+        "exploitabilityPct": 0,
+        "iterations": 20,
+        "memoryBytes": 144946,
+        "root": {
+          "actions": [
+            "check",
+            "bet:150.000000"
+          ],
+          "hands": {
+            "6d6c": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "Tc9d": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "AdAc": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "fold",
+            "call"
+          ],
+          "hands": {
+            "QdQc": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "comparison": {
+        "root": {
+          "aggregateTexas": {
+            "check": 0,
+            "bet:150.000000": 1
+          },
+          "aggregateNative": {
+            "check": 0,
+            "bet:150.000000": 1
+          },
+          "actionDiffPp": {
+            "check": 0,
+            "bet:150.000000": 0
+          },
+          "overallMaxDiffPp": 0,
+          "handWeightedMeanDiffPp": 0,
+          "handP95DiffPp": 0,
+          "handCount": 3,
+          "ev": null
+        },
+        "response": {
+          "aggregateTexas": {
+            "call": 1,
+            "fold": 0
+          },
+          "aggregateNative": {
+            "fold": 1,
+            "call": 0
+          },
+          "actionDiffPp": {
+            "call": 100,
+            "fold": 100
+          },
+          "overallMaxDiffPp": 100,
+          "handWeightedMeanDiffPp": 100,
+          "handP95DiffPp": 100,
+          "handCount": 1,
+          "ev": null
+        }
+      },
+      "referenceStatus": "blocked-upstream"
+    },
+    {
+      "id": "river-theory-mdf",
+      "texas": {
+        "root": {
+          "actions": [
+            "check",
+            "bet:75.000000"
+          ],
+          "hands": {
+            "6d6c": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "AdAc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "Tc9d": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "call",
+            "fold"
+          ],
+          "hands": {
+            "QdQc": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        },
+        "maxRssBytes": 3375104,
+        "peakFootprintBytes": 2130304,
+        "reportedExploitability": "Total exploitability 18.75 precent"
+      },
+      "native": {
+        "exploitabilityPct": 0.047359467,
+        "iterations": 60,
+        "memoryBytes": 144946,
+        "root": {
+          "actions": [
+            "check",
+            "bet:75.000000"
+          ],
+          "hands": {
+            "6d6c": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "Tc9d": {
+              "freqs": [
+                0.14299229,
+                0.8570077
+              ]
+            },
+            "AdAc": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "fold",
+            "call"
+          ],
+          "hands": {
+            "QdQc": {
+              "freqs": [
+                0.43939742,
+                0.56060255
+              ]
+            }
+          }
+        }
+      },
+      "comparison": {
+        "root": {
+          "aggregateTexas": {
+            "check": 0,
+            "bet:75.000000": 1
+          },
+          "aggregateNative": {
+            "check": 0.04766409714330763,
+            "bet:75.000000": 0.9523359028566922
+          },
+          "actionDiffPp": {
+            "check": 4.766409714330763,
+            "bet:75.000000": 4.766409714330777
+          },
+          "overallMaxDiffPp": 4.766409714330777,
+          "handWeightedMeanDiffPp": 4.766409999999999,
+          "handP95DiffPp": 14.299229999999996,
+          "handCount": 3,
+          "ev": null
+        },
+        "response": {
+          "aggregateTexas": {
+            "call": 1,
+            "fold": 0
+          },
+          "aggregateNative": {
+            "fold": 0.439397433181923,
+            "call": 0.5606025668180771
+          },
+          "actionDiffPp": {
+            "call": 43.93974331819229,
+            "fold": 43.9397433181923
+          },
+          "overallMaxDiffPp": 43.9397433181923,
+          "handWeightedMeanDiffPp": 43.939744999999995,
+          "handP95DiffPp": 43.939744999999995,
+          "handCount": 1,
+          "ev": null
+        }
+      },
+      "referenceStatus": "blocked-upstream"
+    },
+    {
+      "id": "river-general-paired",
+      "texas": {
+        "root": {
+          "actions": [
+            "check",
+            "bet:100.000000"
+          ],
+          "hands": {
+            "AdAc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "KdKc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "Tc9d": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "call",
+            "fold"
+          ],
+          "hands": {
+            "9c8d": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "JdJc": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "TdTc": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        },
+        "maxRssBytes": 3325952,
+        "peakFootprintBytes": 2081152,
+        "reportedExploitability": "Total exploitability 18.75 precent"
+      },
+      "native": {
+        "exploitabilityPct": 0.27355218,
+        "iterations": 40,
+        "memoryBytes": 145006,
+        "root": {
+          "actions": [
+            "check",
+            "bet:100.000000"
+          ],
+          "hands": {
+            "Tc9d": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "KdKc": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "AdAc": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "fold",
+            "call"
+          ],
+          "hands": {
+            "9c8d": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "TdTc": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "JdJc": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      },
+      "comparison": {
+        "root": {
+          "aggregateTexas": {
+            "check": 0,
+            "bet:100.000000": 1
+          },
+          "aggregateNative": {
+            "check": 1,
+            "bet:100.000000": 0
+          },
+          "actionDiffPp": {
+            "check": 100,
+            "bet:100.000000": 100
+          },
+          "overallMaxDiffPp": 100,
+          "handWeightedMeanDiffPp": 100,
+          "handP95DiffPp": 100,
+          "handCount": 3,
+          "ev": null
+        },
+        "response": {
+          "aggregateTexas": {
+            "call": 1,
+            "fold": 0
+          },
+          "aggregateNative": {
+            "fold": 0.6666666666666666,
+            "call": 0.3333333333333333
+          },
+          "actionDiffPp": {
+            "call": 66.66666666666667,
+            "fold": 66.66666666666666
+          },
+          "overallMaxDiffPp": 66.66666666666667,
+          "handWeightedMeanDiffPp": 66.66666666666667,
+          "handP95DiffPp": 100,
+          "handCount": 3,
+          "ev": null
+        }
+      },
+      "referenceStatus": "blocked-upstream"
+    },
+    {
+      "id": "river-general-flush",
+      "texas": {
+        "root": {
+          "actions": [
+            "check",
+            "bet:150.000000"
+          ],
+          "hands": {
+            "AsKs": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "QhJh": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "call",
+            "fold"
+          ],
+          "hands": {
+            "AcQd": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "JdTd": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        },
+        "maxRssBytes": 3227648,
+        "peakFootprintBytes": 1982848,
+        "reportedExploitability": "Total exploitability 18.75 precent"
+      },
+      "native": {
+        "exploitabilityPct": 0,
+        "iterations": 20,
+        "memoryBytes": 144948,
+        "root": {
+          "actions": [
+            "check",
+            "bet:150.000000"
+          ],
+          "hands": {
+            "QhJh": {
+              "freqs": [
+                0.38953164,
+                0.6104684
+              ]
+            },
+            "AsKs": {
+              "freqs": [
+                0.38953164,
+                0.6104684
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "fold",
+            "call"
+          ],
+          "hands": {
+            "JdTd": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "AcQd": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "comparison": {
+        "root": {
+          "aggregateTexas": {
+            "check": 0,
+            "bet:150.000000": 1
+          },
+          "aggregateNative": {
+            "check": 0.38953162441873507,
+            "bet:150.000000": 0.610468375581265
+          },
+          "actionDiffPp": {
+            "check": 38.95316244187351,
+            "bet:150.000000": 38.9531624418735
+          },
+          "overallMaxDiffPp": 38.95316244187351,
+          "handWeightedMeanDiffPp": 38.953164,
+          "handP95DiffPp": 38.953164,
+          "handCount": 2,
+          "ev": null
+        },
+        "response": {
+          "aggregateTexas": {
+            "call": 1,
+            "fold": 0
+          },
+          "aggregateNative": {
+            "fold": 1,
+            "call": 0
+          },
+          "actionDiffPp": {
+            "call": 100,
+            "fold": 100
+          },
+          "overallMaxDiffPp": 100,
+          "handWeightedMeanDiffPp": 100,
+          "handP95DiffPp": 100,
+          "handCount": 2,
+          "ev": null
+        }
+      },
+      "referenceStatus": "blocked-upstream"
+    },
+    {
+      "id": "river-3bet-oop",
+      "texas": {
+        "root": {
+          "actions": [
+            "check",
+            "bet:1425.000000"
+          ],
+          "hands": {
+            "AhAc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "AsQs": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "KhKc": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "call",
+            "fold"
+          ],
+          "hands": {
+            "JdJc": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "QdQc": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "TdTc": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        },
+        "maxRssBytes": 3276800,
+        "peakFootprintBytes": 2032000,
+        "reportedExploitability": "Total exploitability 18.75 precent"
+      },
+      "native": {
+        "exploitabilityPct": 0,
+        "iterations": 20,
+        "memoryBytes": 145006,
+        "root": {
+          "actions": [
+            "check",
+            "bet:1425.000000"
+          ],
+          "hands": {
+            "AsQs": {
+              "freqs": [
+                0.6305686,
+                0.36943135
+              ]
+            },
+            "KhKc": {
+              "freqs": [
+                0.6305686,
+                0.36943135
+              ]
+            },
+            "AhAc": {
+              "freqs": [
+                0.6305686,
+                0.36943135
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "fold",
+            "call"
+          ],
+          "hands": {
+            "TdTc": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "JdJc": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "QdQc": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "comparison": {
+        "root": {
+          "aggregateTexas": {
+            "check": 0,
+            "bet:1425.000000": 1
+          },
+          "aggregateNative": {
+            "check": 0.6305686315284316,
+            "bet:1425.000000": 0.3694313684715684
+          },
+          "actionDiffPp": {
+            "check": 63.05686315284316,
+            "bet:1425.000000": 63.05686315284316
+          },
+          "overallMaxDiffPp": 63.05686315284316,
+          "handWeightedMeanDiffPp": 63.05686500000001,
+          "handP95DiffPp": 63.05686500000001,
+          "handCount": 3,
+          "ev": null
+        },
+        "response": {
+          "aggregateTexas": {
+            "call": 1,
+            "fold": 0
+          },
+          "aggregateNative": {
+            "fold": 1,
+            "call": 0
+          },
+          "actionDiffPp": {
+            "call": 100,
+            "fold": 100
+          },
+          "overallMaxDiffPp": 100,
+          "handWeightedMeanDiffPp": 100,
+          "handP95DiffPp": 100,
+          "handCount": 3,
+          "ev": null
+        }
+      },
+      "referenceStatus": "blocked-upstream"
+    },
+    {
+      "id": "river-3bet-facing",
+      "texas": {
+        "root": {
+          "actions": [
+            "check",
+            "bet:2400.000000"
+          ],
+          "hands": {
+            "AhAd": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "KdKc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "QhJh": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "call",
+            "fold"
+          ],
+          "hands": {
+            "9c8c": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "AcQc": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "JdTd": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        },
+        "maxRssBytes": 3325952,
+        "peakFootprintBytes": 2081152,
+        "reportedExploitability": "Total exploitability 18.75 precent"
+      },
+      "native": {
+        "exploitabilityPct": 0,
+        "iterations": 20,
+        "memoryBytes": 145006,
+        "root": {
+          "actions": [
+            "check",
+            "bet:2400.000000"
+          ],
+          "hands": {
+            "QhJh": {
+              "freqs": [
+                0.2727303,
+                0.7272697
+              ]
+            },
+            "KdKc": {
+              "freqs": [
+                0.2727303,
+                0.7272697
+              ]
+            },
+            "AhAd": {
+              "freqs": [
+                0.2727303,
+                0.7272697
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "fold",
+            "call"
+          ],
+          "hands": {
+            "9c8c": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "JdTd": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "AcQc": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "comparison": {
+        "root": {
+          "aggregateTexas": {
+            "check": 0,
+            "bet:2400.000000": 1
+          },
+          "aggregateNative": {
+            "check": 0.2727303,
+            "bet:2400.000000": 0.7272697
+          },
+          "actionDiffPp": {
+            "check": 27.27303,
+            "bet:2400.000000": 27.27303
+          },
+          "overallMaxDiffPp": 27.27303,
+          "handWeightedMeanDiffPp": 27.273029999999995,
+          "handP95DiffPp": 27.27303,
+          "handCount": 3,
+          "ev": null
+        },
+        "response": {
+          "aggregateTexas": {
+            "call": 1,
+            "fold": 0
+          },
+          "aggregateNative": {
+            "fold": 1,
+            "call": 0
+          },
+          "actionDiffPp": {
+            "call": 100,
+            "fold": 100
+          },
+          "overallMaxDiffPp": 100,
+          "handWeightedMeanDiffPp": 100,
+          "handP95DiffPp": 100,
+          "handCount": 3,
+          "ev": null
+        }
+      },
+      "referenceStatus": "blocked-upstream"
+    },
+    {
+      "id": "turn-srp",
+      "texas": {
+        "root": {
+          "actions": [
+            "check",
+            "bet:100.000000"
+          ],
+          "hands": {
+            "AdAc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "KdKc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "Tc9c": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "call",
+            "fold"
+          ],
+          "hands": {
+            "8c7c": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "JdJc": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "QsQh": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        },
+        "maxRssBytes": 5095424,
+        "peakFootprintBytes": 3801472,
+        "reportedExploitability": "Total exploitability 42.663048 precent"
+      },
+      "native": {
+        "exploitabilityPct": 0.0003643036,
+        "iterations": 40,
+        "memoryBytes": 245040,
+        "root": {
+          "actions": [
+            "check",
+            "bet:100.000000"
+          ],
+          "hands": {
+            "Tc9c": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "KdKc": {
+              "freqs": [
+                0.99998474,
+                0.000015259022
+              ]
+            },
+            "AdAc": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "fold",
+            "call"
+          ],
+          "hands": {
+            "8c7c": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "JdJc": {
+              "freqs": [
+                0.35732052,
+                0.6426795
+              ]
+            },
+            "QsQh": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      },
+      "comparison": {
+        "root": {
+          "aggregateTexas": {
+            "check": 0,
+            "bet:100.000000": 1
+          },
+          "aggregateNative": {
+            "check": 0.9999949136593282,
+            "bet:100.000000": 0.000005086340671641109
+          },
+          "actionDiffPp": {
+            "check": 99.99949136593283,
+            "bet:100.000000": 99.99949136593284
+          },
+          "overallMaxDiffPp": 99.99949136593284,
+          "handWeightedMeanDiffPp": 99.99949136593334,
+          "handP95DiffPp": 100,
+          "handCount": 3,
+          "ev": null
+        },
+        "response": {
+          "aggregateTexas": {
+            "call": 1,
+            "fold": 0
+          },
+          "aggregateNative": {
+            "fold": 0.11910683761786324,
+            "call": 0.8808931623821368
+          },
+          "actionDiffPp": {
+            "call": 11.910683761786323,
+            "fold": 11.910683761786323
+          },
+          "overallMaxDiffPp": 11.910683761786323,
+          "handWeightedMeanDiffPp": 11.910683999999998,
+          "handP95DiffPp": 35.732051999999996,
+          "handCount": 3,
+          "ev": null
+        }
+      },
+      "referenceStatus": "blocked-upstream"
+    },
+    {
+      "id": "turn-3bet-facing",
+      "texas": {
+        "root": {
+          "actions": [
+            "check",
+            "bet:1800.000000"
+          ],
+          "hands": {
+            "AhAd": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "KdKc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "QhJh": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "call",
+            "fold"
+          ],
+          "hands": {
+            "9c8c": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "AcQc": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "JdTd": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        },
+        "maxRssBytes": 5029888,
+        "peakFootprintBytes": 3735936,
+        "reportedExploitability": "Total exploitability 48.64131 precent"
+      },
+      "native": {
+        "exploitabilityPct": 0,
+        "iterations": 20,
+        "memoryBytes": 245040,
+        "root": {
+          "actions": [
+            "check",
+            "bet:1800.000000"
+          ],
+          "hands": {
+            "QhJh": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "KdKc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "AhAd": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "fold",
+            "call"
+          ],
+          "hands": {
+            "9c8c": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "JdTd": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "AcQc": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "comparison": {
+        "root": {
+          "aggregateTexas": {
+            "check": 0,
+            "bet:1800.000000": 1
+          },
+          "aggregateNative": {
+            "check": 0,
+            "bet:1800.000000": 1
+          },
+          "actionDiffPp": {
+            "check": 0,
+            "bet:1800.000000": 0
+          },
+          "overallMaxDiffPp": 0,
+          "handWeightedMeanDiffPp": 0,
+          "handP95DiffPp": 0,
+          "handCount": 3,
+          "ev": null
+        },
+        "response": {
+          "aggregateTexas": {
+            "call": 1,
+            "fold": 0
+          },
+          "aggregateNative": {
+            "fold": 1,
+            "call": 0
+          },
+          "actionDiffPp": {
+            "call": 100,
+            "fold": 100
+          },
+          "overallMaxDiffPp": 100,
+          "handWeightedMeanDiffPp": 100,
+          "handP95DiffPp": 100,
+          "handCount": 3,
+          "ev": null
+        }
+      },
+      "referenceStatus": "blocked-upstream"
+    },
+    {
+      "id": "flop-lite-srp",
+      "texas": {
+        "root": {
+          "actions": [
+            "check",
+            "bet:150.000000"
+          ],
+          "hands": {
+            "8c7c": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "AdAc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "KdKc": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "call",
+            "fold"
+          ],
+          "hands": {
+            "JdJc": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "QsQh": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "Tc9c": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        },
+        "maxRssBytes": 18825216,
+        "peakFootprintBytes": 18809240,
+        "reportedExploitability": "Total exploitability 48.670227 precent"
+      },
+      "native": {
+        "exploitabilityPct": 0,
+        "iterations": 20,
+        "memoryBytes": 14657496,
+        "root": {
+          "actions": [
+            "check",
+            "bet:150.000000"
+          ],
+          "hands": {
+            "8c7c": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "KdKc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "AdAc": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "fold",
+            "call"
+          ],
+          "hands": {
+            "Tc9c": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "JdJc": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "QsQh": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "comparison": {
+        "root": {
+          "aggregateTexas": {
+            "check": 0,
+            "bet:150.000000": 1
+          },
+          "aggregateNative": {
+            "check": 0,
+            "bet:150.000000": 1
+          },
+          "actionDiffPp": {
+            "check": 0,
+            "bet:150.000000": 0
+          },
+          "overallMaxDiffPp": 0,
+          "handWeightedMeanDiffPp": 0,
+          "handP95DiffPp": 0,
+          "handCount": 3,
+          "ev": null
+        },
+        "response": {
+          "aggregateTexas": {
+            "call": 1,
+            "fold": 0
+          },
+          "aggregateNative": {
+            "fold": 1,
+            "call": 0
+          },
+          "actionDiffPp": {
+            "call": 100,
+            "fold": 100
+          },
+          "overallMaxDiffPp": 100,
+          "handWeightedMeanDiffPp": 100,
+          "handP95DiffPp": 100,
+          "handCount": 3,
+          "ev": null
+        }
+      },
+      "referenceStatus": "blocked-upstream"
+    },
+    {
+      "id": "flop-lite-3bet",
+      "texas": {
+        "root": {
+          "actions": [
+            "check",
+            "bet:2138.000000"
+          ],
+          "hands": {
+            "AsAc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "KsKc": {
+              "freqs": [
+                0,
+                1
+              ]
+            },
+            "QsQd": {
+              "freqs": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "call",
+            "fold"
+          ],
+          "hands": {
+            "9d9c": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "JdJc": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "TdTc": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        },
+        "maxRssBytes": 19693568,
+        "peakFootprintBytes": 18416024,
+        "reportedExploitability": "Total exploitability 48.67444 precent"
+      },
+      "native": {
+        "exploitabilityPct": 0.0030025013,
+        "iterations": 20,
+        "memoryBytes": 14657496,
+        "root": {
+          "actions": [
+            "check",
+            "bet:2138.000000"
+          ],
+          "hands": {
+            "QsQd": {
+              "freqs": [
+                0.09991759,
+                0.9000824
+              ]
+            },
+            "KsKc": {
+              "freqs": [
+                0.3916961,
+                0.6083039
+              ]
+            },
+            "AsAc": {
+              "freqs": [
+                0.3916961,
+                0.6083039
+              ]
+            }
+          }
+        },
+        "response": {
+          "actions": [
+            "fold",
+            "call"
+          ],
+          "hands": {
+            "9d9c": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "TdTc": {
+              "freqs": [
+                1,
+                0
+              ]
+            },
+            "JdJc": {
+              "freqs": [
+                1,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "comparison": {
+        "root": {
+          "aggregateTexas": {
+            "check": 0,
+            "bet:2138.000000": 1
+          },
+          "aggregateNative": {
+            "check": 0.29443659699972524,
+            "bet:2138.000000": 0.7055634030002746
+          },
+          "actionDiffPp": {
+            "check": 29.443659699972525,
+            "bet:2138.000000": 29.443659699972535
+          },
+          "overallMaxDiffPp": 29.443659699972535,
+          "handWeightedMeanDiffPp": 29.443660000000005,
+          "handP95DiffPp": 39.16961,
+          "handCount": 3,
+          "ev": null
+        },
+        "response": {
+          "aggregateTexas": {
+            "call": 1,
+            "fold": 0
+          },
+          "aggregateNative": {
+            "fold": 1,
+            "call": 0
+          },
+          "actionDiffPp": {
+            "call": 100,
+            "fold": 100
+          },
+          "overallMaxDiffPp": 100,
+          "handWeightedMeanDiffPp": 100,
+          "handP95DiffPp": 100,
+          "handCount": 3,
+          "ev": null
+        }
+      },
+      "referenceStatus": "blocked-upstream"
+    }
+  ]
+}
