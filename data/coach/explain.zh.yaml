@@ -13,12 +13,11 @@ templates:
   fb.call: "你跟注 {n:call}，赢了能拿走 {n:potTotal} 的底池。"
   fb.odds: "出 {n:call} 争 {n:potTotal}，{n:need} 就不亏——这条线叫 {t:odds.pot-odds|底池赔率}。"
   fb.outs: "你有 {n:outs} 张牌能成牌：{s:outsSummary}，{n:outsEq} 成牌。"
+  fb.outsDirty: "你有 {n:outs} 张牌能成牌：{s:outsSummary}，{n:outsEq} 成牌——其中 {n:dirtyCount} 张（{s:dirtyCards}）会让牌面成对，要打折。"
   fb.equity: "你的牌对对手范围的胜率约 {n:eqRange}。"
-  fb.verdictCall: "{n:wins10} > {n:need10}，跟注不亏。"
-  fb.verdictFold: "{n:wins10} < {n:need10}，跟注是亏的——别勉强。"
+  fb.verdictCall: "{n:eqV} > {n:needS}，跟注不亏。"
+  fb.verdictFold: "{n:eqV} < {n:needS}，跟注是亏的——别勉强。"
   fb.raise: "加注还多一种赢法：对手可能直接弃牌。"
-  fb.mdf: "整个范围里你至少要继续 {n:mdf}，否则对手拿什么都敢诈唬——这叫 {t:mdf|最小防守频率}。"
-  fb.dirty: "其中 {s:dirtyCards} 会让牌面成对，可能被对手反超，要打折。"
 
   # ---------- 主动下注 / 过牌 ----------
   pa.pot: "底池 {n:pot}，{s:prelude}轮到你决定。"
@@ -44,10 +43,10 @@ templates:
   l4.freq: "启发式建议以{s:top}为主。"
 
   # ---------- 反事实（一行，只改一个条件） ----------
-  cf.noDraw: "换个条件：如果没有{s:drawLabel}（只剩 {n:cfOuts} 张 outs），{n:cfWins10} < {n:need10} → 该弃牌。"
+  cf.noDraw: "换个条件：如果没有{s:drawLabel}（只剩 {n:cfOuts} 张 outs），{n:cfEq} < {n:needS} → 该弃牌。"
   cf.biggerBet: "换个条件：如果对手下注超过 {n:cfBet}，跟注就开始亏。"
   cf.noFoldEquity: "换个条件：如果对手从不弃牌，下注 EV 只有 {n:cfBetEv}——诈唬就亏了。"
-  cf.weakerDraw: "换个条件：如果 outs 只有 {n:cfOuts} 张（{n:cfWins10} < {n:need10}），这里就该弃牌。"
+  cf.weakerDraw: "换个条件：如果 outs 只有 {n:cfOuts} 张（{n:cfEq} < {n:needS}），这里就该弃牌。"
   pf.variant: "换个条件：同样是 {s:rankText}，{s:otherClass} 在表里是{s:otherDesc}，不一样。"
 
   # ---------- reason 一句话 ----------

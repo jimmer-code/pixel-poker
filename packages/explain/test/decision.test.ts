@@ -89,6 +89,9 @@ describe("explainDecision 评级线", () => {
     expect(r.mixed).toBe(false);
     expect(r.evLossPotPct?.value).toBeCloseTo((13 / 350) * 100, 1);
     expect(r.evLossBb100?.value).toBeCloseTo(13, 1); // 0.13bb × 100
+    // bb100 显示口径：simple「每 100 手多输」/ pro「bb/100」
+    expect(r.evLossBb100?.display.simple).toBe("每 100 手多输 13 bb");
+    expect(r.evLossBb100?.display.pro).toBe("13.0 bb/100");
   });
 
   it("blunder：EV 损失 > mistake 上限", () => {

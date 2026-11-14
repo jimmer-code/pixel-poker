@@ -3,6 +3,22 @@
 // 所有面向用户的句子都在 data/coach/explain.zh.yaml（{n:id}/{s:name}/{t:概念|名} 占位），
 // 口诀在 data/coach/mantras.yaml；数字一律由 @pp/strategy 公式 / @pp/evaluator 计算，
 // 每个都以 NumberRef 登记（公式 + 代入 + 来源），代码不内嵌文案、不手搓数字。
+//
+// ── 前端接入（T-29/T-30 必读）────────────────────────────────────────────
+// explain()/explainDecision() 是同步函数，讲解数据必须先就位：
+//   - Node：什么都不用做（getExplainData() 同步读 data/coach/*.yaml 兜底）。
+//   - 浏览器：调用前先 `await loadExplainData()` 一次性预载，
+//     或 `registerExplainData(kind, yamlText)` 注册全部 5 个 kind
+//     （"grading" | "reasons" | "concepts" | "mantras" | "templates"），
+//     否则同步函数会因数据未就位抛错（错误信息里带缺的 kind 名）。
+// loadExplainData() 的取数地址：
+//   new URL("../../../data/coach/<file>.yaml", import.meta.url)
+//   即相对本模块 URL 回退到仓库根的 data/coach/。开发期若 dev server 以仓库根
+//   为静态根，它 fetch 的是 "/data/coach/<file>.yaml"。生产/打包环境没有
+//   对应的静态路径时，改用 registerExplainData + vite `?raw` 导入，例如：
+//     import tpl from "../../../../data/coach/explain.zh.yaml?raw";
+//     registerExplainData("templates", tpl);
+//   或把 data/coach/*.yaml 拷进应用 public/ 目录后 fetch 注册。
 import type { Advice } from "@pp/advisor";
 import {
   actionLabel,
@@ -446,7 +462,7 @@ export function explain(advice: Advice, obs: Observation, opts: ExplainOptions =
     chain.push(ctx.step("fb.pot", "fb.pot", { betVerb: wager }));
     chain.push(ctx.step("fb.call", "fb.call"));
     chain.push(ctx.step("fb.odds", "fb.odds"));
-    chain.push(ctx.step("fb.mdf", "fb.mdf"));
+    // mdf 不进 chain（讲范围防守不是这手牌）：NumberRef 留在 numbers 里供专业视图/术语弹窗
 
     // 胜率口径：有 outs 用成牌率（下一张牌），否则用对对手范围的胜率
     const outs = enumerateOuts(hole, obs.board);
@@ -482,17 +498,22 @@ export function explain(advice: Advice, obs: Observation, opts: ExplainOptions =
         `outs × ${per}`,
         `${outs.total} × ${per} = ${(ruleOf24(outs.total, per as 2 | 4) * 100).toFixed(0)}%`,
       );
+      // 脏 outs 并进这一步：句子里带过 + detail 分组里单列（PLAN 6.5.4 的 6 步链）
+      const dirtyNote = outs.dirty.length > 0;
+      if (dirtyNote) {
+        ctx.nums.add("dirtyCount", "count", outs.dirty.length, "@pp/evaluator 牌力枚举", "会让牌面成对的 outs", `${outs.dirty.length} 张`);
+      }
       chain.push(
         ctx.step(
           "fb.outs",
-          "fb.outs",
-          { outsSummary: outsSummary(ctx, outs.groups) },
+          dirtyNote ? "fb.outsDirty" : "fb.outs",
+          {
+            outsSummary: outsSummary(ctx, outs.groups),
+            dirtyCards: outs.dirty.join("、"),
+          },
           { detail: { kind: "outs", groups: outs.groups, unseen } },
         ),
       );
-      if (outs.dirty.length > 0) {
-        chain.push(ctx.step("fb.dirty", "fb.dirty", { dirtyCards: outs.dirty.join("、") }));
-      }
     }
     // 对对手范围的胜率（L2/L3 有范围数据才算）
     let eqRange: number | null = null;
@@ -516,10 +537,9 @@ export function explain(advice: Advice, obs: Observation, opts: ExplainOptions =
     }
 
     if (eqForVerdict !== null) {
-      const wins10 = eqForVerdict * 10;
-      const need10 = need * 10;
-      ctx.nums.add("wins10", "count", wins10, `${eqUnit} × 10`, "eq × 10", `${(eqForVerdict * 100).toFixed(1)}% × 10 = ${wins10.toFixed(2)}`);
-      ctx.nums.add("need10", "count", need10, "底池赔率 × 10", "need × 10", `${(need * 100).toFixed(1)}% × 10 = ${need10.toFixed(2)}`);
+      // 判定比较用概率本体：simple 自然频数（"10 次里约 3.3 次 > 3 次"）、pro 百分比（"32.6% > 30.0%"）
+      ctx.nums.add("eqV", "prob", eqForVerdict, eqUnit === "成牌率" ? "@pp/strategy outsEquity" : "@pp/evaluator equityVsRanges", "判定用胜率", `${(eqForVerdict * 100).toFixed(1)}%`);
+      ctx.nums.add("needS", "probShort", need, "@pp/strategy potOdds", "b / (p + 2b)", `${b} / (${p} + 2×${b}) = ${(need * 100).toFixed(1)}%`);
       const callOk = eqForVerdict >= need;
       mc.equityBeatsOdds = callOk;
       const scope =
@@ -560,7 +580,7 @@ export function explain(advice: Advice, obs: Observation, opts: ExplainOptions =
       const cfEq = cfOuts !== null ? outsEquityOne(cfOuts, outs.unseen) : null;
       if (cfOuts !== null && cfEq !== null && cfEq < need && eqForVerdict >= need) {
         ctx.nums.add("cfOuts", "count", cfOuts, "@pp/evaluator 牌力枚举", "去掉同花听牌重数", `${cfOuts} 张`);
-        ctx.nums.add("cfWins10", "count", cfEq * 10, "cf outs / unseen", `${cfOuts} / ${outs.unseen} × 10`, `${(cfEq * 10).toFixed(2)}`);
+        ctx.nums.add("cfEq", "prob", cfEq, "@pp/strategy outsEquityOne", "cf outs / unseen", `${cfOuts} / ${outs.unseen} = ${(cfEq * 100).toFixed(1)}%`);
         counterfactual = ctx.render("cf.noDraw", {
           drawLabel: ctx.phrase("drawGroup", "flush"),
         });
@@ -739,7 +759,7 @@ export function explainDecision(
     const potPct = inMix ? 0 : gr.evLossPotPct;
     evLossBb100 = nums.add(
       "evLossBb100",
-      "bb",
+      "bb100",
       bb100,
       "grade() · 求解器 EV（这个错误每手犯一次，每 100 手多输多少 bb）",
       "evLossBb × 100",

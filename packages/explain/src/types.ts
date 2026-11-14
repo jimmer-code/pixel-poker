@@ -14,7 +14,11 @@ export interface NumberRef {
   id: string;
   /** 原始数值（概率 0..1、筹码整数或小数、张数）。 */
   value: number;
-  unit: "prob" | "chips" | "bb" | "count" | "potPct";
+  /**
+   * prob=概率（simple 自然频数/pro 百分比）；probShort=概率简写（simple "3 次"/pro 百分比，比较式右项用）；
+   * chips=筹码；bb=大盲倍数；bb100=每 100 手的 bb 损失；count=张数/次数；potPct=底池百分比数值。
+   */
+  unit: "prob" | "probShort" | "chips" | "bb" | "bb100" | "count" | "potPct";
   display: { simple: string; pro: string };
   /** 公式（符号形式），例如 "b / (p + 2b)"。 */
   formula?: string;

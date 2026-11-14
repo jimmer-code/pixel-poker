@@ -54,8 +54,8 @@ function adviceOf(partial: Partial<Advice> & { spot?: SpotStrategy }): Advice {
       approximations: [],
       actions: [
         { action: { kind: "fold" }, freq: 0, ev: 0 },
-        { action: { kind: "call" }, freq: 0.94315, ev: 13.0 },
-        { action: { kind: "raise", to: 450 }, freq: 0.05685, ev: 12.5 },
+        { action: { kind: "call" }, freq: 0.94315, ev: 151.022 },
+        { action: { kind: "raise", to: 450 }, freq: 0.05685, ev: 151.519 },
       ],
       pot: 350,
       bigBlind: 100,
@@ -130,8 +130,12 @@ describe("局面A：Kd8d @ Td9d6hQc 面对 150 下注（T-12 数字回归）", (
     expect(e.numbers["outsEq"]!.value).toBeCloseTo(0.326, 2);
   });
 
-  it("脏 outs = Qd、6d（让牌面成对）", () => {
+  it("脏 outs 并进 fb.outs（Qd、6d 让牌面成对），不单独成步", () => {
     const st = stepOf(e, "fb.outs");
+    expect(stepOf(e, "fb.dirty")).toBeUndefined();
+    // 句子里一句话带过
+    const text = segsToText(st!.text, e.numbers);
+    expect(text).toContain("2 张（6d、Qd）会让牌面成对");
     expect(st?.detail?.kind).toBe("outs");
     if (st?.detail?.kind === "outs") {
       const dirty = st.detail.groups.flatMap((g) => g.dirty).sort();
@@ -141,6 +145,19 @@ describe("局面A：Kd8d @ Td9d6hQc 面对 150 下注（T-12 数字回归）", (
       const straight = st.detail.groups.find((g) => g.key === "straight");
       expect(straight?.cards.length).toBe(6);
     }
+  });
+
+  it("fb.mdf 不进 chain，但 mdf NumberRef 保留在 numbers 里", () => {
+    expect(stepOf(e, "fb.mdf")).toBeUndefined();
+    expect(e.numbers["mdf"]).toBeDefined();
+    expect(e.numbers["mdf"]!.value).toBeCloseTo(200 / 350, 3);
+    expect(e.numbers["mdf"]!.source).toContain("mdf");
+  });
+
+  it("判定句 simple 自然频数 / pro 百分比", () => {
+    const st = stepOf(e, "fb.verdict")!;
+    expect(segsToText(st.text, e.numbers, "simple")).toBe("10 次里约 3.3 次 > 3 次，跟注不亏。");
+    expect(segsToText(st.text, e.numbers, "pro")).toBe("32.6% > 30.0%，跟注不亏。");
   });
 
   it("账本 +1141.30 / −1010.87 / +130.44 / 每次 +13.04", () => {
@@ -159,12 +176,16 @@ describe("局面A：Kd8d @ Td9d6hQc 面对 150 下注（T-12 数字回归）", (
     expect(e.numbers["ledger.per"]!.value).toBeCloseTo(13.04, 1);
   });
 
-  it("反事实：没有同花听牌（8 张 outs）→ 弃牌", () => {
+  it("反事实：没有同花听牌（8 张 outs）→ 弃牌；simple/pro 都成句", () => {
     expect(e.counterfactual).toBeDefined();
-    const text = segsToText(e.counterfactual!, e.numbers);
-    expect(text).toContain("8");
-    expect(text).toContain("弃牌");
+    const simple = segsToText(e.counterfactual!, e.numbers, "simple");
+    const pro = segsToText(e.counterfactual!, e.numbers, "pro");
+    expect(simple).toContain("8 张 outs");
+    expect(simple).toContain("10 次里约 1.7 次 < 3 次");
+    expect(simple).toContain("弃牌");
+    expect(pro).toContain("17.4% < 30.0%");
     expect(e.numbers["cfOuts"]!.value).toBe(8);
+    expect(e.numbers["cfEq"]!.value).toBeCloseTo(8 / 46, 4);
   });
 
   it("口诀命中「我的胜算 > 需要的胜算 → 可以跟」", () => {

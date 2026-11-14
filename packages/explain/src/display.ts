@@ -18,6 +18,12 @@ export function numberDisplay(value: number, unit: NumberRef["unit"]): NumberRef
         pro: `${(value * 100).toFixed(1)}%`,
       };
     }
+    case "probShort": {
+      // 概率简写：比较式右项等不想重复"10 次里约"的位置（"…> 3 次" / "…> 30.0%"）
+      const n = value * 10;
+      const rounded = Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1);
+      return { simple: `${rounded} 次`, pro: `${(value * 100).toFixed(1)}%` };
+    }
     case "chips": {
       const r = Math.abs(value - Math.round(value)) < 0.005 ? Math.round(value) : Math.round(value * 10) / 10;
       const s = r.toLocaleString("en-US");
@@ -27,6 +33,11 @@ export function numberDisplay(value: number, unit: NumberRef["unit"]): NumberRef
       const s = `${trim(value)} bb`;
       return { simple: s, pro: `${value.toFixed(2)} bb` };
     }
+    case "bb100":
+      return {
+        simple: `每 100 手多输 ${trim(value)} bb`,
+        pro: `${value.toFixed(1)} bb/100`,
+      };
     case "count": {
       const near = Math.abs(value - Math.round(value)) < 0.005;
       return { simple: near ? String(Math.round(value)) : value.toFixed(1), pro: trim(value) };
