@@ -1,0 +1,139 @@
+// explainDecision() 单元测试（T-28）：best / mixed / mistake / blunder / L1 无 EV 五条线。
+import { describe, expect, it } from "vitest";
+import type { Advice } from "@pp/advisor";
+import type { Action, Observation } from "@pp/engine";
+import type { SpotStrategy } from "@pp/coach";
+import { explainDecision } from "../src/index";
+import { segsToText } from "../src/display";
+
+const obs: Observation = {
+  handId: 1,
+  seat: 0,
+  holeCards: ["Kd", "8d"],
+  board: ["Td", "9d", "6h", "Qc"],
+  street: "turn",
+  button: 0,
+  smallBlind: 50,
+  bigBlind: 100,
+  seats: [
+    { seat: 0, playerId: "p0", name: "P0", stack: 1550, committedThisStreet: 0, folded: false, allIn: false, inHand: true },
+    { seat: 1, playerId: "p1", name: "P1", stack: 1400, committedThisStreet: 150, folded: false, allIn: false, inHand: true },
+  ],
+  pot: 350,
+  toAct: 0,
+  legal: { seat: 0, canFold: true, canCheck: false, callAmount: 150, betRange: { kind: "raise", min: 450, max: 1700 } },
+  events: [],
+};
+
+function adviceWith(spot: Partial<SpotStrategy> & Pick<SpotStrategy, "actions">): Advice {
+  return {
+    spot: { source: "L3", approximate: false, approximations: [], pot: 350, bigBlind: 100, ...spot },
+    layer: "L3",
+    approx: false,
+    approximations: [],
+    offGtoLine: false,
+    ranges: {},
+    timing: { totalMs: 0, solveMs: 0 },
+  };
+}
+
+const call: Action = { type: "call" };
+const fold: Action = { type: "fold" };
+
+describe("explainDecision 评级线", () => {
+  it("best：选到最高 EV 动作", () => {
+    const a = adviceWith({
+      actions: [
+        { action: { kind: "fold" }, freq: 0.05, ev: 0 },
+        { action: { kind: "call" }, freq: 0.95, ev: 13 },
+      ],
+    });
+    const r = explainDecision(a, obs, call);
+    expect(r.grade).toBe("best");
+    expect(r.mixed).toBe(false);
+    expect(r.evLossBb100?.value).toBe(0);
+    expect(r.evLossPotPct?.value).toBe(0);
+    expect(r.heroAction.label).toBe("跟注");
+    expect(r.bestLabel).toBe("跟注");
+    expect(segsToText(r.reason, r.numbers).length).toBeGreaterThan(0);
+  });
+
+  it("mixed：玩家动作在混合里 → grade best、EV 损失按 0 显示", () => {
+    const a = adviceWith({
+      actions: [
+        { action: { kind: "fold" }, freq: 0, ev: 0 },
+        { action: { kind: "call" }, freq: 0.72, ev: 13 },
+        { action: { kind: "raise", to: 450 }, freq: 0.28, ev: 12 },
+      ],
+    });
+    const r = explainDecision(a, obs, { type: "raise", to: 450 });
+    expect(r.grade).toBe("best");
+    expect(r.mixed).toBe(true);
+    expect(r.evLossBb100?.value).toBe(0);
+    expect(r.evLossPotPct?.value).toBe(0);
+    expect(r.notes.join(" ")).toContain("混合策略");
+    expect(r.numbers["freqHero"]!.value).toBeCloseTo(0.28, 3);
+  });
+
+  it("mistake：EV 损失落在 mistake 档", () => {
+    // pot=350：选 fold(ev 0) vs call(ev 13) → 损失 13/350 ≈ 3.7% 底池。
+    // grading.yaml 阈值：best ≤1%、ok <2.5%、mistake ≤8%。
+    const a = adviceWith({
+      actions: [
+        { action: { kind: "fold" }, freq: 0, ev: 0 },
+        { action: { kind: "call" }, freq: 1, ev: 13 },
+      ],
+    });
+    const r = explainDecision(a, obs, fold);
+    expect(r.grade).toBe("mistake");
+    expect(r.mixed).toBe(false);
+    expect(r.evLossPotPct?.value).toBeCloseTo((13 / 350) * 100, 1);
+    expect(r.evLossBb100?.value).toBeCloseTo(13, 1); // 0.13bb × 100
+  });
+
+  it("blunder：EV 损失 > mistake 上限", () => {
+    const a = adviceWith({
+      actions: [
+        { action: { kind: "fold" }, freq: 0, ev: 0 },
+        { action: { kind: "call" }, freq: 1, ev: 100 }, // 损失 100/350 ≈ 28.6%
+      ],
+    });
+    const r = explainDecision(a, obs, fold);
+    expect(r.grade).toBe("blunder");
+    expect(r.evLossBb100?.value).toBeCloseTo(100, 1); // 1bb × 100
+  });
+
+  it("L1/L4 无 EV：频率评级，EV 损失为 null，不编造数字", () => {
+    const a = adviceWith({
+      source: "L1",
+      actions: [
+        { action: { kind: "fold" }, freq: 0.05, ev: null },
+        { action: { kind: "call" }, freq: 0.95, ev: null },
+      ],
+    });
+    const r = explainDecision(a, obs, call);
+    expect(r.grade).toBe("best");
+    expect(r.evLossBb100).toBeNull();
+    expect(r.evLossPotPct).toBeNull();
+    const r2 = explainDecision(a, obs, fold);
+    // fold freq 5% < mixedMinFreq(10%) 且 >0 → lowFreq 档
+    expect(r2.grade).not.toBe("blunder"); // 具体档位由 grading.yaml 决定
+    expect(r2.evLossBb100).toBeNull();
+    const r3 = explainDecision({ ...a, spot: { ...a.spot, actions: a.spot.actions.filter((s) => s.action.kind !== "fold") } }, obs, fold);
+    expect(r3.grade).toBeDefined();
+    expect(r3.evLossBb100).toBeNull();
+  });
+
+  it("bet/raise 尺度近似匹配落到最近尺码", () => {
+    const a = adviceWith({
+      actions: [
+        { action: { kind: "fold" }, freq: 0, ev: 0 },
+        { action: { kind: "call" }, freq: 0.6, ev: 13 },
+        { action: { kind: "raise", to: 450 }, freq: 0.4, ev: 12 },
+      ],
+    });
+    const r = explainDecision(a, obs, { type: "raise", to: 500 }); // 460→450 映射
+    expect(r.heroAction.label).toContain("加注");
+    expect(r.numbers["freqHero"]).toBeDefined();
+  });
+});

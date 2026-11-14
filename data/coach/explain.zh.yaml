@@ -1,0 +1,113 @@
+# @pp/explain 文案模板：所有面向用户的句子都在这里，代码只做拼装和填数。
+#
+# 占位符：
+#   {n:id}        → numbers[id]（NumberRef，UI 可点击查看公式）
+#   {s:name}      → 调用方传入的文本参数（渲染为 text 段）
+#   {t:概念id|显示名} → 术语段（term seg，概念 id 必须存在于 data/coach/concepts.yaml；
+#                        调用方 knownConcepts 不含它时退化为纯文本段，句子本身已用白话先讲清）
+#
+# key 命名：<局面>.<槽位>，fb=facing bet，pa=proactive（主动下注/过牌），pf=preflop L1，l4=启发式层。
+templates:
+  # ---------- 面对下注：底池赔率 → 成牌率/胜率 → 判定 ----------
+  fb.pot: "对手往 {n:pot} 的底池里{s:betVerb} {n:bet}。"
+  fb.call: "你跟注 {n:call}，赢了能拿走 {n:potTotal} 的底池。"
+  fb.odds: "出 {n:call} 争 {n:potTotal}，{n:need} 就不亏——这条线叫 {t:odds.pot-odds|底池赔率}。"
+  fb.outs: "你有 {n:outs} 张牌能成牌：{s:outsSummary}，{n:outsEq} 成牌。"
+  fb.equity: "你的牌对对手范围的胜率约 {n:eqRange}。"
+  fb.verdictCall: "{n:wins10} > {n:need10}，跟注不亏。"
+  fb.verdictFold: "{n:wins10} < {n:need10}，跟注是亏的——别勉强。"
+  fb.raise: "加注还多一种赢法：对手可能直接弃牌。"
+  fb.mdf: "整个范围里你至少要继续 {n:mdf}，否则对手拿什么都敢诈唬——这叫 {t:mdf|最小防守频率}。"
+  fb.dirty: "其中 {s:dirtyCards} 会让牌面成对，可能被对手反超，要打折。"
+
+  # ---------- 主动下注 / 过牌 ----------
+  pa.pot: "底池 {n:pot}，{s:prelude}轮到你决定。"
+  pa.range: "把双方范围按牌力分档比一比：你 {n:advHero} 以上是强牌，对手只有 {n:advVillain}——你的范围{s:advDesc}。"
+  pa.rangeEven: "双方范围在这个牌面上差不多：你 {n:advHero} 以上是强牌，对手 {n:advVillain}。"
+  pa.hero: "你的牌{s:handDesc}，对对手范围的胜率约 {n:eqRange}。"
+  pa.heroNoEq: "你的牌{s:handDesc}。"
+  pa.evBet: "{s:betLabel}的 EV {n:evBet}，高于{s:checkLabel}的 {n:evCheck}——下注更好。"
+  pa.evCheck: "{s:checkLabel}的 EV {n:evCheck}，不低于{s:betLabel}的 {n:evBet}——过牌更好。"
+  pa.evClose: "{s:betLabel}与{s:checkLabel}的 EV 很接近（{n:evBet} vs {n:evCheck}），所以混合着打。"
+  pa.bluff: "你的牌摊牌难赢，下注靠对手弃牌赚钱：对手弃掉 {n:alpha} 你就不亏。"
+  pa.freqOnly: "策略里 {n:topFreq} 是{s:topLabel}。"
+  pa.noEv: "这条建议来自求解器/表格的频率，不含逐动作 EV 对比。"
+
+  # ---------- 翻前 L1 ----------
+  pf.pos: "你在 {s:pos}，{s:situation}。"
+  pf.table.pure: "查 {s:tableTitle}：这手牌 {n:freqTop} 是{s:topLabel}。"
+  pf.table.mixed: "查 {s:tableTitle}：这手牌 {n:freqTop} 是{s:topLabel}、{n:freqSecond} 是{s:secondLabel}。"
+  pf.note: "翻前表只有频率没有 EV，不给 EV 数字。"
+
+  # ---------- L4 启发式 ----------
+  l4.note: "这个局面没有精确的求解结果（{s:why}），下面是启发式近似建议，不给求解器数字。"
+  l4.freq: "启发式建议以{s:top}为主。"
+
+  # ---------- 反事实（一行，只改一个条件） ----------
+  cf.noDraw: "换个条件：如果没有{s:drawLabel}（只剩 {n:cfOuts} 张 outs），{n:cfWins10} < {n:need10} → 该弃牌。"
+  cf.biggerBet: "换个条件：如果对手下注超过 {n:cfBet}，跟注就开始亏。"
+  cf.noFoldEquity: "换个条件：如果对手从不弃牌，下注 EV 只有 {n:cfBetEv}——诈唬就亏了。"
+  cf.weakerDraw: "换个条件：如果 outs 只有 {n:cfOuts} 张（{n:cfWins10} < {n:need10}），这里就该弃牌。"
+  pf.variant: "换个条件：同样是 {s:rankText}，{s:otherClass} 在表里是{s:otherDesc}，不一样。"
+
+  # ---------- reason 一句话 ----------
+  r.fb.outsCall: "{n:outs} 张 outs 让你的成牌率高于需要的胜率。"
+  r.fb.outsFold: "你的成牌率 {n:outsEq} 低于需要的胜率 {n:need}。"
+  r.fb.equityCall: "你的胜率 {n:eqRange} 高于需要的胜率 {n:need}。"
+  r.fb.foldShort: "你的胜率 {n:eqRange} 低于需要的胜率 {n:need}。"
+  r.pa.rangeAdv: "这个牌面对你的范围更有利，主动下注。"
+  r.pa.ev: "下注的 EV 比过牌高 {n:evDiff}。"
+  r.pa.freq: "策略以{s:top}为主。"
+  r.pf.table: "这手牌在{s:pos}的表里 {n:freqTop} 是{s:topLabel}——翻前表没有 EV，只有频率。"
+  r.l4.approx: "启发式近似：{s:why}，不给求解器数字。"
+
+  # ---------- headline 拼装 ----------
+  hl.topOnly: "{s:top}为主。"
+  hl.topSecond: "{s:top}为主，{s:second}。"
+  hl.even: "{s:top}与{s:second}接近混合。"
+  hl.noFoldTail: "，别弃牌"
+
+# 局面/位置/类别的中文短语（供 {s:} 参数）。
+phrases:
+  street:
+    preflop: 翻前
+    flop: 翻牌
+    turn: 转牌
+    river: 河牌
+  situation:
+    rfi: "还没人加注，轮到你开局"
+    vs-rfi: "对手开池加注，轮到你应对"
+    vs-3bet: "你开池后被再加注"
+    vs-4bet: "你加注后被 4bet"
+    vs-5bet: "你被 5bet"
+  aux:
+    occasionally: 偶尔
+  suit:
+    c: 梅花
+    d: 方块
+    h: 红桃
+    s: 黑桃
+  category:
+    high-card: 高牌
+    pair: 对子
+    two-pair: 两对
+    trips: 三条
+    straight: 顺子
+    flush: 同花
+    full-house: 葫芦
+    quads: 四条
+    straight-flush: 同花顺
+  tier:
+    nuts: 超强牌
+    strong: 强牌
+    medium: 中等牌
+    draw: 听牌
+    air: 空气
+  drawGroup:
+    flush: 同花听牌
+    straight: 顺子听牌
+    straight-flush: 同花顺听牌
+    full-house: 葫芦听牌
+    quads: 四条听牌
+    trips: 三条听牌
+    two-pair: 两对听牌
