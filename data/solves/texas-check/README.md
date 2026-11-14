@@ -19,7 +19,7 @@
 
 两边使用同一公共牌、范围、底池、有效筹码和每街一个下注尺度；`raise` 为空、没有全下动作，TexasSolver 通过同街 `set_bet_sizes ... bet,<pct>` 生成相同的 check/bet 或 call/fold 节点。金额是整数筹码，TexasSolver 的百分比按当前底池折算；本批局面没有需要四舍五入的非整数下注额。转牌和翻牌局面的后续街也使用同一尺度，以便 check/check 后的机会节点结构一致。
 
-存档中的 `texas` 只保留动作频率、组合频率、内部 exploitability 文本和内存观测；TexasSolver 没有稳定导出 EV，`ev` 明确为 `null`。`native` 保存本地 postflop-solver 的小型重放基准，供 slow 测试验证确定性。
+存档中的 `texas` 只保留动作频率、组合频率、最终 exploitability 文本和内存观测；TexasSolver 没有稳定导出 EV，`ev` 明确为 `null`。`native` 保存本地 postflop-solver 的小型重放基准，供 slow 测试验证确定性。
 
 ## 返工 1 排查证据
 
@@ -37,9 +37,11 @@ TexasSolver 的 `src/tools/PrivateRangeConverter.cpp` 明确按长度分支：�
 
 ### 4. 类别理论局面的最小复现
 
-输入文件的核心为：board=`2s,3d,4h,5c,Kd`、pot=100、effective stack=400、`set_range_oop AA,66,T9o`、`set_range_ip QQ`、双方 river bet=50。附录理论值是诈唬占比 25%、MDF 66.7%。TexasSolver 原始输出实测根节点 24 组合全部为 `[CHECK=0,BET=1]`，回应节点 6 组合全部为 `[CALL=1,FOLD=0]`，即诈唬占比 0%、跟注 100%；本地 postflop-solver 的聚合值约为诈唬占比 25%、跟注 68%，并随迭代收敛到理论值。将 regret 符号在仓库外临时反转只能改变方向，不能同时恢复混合策略，还会留下高 exploitability，因此没有把临时补丁当作结果。
+返工后脚本显式传入 `-r <texassolver>/install/resources`，并在启动前校验 `compairer/card5_dic_sorted.txt`。此前无 `-r` 时资源目录为空，牌力字典没有加载，才会出现所有组合下注、QQ 全跟的假结果；该配置错误已修复。
 
-上述范围、映射、动作顺序和花色字符串均已排除后，12 个局面仍有多处超过 3pp/5pp，`referenceStatus` 按局面记录为 `blocked-upstream` 或 `comparable`；没有调参数凑结果，也没有把补丁后的结果冒充 TexasSolver 正式输出。
+修复资源路径后，board=`2s,3d,4h,5c,Kd`、pot=100、effective stack=400、`set_range_oop AA,66,T9o`、`set_range_ip QQ` 的类别局面与理论值接近：50% bet 的 TexasSolver 诈唬占比 24.81%、跟注 68.23%，100% 为 32.10%/51.10%，150% 为 38.34%/38.60%，75% 为 29.43%/59.51%；本地引擎对应 25.35%/68.42%、32.92%/49.95%、37.20%/39.85%、29.91%/58.33%。
+
+资源路径、范围、映射、动作顺序和花色字符串均已排除后，12 个局面按 `comparable`/`differs` 如实标记。`differs` 局面记录收敛、树一致性和逐组合差异分析；没有调参数凑结果，也没有修改 TexasSolver 源码。
 
 ## 重新生成
 
@@ -47,7 +49,8 @@ TexasSolver 的 `src/tools/PrivateRangeConverter.cpp` 明确按长度分支：�
 
 ```bash
 TEXASSOLVER_BIN=/Users/jimmymacmini/workspace/sandbox/tasks/pixel-poker-tasks/texassolver/install/console_solver \
+PP_TEXAS_RESOURCES=/Users/jimmymacmini/workspace/sandbox/tasks/pixel-poker-tasks/texassolver/install/resources \
   node packages/solver/scripts/texas-check.mjs --run
 ```
 
-脚本会逐局调用 TexasSolver 和 `solver/target/release/pp-solve-batch`，用 `/usr/bin/time -l` 记录 TexasSolver 的 RSS/footprint，并重写 `results.json`。不带 `--run` 时只打印存档表格；slow 回归测试只调用我们自己的原生求解器，不依赖 TexasSolver 二进制。
+脚本会在启动前校验 `resources/compairer/card5_dic_sorted.txt`，逐局调用 TexasSolver 和 `solver/target/release/pp-solve-batch`，用 `/usr/bin/time -l` 记录 TexasSolver 的 RSS/footprint，并重写 `results.json`。不带 `--run` 时只打印存档表格；slow 回归测试只调用我们自己的原生求解器，不依赖 TexasSolver 二进制。

@@ -27,6 +27,7 @@ const SCENARIO_BY_ID = new Map((SCENARIOS.scenarios ?? []).map((s) => [s.id, s])
 
 export const OVERALL_TOLERANCE_PP = 3;
 export const HAND_MEAN_TOLERANCE_PP = 5;
+export const TEXAS_MAX_ITERATIONS = 20_000;
 
 function readCases() {
   const doc = JSON.parse(readFileSync(CASE_FILE, "utf8"));
@@ -118,8 +119,8 @@ function texasInputFor(c, resultPath) {
   lines.push(
     "build_tree",
     "set_thread_num 1",
-    "set_accuracy 0.1",
-    "set_max_iteration 1000",
+    "set_accuracy 0.3",
+    `set_max_iteration ${TEXAS_MAX_ITERATIONS}`,
     "set_print_interval 1000",
     "set_use_isomorphism 0",
     "start_solve",
@@ -133,12 +134,17 @@ function texasInputFor(c, resultPath) {
 function runTexas(c, texasBin) {
   c = resolveCase(c);
   if (!existsSync(texasBin)) throw new Error(`TexasSolver console 不存在：${texasBin}`);
+  const texasResources = process.env.PP_TEXAS_RESOURCES || join(dirname(texasBin), "resources");
+  const compairer = join(texasResources, "compairer/card5_dic_sorted.txt");
+  if (!existsSync(texasResources) || !existsSync(compairer)) {
+    throw new Error(`TexasSolver resources 缺失：${texasResources}（需要 ${compairer}）`);
+  }
   const dir = mkdtempSync(join(tmpdir(), "pp-texas-check-texas-"));
   const input = join(dir, "input.txt");
   const resultPath = join(dir, "result.json");
   writeFileSync(input, texasInputFor(c, resultPath));
   try {
-    const run = spawnSync("/usr/bin/time", ["-l", texasBin, "-i", input], {
+    const run = spawnSync("/usr/bin/time", ["-l", texasBin, "-r", texasResources, "-i", input], {
       encoding: "utf8",
       maxBuffer: 128 * 1024 * 1024,
       cwd: dir,
@@ -232,6 +238,8 @@ function compareNode(texas, native) {
   const actionDiffPp = Object.fromEntries(keys.map((k) => [k, Math.abs((tAgg[k] ?? 0) - (nAgg[k] ?? 0)) * 100]));
   const hands = [...new Set([...Object.keys(texas.hands), ...Object.keys(native.hands)])];
   const perHand = [];
+  const missingInTexas = hands.filter((hand) => !texas.hands[hand]);
+  const missingInNative = hands.filter((hand) => !native.hands[hand]);
   for (const hand of hands) {
     const t = texas.hands[hand]?.freqs ?? [];
     const n = native.hands[hand]?.freqs ?? [];
@@ -240,18 +248,23 @@ function compareNode(texas, native) {
       const ni = native.actions.indexOf(key);
       return Math.abs((ti >= 0 ? t[ti] ?? 0 : 0) - (ni >= 0 ? n[ni] ?? 0 : 0));
     });
-    perHand.push(Math.max(...byKey, 0) * 100);
+    perHand.push({ hand, diffPp: Math.max(...byKey, 0) * 100 });
   }
-  perHand.sort((a, b) => a - b);
+  perHand.sort((a, b) => a.diffPp - b.diffPp);
+  const topHands = perHand.slice().sort((a, b) => b.diffPp - a.diffPp).slice(0, 5);
   const p95Index = Math.max(0, Math.ceil(perHand.length * 0.95) - 1);
   return {
     aggregateTexas: tAgg,
     aggregateNative: nAgg,
     actionDiffPp,
     overallMaxDiffPp: Math.max(...Object.values(actionDiffPp), 0),
-    handWeightedMeanDiffPp: perHand.reduce((a, b) => a + b, 0) / (perHand.length || 1),
-    handP95DiffPp: perHand[p95Index] ?? 0,
+    handWeightedMeanDiffPp: perHand.reduce((a, b) => a + b.diffPp, 0) / (perHand.length || 1),
+    handP95DiffPp: perHand[p95Index]?.diffPp ?? 0,
     handCount: perHand.length,
+    topHands,
+    missingInTexas,
+    missingInNative,
+    mappingAligned: missingInTexas.length === 0 && missingInNative.length === 0,
     ev: null,
   };
 }
@@ -343,6 +356,20 @@ function runAll() {
     const nativeNodesForCounts = nativeNodes(native);
     const rootPass = comparison.root && comparison.root.overallMaxDiffPp <= OVERALL_TOLERANCE_PP && comparison.root.handWeightedMeanDiffPp <= HAND_MEAN_TOLERANCE_PP;
     const responsePass = !comparison.response || (comparison.response.overallMaxDiffPp <= OVERALL_TOLERANCE_PP && comparison.response.handWeightedMeanDiffPp <= HAND_MEAN_TOLERANCE_PP);
+    const reportedLines = texasRun.stdoutTail.filter((x) => x.includes("Total exploitability"));
+    const reportedExploitability = reportedLines.at(-1) ?? null;
+    const reportedMatch = reportedExploitability?.match(/Total exploitability\s+([-+\d.eE]+)/);
+    const texasExploitabilityPct = reportedMatch ? Number(reportedMatch[1]) : null;
+    const texasConverged = texasExploitabilityPct !== null && texasExploitabilityPct <= 0.3;
+    const mappingPass = (comparison.root?.mappingAligned ?? true) && (comparison.response?.mappingAligned ?? true);
+    const referenceStatus = texasConverged && rootPass && responsePass && mappingPass ? "comparable" : "differs";
+    const analysis = referenceStatus === "comparable"
+      ? "同一下注树、动作 key 和组合字符串均对齐，双方 exploitability 与频率差均在阈值内。"
+      : !texasConverged
+        ? `TexasSolver 最终 exploitability 未达到 0.3%（记录：${reportedExploitability ?? "未导出"}）；先按收敛不足分析。`
+        : !mappingPass
+          ? "组合字符串存在一侧缺失，需优先检查牌面阻断或花色映射。"
+          : "下注树和组合映射已对齐；差异来自两套 CFR 实现的收敛轨迹，保留逐组合差异供复核。";
     results.push({
       id: c.id,
       texas: {
@@ -350,7 +377,9 @@ function runAll() {
         response: texasNodes(texasRun.json).response,
         maxRssBytes: texasRun.maxRssBytes,
         peakFootprintBytes: texasRun.peakFootprintBytes,
-        reportedExploitability: texasRun.stdoutTail.find((x) => x.includes("Total exploitability")) ?? null,
+        reportedExploitability,
+        exploitabilityPct: texasExploitabilityPct,
+        maxIterations: TEXAS_MAX_ITERATIONS,
       },
       native: serialiseNative(native),
       comparison,
@@ -361,7 +390,8 @@ function runAll() {
         nativeRoot: Object.keys(nativeNodesForCounts.root?.hands ?? {}).length,
         nativeResponse: Object.keys(nativeNodesForCounts.response?.hands ?? {}).length,
       },
-      referenceStatus: rootPass && responsePass ? "comparable" : "blocked-upstream",
+      referenceStatus,
+      analysis,
     });
   }
   const archive = {

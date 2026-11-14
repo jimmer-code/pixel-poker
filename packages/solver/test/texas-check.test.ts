@@ -30,7 +30,7 @@ describe("TexasSolver 抽查存档", () => {
     expect(archive.cases.length).toBeGreaterThanOrEqual(12);
     expect(archive.results).toHaveLength(archive.cases.length);
     expect(archive.texasSolver.commit).toBe("02c8021ee1307c18aa1e76b772c6ae1451601bc6");
-    expect(archive.results.every((r: any) => ["comparable", "blocked-upstream"].includes(r.referenceStatus))).toBe(true);
+    expect(archive.results.every((r: any) => ["comparable", "differs"].includes(r.referenceStatus))).toBe(true);
     const scenarioResults = archive.results.filter((r: any) => r.id.includes("scenario"));
     expect(scenarioResults.length).toBe(4);
     expect(Math.min(...scenarioResults.map((r: any) => r.rangeCounts.texasRoot))).toBeGreaterThan(100);
@@ -38,9 +38,25 @@ describe("TexasSolver 抽查存档", () => {
     expect(scenarioResults[0].texas.response.player).toBe(0);
     expect(scenarioResults[0].native.root.player).toBe("oop");
     expect(scenarioResults[0].native.response.player).toBe("ip");
-    const blocked = archive.results.filter((r: any) => r.referenceStatus === "blocked-upstream");
-    expect(blocked.length).toBeGreaterThan(0);
-    expect(archive.results.some((r: any) => r.comparison.root.overallMaxDiffPp > archive.thresholds.overallActionDiffPp)).toBe(true);
+    expect(archive.results.some((r: any) => r.referenceStatus === "differs")).toBe(true);
+    expect(archive.results.every((r: any) => r.analysis.length > 0)).toBe(true);
+    expect(archive.results.every((r: any) => r.texas.maxIterations === 20_000)).toBe(true);
+    expect(archive.results.filter((r: any) => r.referenceStatus === "comparable").every((r: any) => r.texas.exploitabilityPct !== null && r.texas.exploitabilityPct <= 0.3)).toBe(true);
+    expect(archive.results.filter((r: any) => r.referenceStatus === "differs").every((r: any) =>
+      r.texas.exploitabilityPct !== null && (r.texas.exploitabilityPct <= 0.3 || r.analysis.includes("收敛不足")))).toBe(true);
+    for (const r of archive.results) {
+      if (r.referenceStatus === "comparable") {
+        expect(r.comparison.root.overallMaxDiffPp).toBeLessThanOrEqual(archive.thresholds.overallActionDiffPp);
+        expect(r.comparison.root.handWeightedMeanDiffPp).toBeLessThanOrEqual(archive.thresholds.handMeanDiffPp);
+        if (r.comparison.response) {
+          expect(r.comparison.response.overallMaxDiffPp).toBeLessThanOrEqual(archive.thresholds.overallActionDiffPp);
+          expect(r.comparison.response.handWeightedMeanDiffPp).toBeLessThanOrEqual(archive.thresholds.handMeanDiffPp);
+        }
+      }
+    }
+    expect(archive.results.filter((r: any) => r.id.includes("scenario")).every((r: any) =>
+      r.comparison.root.topHands.length === 5 && r.comparison.response.topHands.length === 5 &&
+      r.comparison.root.mappingAligned && r.comparison.response.mappingAligned)).toBe(true);
     for (const r of archive.results.filter((r: any) => r.theory)) {
       expect(r.theory.native.bluffShare).toBeCloseTo(r.theory.expectedBluffShare, 1);
       expect(r.theory.native.callFrequency).toBeCloseTo(r.theory.expectedMdf, 1);
