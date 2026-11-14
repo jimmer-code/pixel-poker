@@ -14,20 +14,31 @@ templates:
   fb.odds: "出 {n:call} 争 {n:potTotal}，{n:need} 就不亏——这条线叫 {t:odds.pot-odds|底池赔率}。"
   fb.outs: "你有 {n:outs} 张牌能成牌：{s:outsSummary}，{n:outsEq} 成牌。"
   fb.outsDirty: "你有 {n:outs} 张牌能成牌：{s:outsSummary}，{n:outsEq} 成牌——其中 {n:dirtyCount} 张（{s:dirtyCards}）会让牌面成对，要打折。"
-  fb.equity: "你的牌对对手范围的胜率约 {n:eqRange}。"
-  fb.verdictCall: "{n:eqV} > {n:needS}，跟注不亏。"
+  fb.equity: "你的牌对对手范围的胜率 {n:eqRange}。"
+  fb.verdictCall: "{n:eqV} > {n:needS}，跟注本身不亏。"
   fb.verdictFold: "{n:eqV} < {n:needS}，跟注是亏的——别勉强。"
   fb.raise: "加注还多一种赢法：对手可能直接弃牌。"
 
   # ---------- 主动下注 / 过牌 ----------
   pa.pot: "底池 {n:pot}，{s:prelude}轮到你决定。"
-  pa.range: "把双方范围按牌力分档比一比：你 {n:advHero} 以上是强牌，对手只有 {n:advVillain}——你的范围{s:advDesc}。"
+  # 范围对比五档（按 compareRanges 的 verdict 选模板）：优势 / 略优 / 差不多 / 略劣 / 劣势
+  pa.rangeAdv: "把双方范围按牌力分档比一比：你 {n:advHero} 以上是强牌，对手只有 {n:advVillain}——你的范围更强。"
+  pa.rangeAdvNut: "把双方范围按牌力分档比一比：你 {n:advHero} 以上是强牌，对手只有 {n:advVillain}——你的范围更强，超强牌也更多（你 {n:advNutsHero}、对手 {n:advNutsVillain}）。"
+  pa.rangeSlight: "把双方范围按牌力分档比一比：你 {n:advHero} 以上是强牌，对手 {n:advVillain}——你的强牌略多。"
   pa.rangeEven: "双方范围在这个牌面上差不多：你 {n:advHero} 以上是强牌，对手 {n:advVillain}。"
-  pa.hero: "你的牌{s:handDesc}，对对手范围的胜率约 {n:eqRange}。"
+  pa.rangeEvenNut: "双方强牌占比差不多，但超强牌你占 {n:advNutsHero}、对手 {n:advNutsVillain}——坚果在你这边。"
+  pa.rangeVSlight: "把双方范围按牌力分档比一比：你 {n:advHero} 以上是强牌，对手 {n:advVillain}——对手的强牌略多。"
+  pa.rangeVAdv: "把双方范围按牌力分档比一比：对手 {n:advVillain} 以上是强牌，你只有 {n:advHero}——对手的范围更强。"
+  pa.hero: "你的牌{s:handDesc}，对对手范围的胜率 {n:eqRange}。"
   pa.heroNoEq: "你的牌{s:handDesc}。"
-  pa.evBet: "{s:betLabel}的 EV {n:evBet}，高于{s:checkLabel}的 {n:evCheck}——下注更好。"
-  pa.evCheck: "{s:checkLabel}的 EV {n:evCheck}，不低于{s:betLabel}的 {n:evBet}——过牌更好。"
-  pa.evClose: "{s:betLabel}与{s:checkLabel}的 EV 很接近（{n:evBet} vs {n:evCheck}），所以混合着打。"
+  # EV 对比：simple 只说差值（"多赚约 X 筹码"）；pro 两个 EV 都给并说明口径
+  # （求解器 EV = 这手牌期望从底池拿回的筹码，含自己已投/再投的份额，可大于当前底池）。
+  pa.evBet: "{s:betLabel}更好——平均每次比{s:checkLabel}多赚 {n:evDiff} 筹码。"
+  pa.evBetPro: "{s:betLabel} EV {n:evBet}，{s:checkLabel} EV {n:evCheck}——{s:betLabel}平均每次多赚 {n:evDiff} 筹码。EV 指这手牌期望从底池拿回的筹码（含自己投入的份额，可大于当前底池）。"
+  pa.evCheck: "{s:checkLabel}更好——平均每次比{s:betLabel}多赚 {n:evDiff} 筹码。"
+  pa.evCheckPro: "{s:checkLabel} EV {n:evCheck}，{s:betLabel} EV {n:evBet}——{s:checkLabel}平均每次多赚 {n:evDiff} 筹码。EV 指这手牌期望从底池拿回的筹码（含自己投入的份额，可大于当前底池）。"
+  pa.evClose: "{s:betLabel}和{s:checkLabel}赚得差不多（只差 {n:evDiff} 筹码）——混合着打让对手猜不透。"
+  pa.evClosePro: "{s:betLabel} EV {n:evBet} 与{s:checkLabel} EV {n:evCheck} 很接近（差 {n:evDiff} 筹码）——混合着打。EV 指这手牌期望从底池拿回的筹码（含自己投入的份额，可大于当前底池）。"
   pa.bluff: "你的牌摊牌难赢，下注靠对手弃牌赚钱：对手弃掉 {n:alpha} 你就不亏。"
   pa.freqOnly: "策略里 {n:topFreq} 是{s:topLabel}。"
   pa.noEv: "这条建议来自求解器/表格的频率，不含逐动作 EV 对比。"
@@ -45,7 +56,8 @@ templates:
   # ---------- 反事实（一行，只改一个条件） ----------
   cf.noDraw: "换个条件：如果没有{s:drawLabel}（只剩 {n:cfOuts} 张 outs），{n:cfEq} < {n:needS} → 该弃牌。"
   cf.biggerBet: "换个条件：如果对手下注超过 {n:cfBet}，跟注就开始亏。"
-  cf.noFoldEquity: "换个条件：如果对手从不弃牌，下注 EV 只有 {n:cfBetEv}——诈唬就亏了。"
+  cf.noFoldEquity: "换个条件：如果对手从不弃牌，这个下注平均每次要送出 {n:cfBetEvLoss} 筹码——诈唬就亏了。"
+  cf.noFoldEquityPro: "换个条件：如果对手从不弃牌，这个下注的净期望是 {n:cfBetEv}——诈唬就亏了。"
   cf.weakerDraw: "换个条件：如果 outs 只有 {n:cfOuts} 张（{n:cfEq} < {n:needS}），这里就该弃牌。"
   pf.variant: "换个条件：同样是 {s:rankText}，{s:otherClass} 在表里是{s:otherDesc}，不一样。"
 
@@ -55,16 +67,40 @@ templates:
   r.fb.equityCall: "你的胜率 {n:eqRange} 高于需要的胜率 {n:need}。"
   r.fb.foldShort: "你的胜率 {n:eqRange} 低于需要的胜率 {n:need}。"
   r.pa.rangeAdv: "这个牌面对你的范围更有利，主动下注。"
-  r.pa.ev: "下注的 EV 比过牌高 {n:evDiff}。"
+  r.pa.rangeAdvCheck: "虽然牌面对你的范围有利，但过牌平均每次多赚约 {n:evDiff} 筹码。"
+  r.pa.ev: "{s:betLabel}平均每次比{s:checkLabel}多赚约 {n:evDiff} 筹码。"
+  r.pa.evCheck: "{s:checkLabel}平均每次比{s:betLabel}多赚约 {n:evDiff} 筹码。"
+  r.pa.evClose: "{s:betLabel}和{s:checkLabel}赚得差不多，混合着打。"
   r.pa.freq: "策略以{s:top}为主。"
-  r.pf.table: "这手牌在{s:pos}的表里 {n:freqTop} 是{s:topLabel}——翻前表没有 EV，只有频率。"
+  r.pf.table: "这手牌在 {s:pos} 的表里 {n:freqTop} 是{s:topLabel}——翻前表没有 EV，只有频率。"
   r.l4.approx: "启发式近似：{s:why}，不给求解器数字。"
 
   # ---------- headline 拼装 ----------
-  hl.topOnly: "{s:top}为主。"
-  hl.topSecond: "{s:top}为主，{s:second}。"
+  hl.topOnly: "以{s:top}为主。"
+  hl.topSecond: "以{s:top}为主，{s:second}。"
   hl.even: "{s:top}与{s:second}接近混合。"
   hl.noFoldTail: "，别弃牌"
+
+  # ---------- 行动后点评（explainDecision）reason 一句；数字都是 {n:} 段 ----------
+  # 有 EV（dr.grade.*）：对应 coach grade.* 话术，参数 {s:action}/{s:best} + 损失数字。
+  dr.grade.best: "这手牌就该这么打——EV 损失基本为零（{n:evLossPotPct}、{n:evLossBb100}）。"
+  dr.grade.mixed: "GTO 在这里是混合策略，{s:action} 占 {n:freqHero}：选哪个都算最佳，但要保持混合，别永远打同一招。"
+  dr.grade.ok: "EV 损失是 {n:evLossPotPct}（{n:evLossBb100}），可接受；GTO 更常选 {s:best}。"
+  dr.grade.mistake: "EV 损失是 {n:evLossPotPct}（{n:evLossBb100}）：这里更好的选择是 {s:best}。"
+  dr.grade.blunder: "EV 损失有 {n:evLossPotPct}（{n:evLossBb100}）：{s:action} 在这里是大错，应该 {s:best}。"
+  # 无 EV（dr.{来源}.{best|mixed|low|zero}）：L1 翻前表 / L2-L3 未收敛(nc) / L4 启发式。
+  dr.l1.best: "翻前范围表里 {s:action} 是标准打法（{n:freqHero}）。"
+  dr.l1.mixed: "翻前表里这手牌是混合打法（{s:action} 占 {n:freqHero}），这么打没问题。"
+  dr.l1.low: "翻前表里 {s:action} 只占 {n:freqHero}：低频打法，更常规的选择是 {s:best}。"
+  dr.l1.zero: "翻前范围里从不 {s:action}（{n:freqHero}），标准打法是 {s:best}。"
+  dr.nc.best: "求解还没完全收敛，只按频率看：{s:action} 占 {n:freqHero}，是常用打法。"
+  dr.nc.mixed: "求解还没完全收敛，只按频率看：这里是混合打法（{s:action} 占 {n:freqHero}），这么打没问题。"
+  dr.nc.low: "求解还没完全收敛，只按频率看：{s:action} 只占 {n:freqHero}，更常规的选择是 {s:best}。"
+  dr.nc.zero: "求解还没完全收敛，只按频率看：策略里从不 {s:action}（{n:freqHero}），更常规的选择是 {s:best}。"
+  dr.l4.best: "启发式建议里 {s:action} 是常用打法（占 {n:freqHero}）。"
+  dr.l4.mixed: "启发式建议里这是混合打法（{s:action} 占 {n:freqHero}），这么打没问题。"
+  dr.l4.low: "启发式建议里 {s:action} 只占 {n:freqHero}，更常规的选择是 {s:best}。"
+  dr.l4.zero: "启发式建议里从不 {s:action}（{n:freqHero}），更常规的选择是 {s:best}。"
 
 # 局面/位置/类别的中文短语（供 {s:} 参数）。
 phrases:

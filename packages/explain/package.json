@@ -7,5 +7,11 @@
     "@pp/evaluator": "workspace:*",
     "@pp/strategy": "workspace:*",
     "yaml": "^2.8.0"
+  },
+  "scripts": {
+    "sample:spots": "tsx scripts/sample-spots.mts"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
   }
 }

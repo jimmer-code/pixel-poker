@@ -230,6 +230,10 @@ importers:
       yaml:
         specifier: ^2.8.0
         version: 2.9.1
+    devDependencies:
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
 
   packages/progress:
     dependencies:

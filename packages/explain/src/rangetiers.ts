@@ -82,6 +82,14 @@ export function tierShares(range: readonly WeightedCombo[], board: readonly Card
   return { shares, combos: range.length, totalWeight: total };
 }
 
+/** 范围对比五档结论：强牌占比差 ≥5pp 判优/劣势，≥1.5pp 判「略」，其余判「差不多」。 */
+export type RangeVerdict =
+  | "heroAdvantage"
+  | "heroSlight"
+  | "even"
+  | "villainSlight"
+  | "villainAdvantage";
+
 export interface RangeCompare {
   hero: TierShares;
   villain: TierShares;
@@ -89,6 +97,8 @@ export interface RangeCompare {
   rangeAdvantage: boolean;
   /** 坚果优势：hero 超强档占比更高（差 ≥ 5pp）。 */
   nutAdvantage: boolean;
+  /** 五档结论（与 rangeAdvantage 同阈值，另加「略」档）。 */
+  verdict: RangeVerdict;
   heroStrong: number;
   villainStrong: number;
   heroNuts: number;
@@ -96,6 +106,7 @@ export interface RangeCompare {
 }
 
 const ADV_MARGIN = 0.05;
+const SLIGHT_MARGIN = 0.015;
 
 export function compareRanges(
   heroRange: readonly WeightedCombo[],
@@ -106,6 +117,17 @@ export function compareRanges(
   const villain = tierShares(villainRange, board);
   const heroStrong = hero.shares.nuts + hero.shares.strong;
   const villainStrong = villain.shares.nuts + villain.shares.strong;
+  const diff = heroStrong - villainStrong;
+  const verdict: RangeVerdict =
+    diff >= ADV_MARGIN
+      ? "heroAdvantage"
+      : diff <= -ADV_MARGIN
+        ? "villainAdvantage"
+        : diff >= SLIGHT_MARGIN
+          ? "heroSlight"
+          : diff <= -SLIGHT_MARGIN
+            ? "villainSlight"
+            : "even";
   return {
     hero,
     villain,
@@ -113,7 +135,8 @@ export function compareRanges(
     villainStrong,
     heroNuts: hero.shares.nuts,
     villainNuts: villain.shares.nuts,
-    rangeAdvantage: heroStrong - villainStrong >= ADV_MARGIN,
+    rangeAdvantage: diff >= ADV_MARGIN,
     nutAdvantage: hero.shares.nuts - villain.shares.nuts >= ADV_MARGIN,
+    verdict,
   };
 }

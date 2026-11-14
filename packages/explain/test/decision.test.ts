@@ -140,3 +140,66 @@ describe("explainDecision 评级线", () => {
     expect(r.numbers["freqHero"]).toBeDefined();
   });
 });
+
+// ---------- T-32 返工：reason 按来源选话术 + 数字是 {n:} 段 ----------
+
+describe("explainDecision reason 来源话术与数字段", () => {
+  const noEvActions = [
+    { action: { kind: "fold" as const }, freq: 0.05, ev: null },
+    { action: { kind: "call" as const }, freq: 0.95, ev: null },
+  ];
+
+  it("L1 无 EV → 念「翻前范围表」", () => {
+    const r = explainDecision(adviceWith({ source: "L1", actions: noEvActions }), obs, call);
+    const text = segsToText(r.reason, r.numbers);
+    expect(text).toContain("翻前范围表里");
+    expect(text).toContain("跟注");
+    expect(text).toContain("10 次里约 9.5 次");
+  });
+
+  it("L3 无 EV（转牌未收敛）→ 念「只按频率看」，不念翻前表", () => {
+    const r = explainDecision(adviceWith({ source: "L3", actions: noEvActions }), obs, fold);
+    const text = segsToText(r.reason, r.numbers);
+    expect(text).toContain("求解还没完全收敛，只按频率看");
+    expect(text).not.toContain("翻前");
+    expect(r.grade).toBeDefined();
+  });
+
+  it("L4 无 EV → 念「启发式」", () => {
+    const r = explainDecision(adviceWith({ source: "L4", actions: noEvActions }), obs, call);
+    const text = segsToText(r.reason, r.numbers);
+    expect(text).toContain("启发式");
+    expect(text).not.toContain("翻前");
+    expect(text).not.toContain("收敛");
+  });
+
+  it("L3 有 EV → 正常的 EV 损失话术，数字是 num 段", () => {
+    const a = adviceWith({
+      actions: [
+        { action: { kind: "fold" }, freq: 0, ev: 0 },
+        { action: { kind: "call" }, freq: 1, ev: 13 },
+      ],
+    });
+    const r = explainDecision(a, obs, fold);
+    const text = segsToText(r.reason, r.numbers);
+    expect(text).toContain("EV 损失");
+    expect(text).not.toContain("翻前");
+    expect(text).not.toContain("收敛");
+    // reason 里的每个 {n:id} 段都能在 numbers 里找到（可点开）
+    const numSegs = r.reason.filter((s) => s.t === "num");
+    expect(numSegs.length).toBeGreaterThan(0);
+    for (const s of numSegs) {
+      expect(r.numbers[(s as { id: string }).id]).toBeDefined();
+    }
+  });
+
+  it("L2 无 EV → 同样念「只按频率看」", () => {
+    const r = explainDecision(adviceWith({ source: "L2", actions: noEvActions }), obs, fold);
+    expect(segsToText(r.reason, r.numbers)).toContain("只按频率看");
+  });
+
+  it("pro 模式下 freqHero 段渲染成百分比", () => {
+    const r = explainDecision(adviceWith({ source: "L1", actions: noEvActions }), obs, call);
+    expect(segsToText(r.reason, r.numbers, "pro")).toContain("95.0%");
+  });
+});

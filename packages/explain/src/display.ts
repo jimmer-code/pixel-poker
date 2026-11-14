@@ -7,25 +7,45 @@ function trim(x: number, digits = 2): string {
   return s.replace(/\.?0+$/, "");
 }
 
+/**
+ * 自然频数的分母档位：≥10% 用 10，<10% 用 100。
+ * 「10 次里约 0.2 次」这类小数没法读，换大分母。
+ */
+export function probDenominator(p: number): number {
+  return p >= 0.1 ? 10 : 100;
+}
+
+/** 一组概率放到同一句话里比较时的公共分母：最小值决定档位，两边不用换算。 */
+export function sharedDenominator(values: readonly number[]): number {
+  return probDenominator(Math.min(...values));
+}
+
+/**
+ * 自然频数文案。short=false →「10 次里约 3 次」；short=true →「3 次」。
+ * 分母为 100 且不足一次时写「不到 100 次里 1 次」（short 时「不到 1 次」）。
+ */
+export function naturalFreq(p: number, denominator: number, short = false): string {
+  const n = p * denominator;
+  if (n <= 0) return "0 次"; // 恰好 0 是「从不」，不是「不到 1 次」
+  if (n < 1) return short ? "不到 1 次" : `不到 ${denominator} 次里 1 次`;
+  const rounded = Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1);
+  return short ? `${rounded} 次` : `${denominator} 次里约 ${rounded} 次`;
+}
+
 /** 单个数字的显示规则（按 unit）。 */
 export function numberDisplay(value: number, unit: NumberRef["unit"]): NumberRef["display"] {
   switch (unit) {
-    case "prob": {
-      const n = value * 10;
-      const rounded = Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1);
+    case "prob":
       return {
-        simple: `10 次里约 ${rounded} 次`,
+        simple: naturalFreq(value, probDenominator(value)),
         pro: `${(value * 100).toFixed(1)}%`,
       };
-    }
-    case "probShort": {
+    case "probShort":
       // 概率简写：比较式右项等不想重复"10 次里约"的位置（"…> 3 次" / "…> 30.0%"）
-      const n = value * 10;
-      const rounded = Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1);
-      return { simple: `${rounded} 次`, pro: `${(value * 100).toFixed(1)}%` };
-    }
+      return { simple: naturalFreq(value, probDenominator(value), true), pro: `${(value * 100).toFixed(1)}%` };
     case "chips": {
-      const r = Math.abs(value - Math.round(value)) < 0.005 ? Math.round(value) : Math.round(value * 10) / 10;
+      // +0 抹掉 -0：EV 恰为 0 或 -0.0x 时不显示「-0」
+      const r = (Math.abs(value - Math.round(value)) < 0.005 ? Math.round(value) : Math.round(value * 10) / 10) + 0;
       const s = r.toLocaleString("en-US");
       return { simple: s, pro: s };
     }
@@ -78,6 +98,23 @@ export class NumberBag {
   }
   has(id: string): boolean {
     return id in this.map;
+  }
+  /**
+   * 把一组概率数字绑到同一分母（最小值决定 10/100 档），
+   * 比较句两边不用换算；prob 出整句、probShort 只出「X 次」。id 不存在的跳过。
+   */
+  pairProb(ids: readonly string[]): void {
+    const refs = ids
+      .map((id) => this.map[id])
+      .filter(
+        (n): n is NumberRef =>
+          n !== undefined && (n.unit === "prob" || n.unit === "probShort"),
+      );
+    if (refs.length < 2) return;
+    const d = sharedDenominator(refs.map((r) => r.value));
+    for (const r of refs) {
+      r.display = { ...r.display, simple: naturalFreq(r.value, d, r.unit === "probShort") };
+    }
   }
 }
 
