@@ -448,6 +448,7 @@ function matchNodeAction(
   e: ActionEvent,
   node: NodeStrategy,
   potBefore: number,
+  actionScale = 1,
 ): { idx: number; note: string | null } | null {
   const acts = node.actions ?? [];
   const a = e.action;
@@ -474,8 +475,9 @@ function matchNodeAction(
   let note: string | null = null;
   if (isWager && "to" in a) {
     // 下注/加注：按「to（本街总下注额）对应底池比例」伪谐波映射到候选尺度，取权重最大分支。
-    const sizes = cands.map((c) => (c.amount ?? 0) / Math.max(1, potBefore));
-    const m = mapBetSize(a.to / Math.max(1, potBefore), sizes);
+    const scaledPot = Math.max(1, potBefore * actionScale);
+    const sizes = cands.map((c) => (c.amount ?? 0) / scaledPot);
+    const m = mapBetSize((a.to * actionScale) / scaledPot, sizes);
     let jmax = 0;
     m.weights.forEach((w, j) => {
       if (w > (m.weights[jmax] ?? 0)) jmax = j;
@@ -842,7 +844,12 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       note("行动方与解树不符，本街范围停止收窄");
       return;
     }
-    const match = matchNodeAction(e, node, potBefore);
+    const match = matchNodeAction(
+      e,
+      node,
+      potBefore,
+      nodeSuit === "rep" ? 100 / Math.max(1, obs.bigBlind) : 1,
+    );
     if (!match) {
       offGtoLine = true;
       note(`${actionLabel(e)} 不在解树动作里，保留原范围`);

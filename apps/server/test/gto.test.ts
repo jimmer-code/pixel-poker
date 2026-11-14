@@ -10,18 +10,26 @@ import { describe, expect, it } from "vitest";
 import { ManualClock } from "../src/clock";
 import { RoomManager } from "../src/manager";
 import { Semaphore } from "../src/bots/slots";
-import { createBot } from "../src/bots/factory";
+import { createBot, createServerBotRuntime } from "../src/bots/factory";
 import type { BotFactory, Player, Room, RoomIO } from "../src/room";
-import { createGtoBot, isLegalAction, type AdvisorLike, type Bot } from "@pp/bots";
+import { createGtoBot, isLegalAction, type AdvisorLike, type Bot, type BotDecision } from "@pp/bots";
 import { createAdvisor, type Advice, type SolverLike } from "@pp/advisor";
-import { seededRng } from "@pp/evaluator";
+import { FULL_DECK, seededRng, type Card } from "@pp/evaluator";
 import {
   clientMessageSchema,
   type ClientMessage,
   type RoomConfig,
   type ServerMessage,
 } from "@pp/protocol";
-import type { Observation } from "@pp/engine";
+import {
+  applyAction,
+  createTable,
+  observe,
+  sitDown,
+  startHand,
+  type Observation,
+  type TableState,
+} from "@pp/engine";
 
 const ROOM_CONFIG: RoomConfig = {
   seats: 6,
@@ -89,6 +97,46 @@ function makeRoom(opts: {
   return { clock, room, host, styles };
 }
 
+const SERVER_BTN = 0;
+const SERVER_SB = 1;
+const SERVER_BB = 2;
+const SERVER_DEAL_ORDER = [1, 2, 3, 4, 5, 0];
+
+function serverDeck(holes: Record<number, [Card, Card]>, board: Card[]): Card[] {
+  const used = new Set<Card>(board);
+  const deck: (Card | null)[] = new Array(52).fill(null);
+  for (const [seat, cards] of Object.entries(holes)) {
+    const offset = SERVER_DEAL_ORDER.indexOf(Number(seat));
+    deck[offset] = cards[0];
+    deck[6 + offset] = cards[1];
+    used.add(cards[0]);
+    used.add(cards[1]);
+  }
+  board.forEach((card, i) => { deck[12 + i] = card; });
+  const rest = FULL_DECK.filter((card) => !used.has(card));
+  let next = 0;
+  for (let i = 0; i < deck.length; i++) if (deck[i] === null) deck[i] = rest[next++]!;
+  return deck as Card[];
+}
+
+function serverOneTwoFlop(): Observation {
+  let s: TableState = createTable({ maxSeats: 6, smallBlind: 1, bigBlind: 2 });
+  for (let seat = 0; seat < 6; seat++) {
+    s = sitDown(s, seat, { playerId: `server-${seat}`, name: `Server ${seat}`, stack: 200 });
+  }
+  s = startHand(s, seededRng(37), {
+    deck: serverDeck({ [SERVER_BTN]: ["As", "Qs"], [SERVER_BB]: ["9h", "9d"] }, ["Ah", "Kd", "2c"]),
+  });
+  s = applyAction(s, 3, { type: "fold" });
+  s = applyAction(s, 4, { type: "fold" });
+  s = applyAction(s, 5, { type: "fold" });
+  s = applyAction(s, SERVER_BTN, { type: "raise", to: 5 });
+  s = applyAction(s, SERVER_SB, { type: "fold" });
+  s = applyAction(s, SERVER_BB, { type: "call" });
+  s = applyAction(s, SERVER_BB, { type: "check" });
+  return observe(s, SERVER_BTN);
+}
+
 const tick = () => new Promise<void>((r) => setImmediate(r));
 
 /** 推进时钟 + 让出事件循环，直到达到目标手数；返回实际手数。 */
@@ -130,6 +178,29 @@ describe("GTO Bot 创建", () => {
     expect(bot.kind).toBe("gto");
     expect(typeof bot.decideAsync).toBe("function");
     expect(typeof bot.onHandStart).toBe("function");
+  });
+
+  it("联机 runtime 的 1/2 盲注 GTO Bot 能命中翻牌解库", async () => {
+    const seen: Advice[] = [];
+    const runtime = createServerBotRuntime({
+      solverMode: "off",
+      solverConcurrency: 1,
+      solverWorkerMemoryMb: 256,
+      solverWorkerTimeoutMs: 1_000,
+      onAdvice: (advice) => seen.push(advice),
+    });
+    try {
+      const bot = runtime.createBot("round4-online", "gto", "normal");
+      const decision = await (
+        bot as Bot & {
+          decideAsync: (obs: Observation, rng: ReturnType<typeof seededRng>) => Promise<BotDecision>;
+        }
+      ).decideAsync(serverOneTwoFlop(), seededRng(11));
+      expect(seen.some((advice) => advice.layer === "L2" && advice.scenarioId === "srp-btn-vs-bb")).toBe(true);
+      expect(isLegalAction(decision.action, serverOneTwoFlop().legal!)).toBe(true);
+    } finally {
+      await runtime.close();
+    }
   });
 });
 

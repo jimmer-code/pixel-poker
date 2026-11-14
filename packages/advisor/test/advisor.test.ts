@@ -19,6 +19,7 @@ import {
 } from "@pp/engine";
 import { FULL_DECK, removeBlocked, seededRng, type Card, type WeightedCombo } from "@pp/evaluator";
 import { classifyPreflopSpot, rangeOf } from "@pp/strategy";
+import { grade, loadCoachData } from "@pp/coach";
 import {
   loadFlopSolution,
   solve,
@@ -300,6 +301,23 @@ describe("范围追踪", () => {
     }
     expect(removed).toBeGreaterThan(10);
   });
+
+  it("1/2 盲注后续翻牌下注按解库尺度匹配分支", async () => {
+    const heroHole: [Card, Card] = ["9h", "9d"];
+    let s = srpToFlopAtSmallBlind({ [SEAT_BTN]: ["As", "Qs"], [SEAT_BB]: heroHole }, [...FLOP, "7h", "9c"]);
+    s = play(s, SEAT_BB, check);
+    s = play(s, SEAT_BTN, bet(20));
+    const env = await envOf();
+    env.solveLib = { load: (id, flop) => loadFlopSolution(id, flop, { lib: "lib" }) };
+    const track = await trackHand(obsOf(s, SEAT_BB), env);
+    const hit = await loadFlopSolution("srp-btn-vs-bb", FLOP, { lib: "lib" });
+    const ipNode = hit.solution.root.children![0]!;
+    const row = ipNode.hands!.find((h) => h.hand.split(":")[0] === "AsQs")!;
+    const initial = rangeOf({ kind: "rfi", hero: "BTN" }, "raise").find((w) => w.cards.includes("As") && w.cards.includes("Qs"))!;
+    const actual = track.ranges.get(SEAT_BTN)!.find((w) => w.cards.includes("As") && w.cards.includes("Qs"))!;
+    // 20 筹码在 1/2 桌是 1.8 倍底池，应该映到解库较大的 338 下注分支（index 2）。
+    expect(actual.weight).toBeCloseTo(initial.weight * row.freqs[2]!, 5);
+  });
 });
 
 // ── 层选择 ────────────────────────────────────────────────────
@@ -335,6 +353,37 @@ describe("层选择", () => {
     s = play(s, SEAT_BB, check);
     const advice = await createAdvisor(fakeDeps()).advise(obsOf(s, SEAT_BTN));
     expect(advice.layer).toBe("L2");
+  });
+
+  it("L2 动作/EV 在 1/2 与 50/100 桌按同一 bb 口径换算", async () => {
+    const holes = { [SEAT_BTN]: ["As", "Qs"] as [Card, Card] };
+    let high = srpToFlop(holes, [...FLOP, "7h", "9c"]);
+    high = play(high, SEAT_BB, check);
+    let low = srpToFlopAtSmallBlind(holes, [...FLOP, "7h", "9c"]);
+    low = play(low, SEAT_BB, check);
+    const highObs = obsOf(high, SEAT_BTN);
+    const lowObs = obsOf(low, SEAT_BTN);
+    const [highAdvice, lowAdvice] = await Promise.all([
+      createAdvisor(fakeDeps()).advise(highObs),
+      createAdvisor(fakeDeps()).advise(lowObs),
+    ]);
+    expect(highAdvice.layer).toBe("L2");
+    expect(lowAdvice.layer).toBe("L2");
+
+    const highBet = highAdvice.spot.actions.find((a) => a.action.kind === "bet" && a.action.to !== undefined);
+    const lowBet = lowAdvice.spot.actions.find((a) => a.action.kind === "bet" && a.action.to !== undefined);
+    expect(highBet?.action.to).toBeDefined();
+    expect(lowBet?.action.to).toBe(Math.round(highBet!.action.to! * (lowObs.bigBlind / highObs.bigBlind)));
+    expect(lowObs.legal?.betRange?.min).toBeLessThanOrEqual(lowBet!.action.to!);
+    expect(lowBet!.action.to!).toBeLessThanOrEqual(lowObs.legal?.betRange?.max ?? 0);
+    expect(Math.abs(lowBet!.action.to! - highBet!.action.to! * (lowObs.bigBlind / highObs.bigBlind))).toBeLessThanOrEqual(0.5);
+    expect(lowBet!.ev).toBeCloseTo(highBet!.ev! * (lowObs.bigBlind / highObs.bigBlind), 4);
+
+    const grading = (await loadCoachData()).grading;
+    const highGrade = grade(highAdvice.spot, { kind: "check" }, grading);
+    const lowGrade = grade(lowAdvice.spot, { kind: "check" }, grading);
+    expect(lowGrade.grade).toBe(highGrade.grade);
+    expect(lowGrade.evLossBb).toBeCloseTo(highGrade.evLossBb!, 6);
   });
 
   it("非代表翻牌映射 → L2 且标近似翻牌", async () => {
