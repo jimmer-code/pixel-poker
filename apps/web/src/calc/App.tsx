@@ -19,6 +19,18 @@ export function App() {
       <header className="calc-topbar">
         <b>像素扑克 · 算牌器</b>
         <span>赛后复盘 + 心算练习</span>
+        <a
+          href="/"
+          style={{
+            minHeight: "44px",
+            display: "inline-flex",
+            alignItems: "center",
+            color: "var(--ink-2)",
+            textDecoration: "none",
+          }}
+        >
+          ← 回首页
+        </a>
       </header>
       <nav className="calc-tabs" data-testid="calc-tabs">
         {TABS.map((t) => (

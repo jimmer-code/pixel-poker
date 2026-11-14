@@ -41,11 +41,13 @@ body,
 
 html {
   -webkit-text-size-adjust: 100%;
+  font-synthesis: none;
 }
 
 body {
   margin: 0;
   font-family: var(--font);
+  font-size: 12px;
   background: var(--canvas);
   color: var(--ink);
   overflow: hidden;
@@ -54,6 +56,10 @@ body {
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+}
+
+small {
+  font-size: 12px;
 }
 
 button {
@@ -70,6 +76,11 @@ input {
   font: inherit;
   user-select: text;
   -webkit-user-select: text;
+}
+
+select,
+textarea {
+  font: inherit;
 }
 
 .app {
@@ -96,6 +107,7 @@ input {
   font-size: 12px;
   line-height: 24px;
   color: var(--ink);
+  min-height: 44px;
 }
 
 .btn-primary {
@@ -114,6 +126,7 @@ input {
   box-shadow: none;
   padding: 6px 8px;
   color: var(--ink-2);
+  min-height: 44px;
 }
 
 .btn:disabled {
@@ -272,6 +285,49 @@ input {
   line-height: 24px;
 }
 
+.menu-insights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.menu-insight {
+  min-width: 0;
+  min-height: 86px;
+  padding: 9px 10px;
+  border: 2px dashed var(--edge-soft);
+  background: var(--surface-2);
+}
+
+.menu-insight-label,
+.menu-insight small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.menu-insight b {
+  display: block;
+  margin: 5px 0 2px;
+  font-size: 12px;
+  font-weight: normal;
+}
+
+.menu-screen b,
+.daily-screen b,
+.daily-screen h1 {
+  font-weight: normal;
+}
+
+.menu-empty-state {
+  margin: 8px 0 4px;
+  color: var(--ink-4);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .menu-actions {
   display: flex;
   flex-direction: column;
@@ -287,6 +343,12 @@ input {
   padding: 13px 14px;
   font-size: 12px;
   text-align: left;
+}
+
+.menu-btn-featured {
+  min-height: 64px;
+  padding-top: 15px;
+  padding-bottom: 15px;
 }
 
 .menu-btn small {
@@ -321,10 +383,33 @@ input {
 
 .menu-about {
   margin-left: auto;
+  min-height: 44px;
+  padding: 6px 0;
   border-bottom: 2px dashed var(--edge-soft);
   color: var(--ink-2);
   font-size: 12px;
   white-space: nowrap;
+}
+
+.menu-secondary {
+  min-height: 44px;
+  color: var(--ink-2);
+  font-size: 12px;
+  text-align: left;
+}
+
+.menu-secondary small {
+  color: var(--ink-3);
+}
+
+.menu-static-notice {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 2px solid var(--edge-soft);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 /* ---------- 选对手 ---------- */
@@ -557,6 +642,45 @@ input {
 
   .roster-start {
     width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .menu-screen {
+    align-items: flex-start;
+    padding-top: 14px;
+  }
+
+  .menu-card {
+    padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .menu-insights {
+    grid-template-columns: 1fr;
+  }
+
+  .menu-insight {
+    min-height: 70px;
+  }
+
+  .menu-btn {
+    min-height: 52px;
+    padding: 10px 12px;
+  }
+
+  .menu-btn-featured {
+    min-height: 64px;
+  }
+
+  .menu-foot {
+    align-items: stretch;
+  }
+
+  .menu-secondary,
+  .menu-about {
+    min-height: 44px;
+    margin-left: 0;
+    padding: 6px 0;
   }
 }
 
@@ -1546,7 +1670,7 @@ input[type="number"] {
   padding: 7px 0;
   color: var(--ink);
   text-align: left;
-  font-weight: bold;
+  font-weight: normal;
 }
 
 .hud-chain {
@@ -2023,6 +2147,258 @@ input[type="number"] {
   line-height: 18px;
 }
 
+/* ---------- 每日训练（T-37 骨架） ---------- */
+
+.daily-screen {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background-image:
+    repeating-linear-gradient(to right, rgba(36, 29, 18, 0.035) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(to bottom, rgba(36, 29, 18, 0.035) 0 1px, transparent 1px 32px);
+}
+
+.daily-top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 14px;
+  border-bottom: 2px solid var(--ink);
+  background: var(--surface);
+}
+
+.daily-top > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.daily-top b,
+.daily-top small {
+  display: block;
+}
+
+.daily-top b {
+  font-size: 12px;
+}
+
+.daily-top small,
+.daily-date {
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.daily-date {
+  flex: none;
+}
+
+.daily-main {
+  width: min(760px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 24px 0 calc(32px + env(safe-area-inset-bottom));
+}
+
+.daily-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily-steps li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 7px 8px;
+  border: 2px solid var(--edge-soft);
+  background: var(--surface);
+  color: var(--ink-3);
+}
+
+.daily-steps li.active {
+  border-color: var(--accent);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+
+.daily-steps li.done {
+  border-color: var(--a-call);
+  color: var(--ink);
+}
+
+.daily-step-number {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: 2px solid currentColor;
+  font-size: 12px;
+}
+
+.daily-steps b,
+.daily-steps small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.daily-steps b { font-size: 12px; }
+.daily-steps small { font-size: 12px; color: var(--ink-3); }
+
+.daily-progress-track {
+  height: 8px;
+  margin: 14px 0 20px;
+  border: 2px solid var(--ink);
+  background: var(--surface-2);
+}
+
+.daily-progress-track i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.daily-card {
+  padding: clamp(18px, 4vw, 30px);
+  border: 3px solid var(--ink);
+  background: var(--surface);
+  box-shadow: 6px 6px 0 var(--shadow);
+}
+
+.daily-kicker {
+  color: var(--accent);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.daily-card h1 {
+  margin: 10px 0 8px;
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.daily-card p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.daily-integration-note {
+  margin-top: 18px;
+  padding: 10px;
+  border: 2px dashed var(--edge-soft);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.daily-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.daily-hands-count {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 20px 0;
+  color: var(--ink-2);
+}
+
+.daily-hands-count b {
+  color: var(--accent);
+  font-size: 48px;
+  line-height: 1;
+}
+
+.daily-hands-count span { font-size: 12px; }
+
+.daily-placeholder {
+  display: block;
+  margin-top: 14px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.daily-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 20px 0;
+}
+
+.daily-summary-grid > div {
+  padding: 10px;
+  border: 2px solid var(--edge-soft);
+  background: var(--surface-2);
+}
+
+.daily-summary-grid dt,
+.daily-summary-grid dd { margin: 0; }
+.daily-summary-grid dt { color: var(--ink-3); font-size: 12px; }
+.daily-summary-grid dd { margin-top: 6px; font-size: 12px; line-height: 1.6; }
+.daily-summary-wide { grid-column: 1 / -1; }
+
+.daily-table-shell {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.daily-table-progress {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 48px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 2px 8px;
+  border-bottom: 2px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.daily-table-progress .btn { min-height: 44px; }
+
+.daily-table-shell .topbar > .btn:first-child { display: none; }
+
+.daily-table-shell > .game-screen { min-height: 0; }
+
+@media (max-width: 639px) {
+  .daily-top { padding: 4px 8px; gap: 6px; }
+  .daily-top b { font-size: 12px; }
+  .daily-top small { display: none; }
+  .daily-date { font-size: 12px; }
+  .daily-main { width: calc(100% - 20px); padding-top: 14px; }
+  .daily-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .daily-steps li { min-height: 48px; }
+  .daily-card { padding: 16px 14px; }
+  .daily-card-actions { flex-direction: column-reverse; }
+  .daily-card-actions .btn { width: 100%; }
+  .daily-summary-grid { grid-template-columns: 1fr; }
+  .daily-summary-wide { grid-column: auto; }
+  .daily-table-progress { padding-left: 4px; }
+}
+
 .mobile-drawer,
 .tablet-drawer {
   position: relative;
@@ -2114,5 +2490,18 @@ input[type="number"] {
   .game-screen[data-layout="mobile"] .mobile-drawer[data-expanded="true"] .hud-panel {
     flex: 0 0 auto;
     overflow: visible;
+  }
+
+  /* Safari / Chromium 手机上的输入框小于 16px 会自动放大页面。 */
+  input[type="text"],
+  input[type="number"],
+  input[type="search"],
+  select,
+  textarea {
+    font-size: 24px !important;
+  }
+
+  .learn-screen input[type="number"] {
+    font-size: 24px !important;
   }
 }
