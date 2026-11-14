@@ -10,6 +10,7 @@ import {
 import {
   applyAction,
   createTable,
+  handHistory,
   legalActions,
   observe,
   sitDown,
@@ -22,8 +23,14 @@ import {
   type Street,
   type TableState,
 } from "@pp/engine";
+import type { Advisor, Advice } from "@pp/advisor";
+import type { DecisionReview, Explanation, ExplainMode } from "@pp/explain";
 import { describeHand, type Card, type Rng } from "@pp/evaluator";
 import { DEFAULT_ROSTER, rosterBots, seatName } from "./roster";
+import { browserGtoAdvisor } from "./gto";
+import { explainForHud, reviewForHud } from "../hud/explain";
+import { saveHandRecord, type DecisionRecord } from "../review/record";
+import type { AssistLevel } from "../settings";
 
 export type Speed = "slow" | "normal" | "fast" | "max";
 
@@ -106,6 +113,15 @@ export interface GameView {
   heroStack: number;
   needsRebuy: boolean;
   done: boolean;
+  /** 当前 hero 决策点的教学数据；UI 只读，建议异步返回前可能为空。 */
+  advice?: Advice | null;
+  explanation?: Explanation | null;
+  coachObservation?: Observation | null;
+  decisionReview?: DecisionReview | null;
+  coachPending?: boolean;
+  coachError?: string | null;
+  coachMode?: ExplainMode;
+  assistLevel?: AssistLevel;
 }
 
 export interface GameOptions {
@@ -134,6 +150,11 @@ export interface GameOptions {
    * 与 sleep 分离：它是安全兜底而不是动画节奏，注入的加速时钟不影响它。
    */
   asyncDecideTimeoutMs?: number;
+  /** HUD advisor；浏览器未传时懒建，Node 单测不会创建 Worker。 */
+  coachAdvisor?: Advisor | null;
+  coachMode?: ExplainMode;
+  assistLevel?: AssistLevel;
+  coachEnabled?: boolean;
 }
 
 /** 实现了可选异步接口的 Bot（GTO Bot 等），契约同 runner.ts / apps/server room.ts。 */
@@ -174,6 +195,19 @@ export class GameController {
   private readonly heroAutoRebuy: boolean;
   private readonly holdShowdownMs: number | null;
   private readonly asyncDecideTimeoutMs: number;
+  private hudAdvisor: Advisor | null = null;
+  private coachEnabled: boolean;
+  private coachMode: ExplainMode;
+  private assistLevel: AssistLevel;
+  private coachRequestId = 0;
+  private coachObservation: Observation | null = null;
+  private coachAdvice: Advice | null = null;
+  private coachExplanation: Explanation | null = null;
+  private coachDecisionReview: DecisionReview | null = null;
+  private coachPending = false;
+  private coachError: string | null = null;
+  private coachLastAction: { handId: number; obs: Observation; action: Action } | null = null;
+  private heroDecisions: DecisionRecord[] = [];
   private state: TableState;
   private speed: Speed;
   private running = false;
@@ -198,6 +232,11 @@ export class GameController {
     this.autoplayHands = opts.autoplay?.hands ?? null;
     this.holdShowdownMs = opts.holdShowdownMs ?? null;
     this.asyncDecideTimeoutMs = opts.asyncDecideTimeoutMs ?? ASYNC_DECIDE_TIMEOUT_MS;
+    // 自动打是截图/回归模式，没有真人 hero 决策点；关闭 HUD 预热避免每手启动解库 Worker。
+    this.coachEnabled = opts.coachEnabled ?? (typeof window !== "undefined" && opts.autoplay === undefined);
+    this.hudAdvisor = opts.coachAdvisor ?? null;
+    this.coachMode = opts.coachMode ?? "simple";
+    this.assistLevel = opts.assistLevel ?? "L3";
     this.autoplayBot = opts.autoplay
       ? (opts.autoplay.bot ?? createSeatBot(HERO_SEAT))
       : null;
@@ -246,6 +285,32 @@ export class GameController {
     this.emit();
   }
 
+  /** 设置 HUD 的显示层级；不重启牌局，当前决策点会按新模式重算讲解。 */
+  configureCoach(opts: {
+    enabled?: boolean;
+    mode?: ExplainMode;
+    assistLevel?: AssistLevel;
+    advisor?: Advisor | null;
+  }): void {
+    if (opts.enabled !== undefined) this.coachEnabled = opts.enabled;
+    if (opts.mode !== undefined) this.coachMode = opts.mode;
+    if (opts.assistLevel !== undefined) this.assistLevel = opts.assistLevel;
+    if (opts.advisor !== undefined) this.hudAdvisor = opts.advisor;
+    if (this.phase === "hero" && this.coachObservation && this.coachEnabled) {
+      this.coachRequestId += 1;
+      this.coachAdvice = null;
+      this.coachExplanation = null;
+      this.coachPending = true;
+      this.coachError = null;
+      this.startCoachRequest(this.coachObservation, this.state.hand?.id ?? this.view.handId, this.coachRequestId);
+    }
+    this.emit();
+  }
+
+  getCoachSettings(): { enabled: boolean; mode: ExplainMode; assistLevel: AssistLevel } {
+    return { enabled: this.coachEnabled, mode: this.coachMode, assistLevel: this.assistLevel };
+  }
+
   start(): void {
     if (this.running) return;
     this.running = true;
@@ -268,9 +333,26 @@ export class GameController {
     const la = legalActions(this.state);
     if (!la || la.seat !== HERO_SEAT) return false;
     if (!isLegalAction(action, la)) return false;
+    const obs = this.coachObservation ?? observe(this.state, HERO_SEAT);
+    const advice = this.coachAdvice;
+    this.heroDecisions.push({ obs, advice, action });
+    if (advice) {
+      try {
+        this.coachDecisionReview = reviewForHud(advice, obs, action, this.coachMode);
+      } catch {
+        this.coachDecisionReview = null;
+      }
+    } else {
+      this.coachDecisionReview = null;
+    }
+    this.coachPending = false;
+    this.coachObservation = null;
+    this.coachLastAction = { handId: obs.handId, obs, action };
+    this.coachError = advice ? null : this.coachError;
     const resolve = this.heroResolve;
     this.heroResolve = null;
     resolve(action);
+    this.emit();
     return true;
   }
 
@@ -334,6 +416,7 @@ export class GameController {
           this.emit();
           break;
         }
+        this.resetCoachForNewHand();
         this.phase = "running";
         this.emit();
         this.notifyHandStart();
@@ -386,7 +469,7 @@ export class GameController {
       const manualHero = isHero && this.autoplayBot === null;
 
       if (manualHero) {
-        const action = await this.waitHero();
+        const action = await this.waitHero(obs);
         if (!this.running || action === null) return false;
         if (!this.applySafely(seat, action)) return false;
       } else {
@@ -427,11 +510,21 @@ export class GameController {
     return this.running;
   }
 
-  private waitHero(): Promise<Action | null> {
+  private waitHero(obs: Observation): Promise<Action | null> {
     return new Promise<Action | null>((resolve) => {
       this.heroResolve = resolve;
       this.phase = "hero";
+      this.coachObservation = obs;
+      this.coachAdvice = null;
+      this.coachExplanation = null;
+      this.coachError = null;
+      this.coachLastAction = null;
+      this.coachPending = this.coachEnabled;
       this.emit();
+      if (this.coachEnabled) {
+        this.coachRequestId += 1;
+        this.startCoachRequest(obs, obs.handId, this.coachRequestId);
+      }
     });
   }
 
@@ -449,6 +542,13 @@ export class GameController {
         onHandStart.call(bot, botView(observe(this.state, s)));
       } catch {
         /* Bot 的预热钩子失败不影响对局（契约同 runner.ts / room.ts） */
+      }
+    }
+    if (this.coachEnabled && this.state.hand?.holeCards[HERO_SEAT]) {
+      try {
+        this.getHudAdvisor().prewarm(observe(this.state, HERO_SEAT));
+      } catch {
+        // HUD 预热尽力而为，不能让正式发牌失败。
       }
     }
   }
@@ -556,6 +656,21 @@ export class GameController {
   private callHandEnd(): void {
     const hand = this.state.hand;
     if (!hand || !hand.finished) return;
+    try {
+      saveHandRecord({
+        v: 1,
+        savedAt: Date.now(),
+        heroSeat: HERO_SEAT,
+        history: handHistory(this.state),
+        decisions: this.heroDecisions.map((decision) => ({
+          obs: decision.obs,
+          advice: decision.advice,
+          action: decision.action,
+        })),
+      });
+    } catch {
+      // 记录失败不能影响牌局结算（saveHandRecord 自身也会降级到内存）。
+    }
     for (const st of this.state.seats) {
       if (!st) continue;
       const bot = st.seat === HERO_SEAT ? this.autoplayBot : this.bots.get(st.seat);
@@ -566,6 +681,62 @@ export class GameController {
         this.recordError(`${bot.name} onHandEnd 失败：${messageOf(err)}`);
       }
     }
+  }
+
+  private resetCoachForNewHand(): void {
+    this.coachRequestId += 1;
+    this.coachObservation = null;
+    this.coachAdvice = null;
+    this.coachExplanation = null;
+    this.coachDecisionReview = null;
+    this.coachPending = false;
+    this.coachError = null;
+    this.coachLastAction = null;
+    this.heroDecisions = [];
+  }
+
+  private getHudAdvisor(): Advisor {
+    this.hudAdvisor ??= browserGtoAdvisor();
+    return this.hudAdvisor;
+  }
+
+  /** 异步建议只接受同一手、同一决策点的结果；hero 先行动时旧结果直接丢弃。 */
+  private startCoachRequest(obs: Observation, handId: number, requestId: number): void {
+    void (async () => {
+      try {
+        const advice = await this.getHudAdvisor().advise(obs, HERO_SEAT);
+        if (!this.running || this.state.hand?.id !== handId || requestId !== this.coachRequestId) return;
+        this.coachAdvice = advice;
+        const acted = this.state.hand.toAct !== HERO_SEAT;
+        if (acted) {
+          const last = this.coachLastAction;
+          if (!last || last.handId !== handId || this.coachDecisionReview) return;
+          try {
+            this.coachDecisionReview = reviewForHud(advice, last.obs, last.action, this.coachMode);
+            const latest = this.heroDecisions[this.heroDecisions.length - 1];
+            if (latest && latest.obs.handId === handId && latest.advice === null) latest.advice = advice;
+          } catch {
+            this.coachDecisionReview = null;
+          }
+          this.coachPending = false;
+          this.coachError = null;
+          this.emit();
+          return;
+        }
+        this.coachExplanation = await explainForHud(advice, obs, this.coachMode);
+        if (!this.running || this.state.hand?.id !== handId || this.state.hand.toAct !== HERO_SEAT || requestId !== this.coachRequestId) return;
+        this.coachPending = false;
+        this.coachError = null;
+        this.emit();
+      } catch {
+        if (!this.running || this.state.hand?.id !== handId || this.state.hand.toAct !== HERO_SEAT || requestId !== this.coachRequestId) return;
+        this.coachPending = false;
+        this.coachAdvice = null;
+        this.coachExplanation = null;
+        this.coachError = "这一步暂无建议";
+        this.emit();
+      }
+    })();
   }
 
   private recordError(message: string): void {
@@ -707,6 +878,14 @@ export class GameController {
       heroStack: heroSeatView?.stack ?? 0,
       needsRebuy: this.phase === "rebuy",
       done: this.done,
+      advice: this.coachAdvice,
+      explanation: this.coachExplanation,
+      coachObservation: this.coachObservation,
+      decisionReview: this.coachDecisionReview,
+      coachPending: this.coachPending,
+      coachError: this.coachError,
+      coachMode: this.coachMode,
+      assistLevel: this.assistLevel,
     };
   }
 

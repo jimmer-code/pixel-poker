@@ -1,10 +1,22 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { GameController, GameView, Speed } from "../game/controller";
 import { SPEED_LABELS } from "../game/controller";
 import { layoutFor, type LayoutMode } from "../game/layout";
 import { ActionBar } from "./ActionBar";
 import { PokerCanvas } from "./PokerCanvas";
 import { ResultPanel } from "./ResultPanel";
+import { CoachPanel } from "../hud";
+import { ProOverlay } from "../viz";
+import {
+  hasCoachFamiliarity,
+  loadCoachAssist,
+  loadCoachMode,
+  saveCoachAssist,
+  saveCoachFamiliarity,
+  saveCoachMode,
+  type AssistLevel,
+  type CoachMode,
+} from "../settings";
 
 function useLayoutMode(): LayoutMode {
   const [mode, setMode] = useState<LayoutMode>(() =>
@@ -39,6 +51,62 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
   );
   const mode = useLayoutMode();
   const result = view.done ? null : view.result;
+  const [coachMode, setCoachMode] = useState<CoachMode>(() => loadCoachMode() ?? "simple");
+  const [assist, setAssist] = useState<AssistLevel>(() => loadCoachAssist());
+  const [drawerExpanded, setDrawerExpanded] = useState(false);
+  const [proOpen, setProOpen] = useState(false);
+  const [familiarityAsked, setFamiliarityAsked] = useState(() => hasCoachFamiliarity());
+  const drawerPointerY = useRef<number | null>(null);
+
+  useEffect(() => {
+    controller.configureCoach({ mode: coachMode, assistLevel: assist, enabled: view.autoplayTarget === null });
+  }, [assist, coachMode, controller, view.autoplayTarget]);
+
+  useEffect(() => {
+    const onAssistEvent = (event: Event): void => {
+      const value = (event as CustomEvent<AssistLevel>).detail;
+      if (value === "L1" || value === "L2" || value === "L3") setAssist(value);
+    };
+    const onModeEvent = (event: Event): void => {
+      const value = (event as CustomEvent<CoachMode>).detail;
+      if (value === "simple" || value === "pro") setCoachMode(value);
+    };
+    window.addEventListener("pixel-poker:coach-assist", onAssistEvent);
+    window.addEventListener("pixel-poker:coach-mode", onModeEvent);
+    return () => {
+      window.removeEventListener("pixel-poker:coach-assist", onAssistEvent);
+      window.removeEventListener("pixel-poker:coach-mode", onModeEvent);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (view.decisionReview && mode !== "pc") setDrawerExpanded(true);
+  }, [mode, view.decisionReview]);
+
+  const chooseCoachMode = (next: CoachMode): void => {
+    setCoachMode(next);
+    saveCoachMode(next);
+    saveCoachFamiliarity();
+    setFamiliarityAsked(true);
+  };
+
+  const chooseAssist = (next: AssistLevel): void => {
+    setAssist(next);
+    saveCoachAssist(next);
+  };
+
+  const onDrawerPointerDown = (event: React.PointerEvent<HTMLDivElement>): void => {
+    drawerPointerY.current = event.clientY;
+  };
+
+  const onDrawerPointerUp = (event: React.PointerEvent<HTMLDivElement>): void => {
+    const start = drawerPointerY.current;
+    drawerPointerY.current = null;
+    if (start === null) return;
+    const delta = event.clientY - start;
+    if (delta < -24) setDrawerExpanded(true);
+    else if (delta > 24) setDrawerExpanded(false);
+  };
 
   // 名字画在 Pixi 画布里，DOM 断言用 data-opponents 拿 5 个对手的座位名（T-21 e2e）。
   const opponentNames = view.seats
@@ -74,27 +142,16 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
         </div>
       </header>
 
-      <main className="game-main">
+      <main className="game-main" data-coach-expanded={drawerExpanded}>
         <div className="table-stage">
           <PokerCanvas view={view} mode={mode} speed={speed} />
         </div>
 
         {mode === "pc" && (
           <aside className="coach-panel" data-testid="coach-panel">
-            <div className="coach-head">
-              <span>教练面板</span>
-              <span className="tag">{result ? "本手结果" : "即将推出"}</span>
-            </div>
-            {result ? (
-              <ResultPanel
-                variant="sidebar"
-                result={result}
-                seats={view.seats}
-                heroSeat={view.heroSeat}
-              />
-            ) : (
-              <CoachPlaceholder />
-            )}
+            {!familiarityAsked ? <FamiliarityPrompt onChoose={chooseCoachMode} /> : null}
+            <CoachPanel view={view} mode={coachMode} assist={assist} onMode={chooseCoachMode} onAssist={chooseAssist} onOpenPro={() => setProOpen(true)} />
+            {result ? <ResultPanel variant="sidebar" result={result} seats={view.seats} heroSeat={view.heroSeat} /> : null}
           </aside>
         )}
       </main>
@@ -103,24 +160,23 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
         <div
           className={mode === "tablet" ? "tablet-drawer" : "mobile-drawer"}
           data-testid="coach-drawer"
+          data-expanded={drawerExpanded}
+          onPointerDown={onDrawerPointerDown}
+          onPointerUp={onDrawerPointerUp}
         >
-          {!result && <div className="drawer-bar" aria-hidden="true" />}
-          {result ? (
-            <ResultPanel
-              variant="drawer"
-              result={result}
-              seats={view.seats}
-              heroSeat={view.heroSeat}
-            />
-          ) : (
-            <div className="drawer-content">
-              <span>教练信息</span>
-              <span className="tag">即将推出</span>
-              {mode === "tablet" && (
-                <span className="drawer-note">HUD 教学面板和手牌记录以后放这里</span>
-              )}
-            </div>
-          )}
+          <CoachPanel
+            view={view}
+            mode={coachMode}
+            assist={assist}
+            compact
+            expanded={drawerExpanded}
+            onExpand={() => setDrawerExpanded(true)}
+            onCollapse={() => setDrawerExpanded(false)}
+            onMode={chooseCoachMode}
+            onAssist={chooseAssist}
+            onOpenPro={() => setProOpen(true)}
+          />
+          {result ? <ResultPanel variant="drawer" result={result} seats={view.seats} heroSeat={view.heroSeat} /> : null}
         </div>
       )}
 
@@ -164,6 +220,24 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
           </button>
         </div>
       )}
+
+      {proOpen && view.advice && view.coachObservation ? (
+        <ProOverlay advice={view.advice} obs={view.coachObservation} mode={coachMode} layout={mode === "pc" ? "pc" : "mobile"} onClose={() => setProOpen(false)} />
+      ) : null}
+    </div>
+  );
+}
+
+function FamiliarityPrompt({ onChoose }: { onChoose: (mode: CoachMode) => void }) {
+  return (
+    <div className="coach-familiarity" data-testid="coach-familiarity">
+      <b>你对 GTO 有多熟？</b>
+      <span>用它来设置教练默认展开层级</span>
+      <div>
+        <button type="button" onClick={() => onChoose("simple")}>没听过</button>
+        <button type="button" onClick={() => onChoose("simple")}>知道一些</button>
+        <button type="button" onClick={() => onChoose("pro")}>用过求解器</button>
+      </div>
     </div>
   );
 }
