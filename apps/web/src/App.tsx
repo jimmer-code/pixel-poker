@@ -12,6 +12,7 @@ import { OnlineScreen } from "./online/OnlineScreen";
 import { AboutScreen } from "./about/AboutScreen";
 import { ReviewScreen } from "./review/ReviewScreen";
 import { DailyScreen } from "./training/DailyScreen";
+import { PracticeScreen } from "./training/PracticeScreen";
 import { OPEN_REVIEW_EVENT } from "./ui/ResultPanel";
 
 export function App() {
@@ -23,7 +24,7 @@ export function App() {
   const [speed, setSpeed] = useState<Speed>(() => debug.speed ?? loadSpeed());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [controller, setController] = useState<GameController | null>(null);
-  const [screen, setScreen] = useState<"menu" | "daily" | "learn" | "online" | "about" | "review">(() =>
+  const [screen, setScreen] = useState<"menu" | "daily" | "practice" | "learn" | "online" | "about" | "review">(() =>
     // 邀请链接 /?room=<id> 直接进联机流程（T-15），其余仍是主菜单。
     new URLSearchParams(window.location.search).has("room") ? "online" : "menu",
   );
@@ -31,6 +32,8 @@ export function App() {
   const [reviewIndex, setReviewIndex] = useState<number | null>(null);
   const [learnTab, setLearnTab] = useState<"arena" | "wrongbook" | "handbook" | "ability">("arena");
   const [onlineUnavailable, setOnlineUnavailable] = useState(false);
+  const [practiceFocusIds, setPracticeFocusIds] = useState<string[]>([]);
+  const [practiceSpotIds, setPracticeSpotIds] = useState<string[]>([]);
   const controllerRef = useRef<GameController | null>(null);
 
   const startGame = useCallback(
@@ -97,9 +100,19 @@ export function App() {
           onOpenSettings={() => setSettingsOpen(true)}
         />
       ) : screen === "learn" ? (
-        <LearnScreen initialTab={learnTab} onExit={() => setScreen("menu")} />
+        <LearnScreen
+          initialTab={learnTab}
+          onExit={() => setScreen("menu")}
+          onPracticeSpots={(spotIds) => {
+            setPracticeSpotIds(spotIds);
+            setPracticeFocusIds([]);
+            setScreen("practice");
+          }}
+        />
       ) : screen === "daily" ? (
         <DailyScreen onExit={() => setScreen("menu")} onOpenSettings={() => setSettingsOpen(true)} />
+      ) : screen === "practice" ? (
+        <PracticeScreen focusConceptIds={practiceFocusIds} spotIds={practiceSpotIds} onExit={() => setScreen("menu")} />
       ) : screen === "online" ? (
         <OnlineScreen onExit={() => setScreen("menu")} />
       ) : screen === "about" ? (
@@ -120,6 +133,11 @@ export function App() {
           onLearn={() => {
             setLearnTab("arena");
             setScreen("learn");
+          }}
+          onPractice={(focusConceptIds = []) => {
+            setPracticeFocusIds(focusConceptIds);
+            setPracticeSpotIds([]);
+            setScreen("practice");
           }}
           onAbility={() => {
             setLearnTab("ability");

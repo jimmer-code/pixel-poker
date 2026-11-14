@@ -29,6 +29,7 @@ import "./learn.css";
 export interface LearnScreenProps {
   onExit: () => void;
   initialTab?: LearnTab;
+  onPracticeSpots?: (spotIds: string[]) => void;
 }
 
 const E2E = import.meta.env.VITE_E2E === "1";
@@ -53,7 +54,7 @@ const TABS: { id: LearnTab; label: string; icon: string }[] = [
   { id: "ability", label: "我的能力", icon: "◉" },
 ];
 
-export function LearnScreen({ onExit, initialTab = "arena" }: LearnScreenProps): ReactNode {
+export function LearnScreen({ onExit, initialTab = "arena", onPracticeSpots }: LearnScreenProps): ReactNode {
   const layout = useLayout();
   const [state, setState] = useState<ProgressState | null>(null);
   const [meta, setMeta] = useState<LearnMeta | null>(null);
@@ -326,7 +327,7 @@ export function LearnScreen({ onExit, initialTab = "arena" }: LearnScreenProps):
               <Arena state={state} ctx={ctx} mode={meta.mode} rng={rngRef.current} e2e={E2E && seed !== null} onResult={handleResult} />
             ) : null}
             {tab === "wrongbook" ? (
-              <Wrongbook state={state} mode={meta.mode} e2e={E2E && seed !== null} onReview={handleReview} />
+              <Wrongbook state={state} mode={meta.mode} e2e={E2E && seed !== null} onReview={handleReview} onPracticeSpots={onPracticeSpots} />
             ) : null}
             {tab === "handbook" ? (
               <Handbook

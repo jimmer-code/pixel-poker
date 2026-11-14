@@ -155,7 +155,8 @@ function seatLabel(obs: Observation, seat: number): string {
 }
 
 function formatBb(chips: number, bigBlind: number): string {
-  return `${(chips / Math.max(1, bigBlind)).toFixed(1)}bb`;
+  const bb = chips / Math.max(1, bigBlind);
+  return `${Math.abs(bb - Math.round(bb)) < 0.005 ? Math.round(bb) : bb.toFixed(1)}bb`;
 }
 
 function actionLine(obs: Observation): string {
@@ -359,7 +360,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
   if (!spot) return <main className="st-shell"><section className="st-summary"><h1>{title}</h1><p>暂无训练题。</p></section></main>;
 
   return (
-    <main className="st-shell" data-testid="spot-trainer" data-origin={spot.origin} data-index={index}>
+    <main className="st-shell" data-testid="spot-trainer" data-origin={spot.origin} data-index={index} data-concepts={spot.conceptIds.join(",")}>
       <header className="st-header">
         <div><p className="st-eyebrow">{spot.origin === "preflop" ? "翻前范围" : "翻牌解库"} · 第 {index + 1}/{spots.length} 题</p><h1>{title}</h1></div>
         <span className={`st-layer ${uiAdvice?.layer ?? ""}`}>{uiAdvice?.layer ?? (loading ? "…" : "—")}</span>

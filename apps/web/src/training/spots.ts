@@ -461,10 +461,13 @@ export async function generateSpots(opts: GenerateSpotsOptions): Promise<Trainin
     if (focus.size === 0) return false;
     return [...focus].some((id) =>
       (id === "preflop.rfi" && table.spot.kind === "rfi") ||
+      (id.startsWith("preflop.rfi.") && table.spot.kind === "rfi" && id === `preflop.rfi.${table.spot.hero}`) ||
       (id === "preflop.3bet" && table.spot.kind === "vs-3bet") ||
       (id === "preflop.4bet" && table.spot.kind === "vs-4bet") ||
       (id === "preflop.vs3bet" && table.spot.kind === "vs-3bet") ||
       (id === "preflop.vs4bet" && table.spot.kind === "vs-4bet") ||
+      (id === "preflop.bb-defense" && table.spot.kind === "vs-rfi" && table.spot.hero === "BB") ||
+      (id === "preflop.vs-rfi" && table.spot.kind === "vs-rfi") ||
       (id === "preflop"),
     );
   });

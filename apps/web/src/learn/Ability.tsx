@@ -116,7 +116,7 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
               return (
                 <li key={n.id} className="learn-concept" data-testid={`concept-${n.id}`}>
                   <div className="learn-concept-line">
-                    <span className="learn-concept-name">{n.name}</span>
+                    <span className="learn-concept-name">{conceptName(n.name)}</span>
                     <span className="learn-concept-tier" title="当前辅助档位">
                       {t}
                     </span>
@@ -134,6 +134,13 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
       </div>
     </div>
   );
+}
+
+function conceptName(name: string): ReactNode {
+  const parts = name.split(/([A-Za-z][A-Za-z0-9]*)/g);
+  return parts.map((part, index) => /^[A-Za-z]/.test(part)
+    ? <span className="learn-latin-token" key={`${part}-${index}`}>{part}</span>
+    : part);
 }
 
 function Radar({
@@ -166,7 +173,7 @@ function Radar({
   return (
     <svg
       className="learn-radar"
-      viewBox={`0 0 ${size} 340`}
+      viewBox="-40 0 440 340"
       role="img"
       aria-label="能力雷达图"
       data-testid="ability-radar"
@@ -195,7 +202,7 @@ function Radar({
       />
       {slices.map((s, i) => {
         const [x, y] = pt(s.score, i);
-        const [lx, ly] = pt(118, i);
+        const [lx, ly] = pt(110, i);
         const anchor = lx > cx + 6 ? "start" : lx < cx - 6 ? "end" : "middle";
         const isOn = selected === s.id;
         return (
@@ -217,13 +224,13 @@ function Radar({
               x={lx}
               y={ly}
               textAnchor={anchor}
-              fontSize="11"
+              fontSize="12"
               fill={isOn ? "#a63c14" : "#241d12"}
-              fontWeight={isOn ? "bold" : "normal"}
+              fontWeight="normal"
             >
               {s.label}
             </text>
-            <text x={lx} y={ly + 12} textAnchor={anchor} fontSize="9" fill="#8a795d">
+            <text x={lx} y={ly + 14} textAnchor={anchor} fontSize="12" fill="#8a795d">
               {Math.round(s.score)}
             </text>
           </g>

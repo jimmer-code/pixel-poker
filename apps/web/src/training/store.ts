@@ -7,6 +7,7 @@ import {
   recordDrillResult,
   recordHandDecision,
   review,
+  wrongItems,
   type ProgressState,
 } from "@pp/progress";
 import { grade, loadCoachData, tagDecision, type GradingConfig } from "@pp/coach";
@@ -286,6 +287,22 @@ export async function dueSpots(now: number, limit: number): Promise<TrainingSpot
   const data = await readData();
   const out: TrainingSpot[] = [];
   for (const item of items) {
+    if (out.length >= Math.max(0, limit)) break;
+    const exact = data.spots[item.ref];
+    const prefix = exact ?? Object.values(data.spots).find((spot) => item.ref === `${spot.id}#` || item.ref.startsWith(`${spot.id}#`));
+    if (prefix) out.push(prefix);
+  }
+  return out;
+}
+
+/** 在时间窗口内即将到期的错题，用于训练小结的“明天到期”。 */
+export async function upcomingSpots(from: number, to: number, limit: number): Promise<TrainingSpot[]> {
+  await writeQueue;
+  const state = await readProgress();
+  const data = await readData();
+  const out: TrainingSpot[] = [];
+  for (const item of wrongItems(state)) {
+    if (item.dueAt <= from || item.dueAt > to) continue;
     if (out.length >= Math.max(0, limit)) break;
     const exact = data.spots[item.ref];
     const prefix = exact ?? Object.values(data.spots).find((spot) => item.ref === `${spot.id}#` || item.ref.startsWith(`${spot.id}#`));

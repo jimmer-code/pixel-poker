@@ -1,13 +1,17 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { loadTableRoster, saveTableRoster } from "../settings";
 import type { TableRoster } from "../game/roster";
 import { OpponentPicker } from "./OpponentPicker";
+import { LeakReport } from "../training/LeakReport";
+import { listDecisionLogs } from "../training/store";
+import type { DecisionLog } from "../training/types";
 
 interface Props {
   onStart: (roster: TableRoster) => void;
   onDaily: () => void;
   onSettings: () => void;
   onLearn: () => void;
+  onPractice: (focusConceptIds?: string[]) => void;
   onAbility: () => void;
   onHandbook: () => void;
   onOnline: () => void;
@@ -16,9 +20,14 @@ interface Props {
   onlineUnavailable?: boolean;
 }
 
-export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onAbility, onHandbook, onOnline, onAbout, onReview, onlineUnavailable = false }: Props) {
+export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, onAbility, onHandbook, onOnline, onAbout, onReview, onlineUnavailable = false }: Props) {
   const [roster, setRoster] = useState<TableRoster>(() => loadTableRoster());
   const [picking, setPicking] = useState(false);
+  const [logs, setLogs] = useState<DecisionLog[] | null>(null);
+
+  useEffect(() => {
+    void listDecisionLogs().then(setLogs).catch(() => setLogs([]));
+  }, []);
 
   const changeRoster = (next: TableRoster): void => {
     setRoster(next);
@@ -47,14 +56,11 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onAbility, o
 
         <div className="menu-insights" aria-label="训练概览">
           <div className="menu-insight menu-insight-leak" data-testid="leak-report-placeholder">
-            <span className="menu-insight-label">漏洞报告</span>
-            <b>T-35 合并后接入</b>
-            <small>自动找出最该练的概念</small>
+            <LeakReport onPractice={onPractice} />
           </div>
           <div className="menu-insight menu-insight-curve" data-testid="loss-curve-placeholder">
             <span className="menu-insight-label">近 7 天每决策平均亏损</span>
-            <p className="menu-empty-state">数据积累后显示趋势</p>
-            <small>T-35 合并后接入真实数据</small>
+            <LossCurve logs={logs} />
           </div>
         </div>
 
@@ -68,7 +74,7 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onAbility, o
             <span>今天练 15 分钟</span>
             <small>错题 → 漏洞快练 → 实战 30 手</small>
           </button>
-          <button type="button" className="btn menu-btn" data-testid="open-learn" onClick={onLearn}>
+          <button type="button" className="btn menu-btn" data-testid="open-practice" onClick={() => onPractice()}>
             <span>快练</span>
             <small>按概念刷题，马上看到反馈</small>
           </button>
@@ -100,6 +106,9 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onAbility, o
         </div>
 
         <div className="menu-foot">
+          <button type="button" className="menu-secondary" data-testid="open-learn" onClick={onLearn}>
+            训练场旧题库
+          </button>
           <button type="button" className="menu-secondary" data-testid="open-online" onClick={onOnline}>
             联机对战 <small>需要服务器</small>
           </button>
@@ -116,6 +125,31 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onAbility, o
           </div>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+function LossCurve({ logs }: { logs: DecisionLog[] | null }) {
+  const days = useMemo(() => {
+    const now = new Date();
+    const values = Array.from({ length: 7 }, (_, offset) => {
+      const day = new Date(now);
+      day.setHours(0, 0, 0, 0);
+      day.setDate(day.getDate() - (6 - offset));
+      const next = new Date(day);
+      next.setDate(next.getDate() + 1);
+      const rows = (logs ?? []).filter((log) => log.at >= day.getTime() && log.at < next.getTime() && (log.source === "L1" || log.source === "L2" || log.source === "L3"));
+      const loss = rows.reduce((sum, row) => sum + (row.evLossBb ?? (row.grade === "blunder" ? 1.5 : row.grade === "mistake" ? 0.5 : 0)), 0);
+      return rows.length > 0 ? loss / rows.length : null;
+    });
+    return values;
+  }, [logs]);
+  const hasData = days.some((value) => value !== null);
+  if (!hasData) return <p className="menu-empty-state">完成可信决策后显示趋势</p>;
+  const max = Math.max(...days.map((value) => value ?? 0), 0.01);
+  return (
+    <div className="menu-real-curve" data-testid="loss-curve-data" aria-label="近 7 天每决策平均亏损">
+      {days.map((value, index) => <i key={index} style={{ height: `${Math.max(8, ((value ?? 0) / max) * 100)}%` }} />)}
     </div>
   );
 }
