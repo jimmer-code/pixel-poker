@@ -1,7 +1,7 @@
 // GTO advisor worker：WASM、解库回放和 L4 计算都在 worker_threads 内执行。
 // 主线程只负责把 Observation/Advice 做结构化克隆和调度。
-import { parentPort } from "node:worker_threads";
-import { createNodeAdvisor, type Advisor } from "@pp/advisor";
+import { parentPort, workerData } from "node:worker_threads";
+import { createNodeAdvisor, createNodeSolveLib, type Advisor } from "@pp/advisor";
 import type { Observation } from "@pp/engine";
 
 interface AdviseMessage {
@@ -29,10 +29,18 @@ const port = parentPort;
 if (!port) throw new Error("solver worker requires parentPort");
 
 const advisors = new Map<string, Advisor>();
+const workerOpts = (workerData ?? {}) as {
+  solveLibCacheEntries?: number;
+  solveLibCacheBytes?: number;
+};
+const solveLib = createNodeSolveLib({
+  maxEntries: workerOpts.solveLibCacheEntries,
+  maxBytes: workerOpts.solveLibCacheBytes,
+});
 const advisorFor = (roomId: string): Advisor => {
   let advisor = advisors.get(roomId);
   if (!advisor) {
-    advisor = createNodeAdvisor();
+    advisor = createNodeAdvisor({ solveLib });
     advisors.set(roomId, advisor);
   }
   return advisor;

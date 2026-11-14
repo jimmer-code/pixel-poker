@@ -3,7 +3,7 @@
 // 下面的 createBot 保留给测试/脚本使用。
 // 只能看 Observation（PLAN 6.4.1）；Room 只经 Bot 接口调用。
 import { createGtoBot, createNoviceBot, createStyleBot, type Bot } from "@pp/bots";
-import { createNodeAdvisor, type Advice, type Advisor } from "@pp/advisor";
+import { createNodeAdvisor, createNodeSolveLib, type Advice, type Advisor } from "@pp/advisor";
 import type { BotDifficulty, BotStyle } from "@pp/protocol";
 import { SolverWorkerPool } from "./worker";
 
@@ -27,6 +27,8 @@ export interface ServerBotRuntimeOptions {
   solverConcurrency: number;
   solverWorkerMemoryMb: number;
   solverWorkerTimeoutMs: number;
+  solveLibCacheEntries?: number;
+  solveLibCacheMb?: number;
   onAdvice?: (advice: Advice, elapsedMs: number) => void;
 }
 
@@ -41,19 +43,25 @@ export interface ServerBotRuntime {
 export function createServerBotRuntime(opts: ServerBotRuntimeOptions): ServerBotRuntime {
   const advisors = new Map<string, Advisor>();
   const fallbackAdvisors = new Map<string, Advisor>();
+  const solveLib = createNodeSolveLib({
+    maxEntries: opts.solveLibCacheEntries,
+    maxBytes: (opts.solveLibCacheMb ?? 256) * 1024 * 1024,
+  });
   const workers =
     opts.solverMode === "worker"
       ? new SolverWorkerPool({
           workerCount: opts.solverConcurrency,
           memoryMb: opts.solverWorkerMemoryMb,
           timeoutMs: opts.solverWorkerTimeoutMs,
+          solveLibCacheEntries: opts.solveLibCacheEntries,
+          solveLibCacheBytes: (opts.solveLibCacheMb ?? 256) * 1024 * 1024,
         })
       : null;
 
   const offAdvisor = (roomId: string): Advisor => {
     let advisor = advisors.get(roomId);
     if (!advisor) {
-      advisor = createNodeAdvisor({ solver: null });
+      advisor = createNodeAdvisor({ solver: null, solveLib });
       advisors.set(roomId, advisor);
     }
     return advisor;
@@ -61,7 +69,7 @@ export function createServerBotRuntime(opts: ServerBotRuntimeOptions): ServerBot
   const fallbackAdvisor = (roomId: string): Advisor => {
     let advisor = fallbackAdvisors.get(roomId);
     if (!advisor) {
-      advisor = createNodeAdvisor({ solver: null });
+      advisor = createNodeAdvisor({ solver: null, solveLib });
       fallbackAdvisors.set(roomId, advisor);
     }
     return advisor;

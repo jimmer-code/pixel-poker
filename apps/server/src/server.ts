@@ -58,6 +58,8 @@ export function createGameServer(
           1,
           Math.min(config.solverWorkerTimeoutMs, config.botThinkLimitMs) - 1,
         ),
+        solveLibCacheEntries: config.solveLibCacheEntries,
+        solveLibCacheMb: config.solveLibCacheMb,
       });
   const botFactory =
     opts.botFactory ??

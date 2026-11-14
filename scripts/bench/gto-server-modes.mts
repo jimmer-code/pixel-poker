@@ -25,6 +25,21 @@ const heartbeatMs = 20;
 const concurrency = Math.max(1, Math.floor(arg("--concurrency", 1)));
 const memoryMb = Math.max(128, arg("--worker-memory-mb", 512));
 const workerTimeoutMs = Math.max(500, arg("--worker-timeout-ms", 8_000));
+const gtoBots = Math.max(1, Math.floor(arg("--gto-bots", 2)));
+const botThinkScale = Math.max(0, arg("--bot-think-scale", 0));
+const csvArg = (name: string, dflt: string): string[] => {
+  const i = process.argv.indexOf(name);
+  return (i >= 0 ? process.argv[i + 1] ?? "" : dflt)
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+};
+const roomCounts = csvArg("--rooms", "1,2,4")
+  .map(Number)
+  .filter((n) => Number.isInteger(n) && n > 0);
+const modes = csvArg("--modes", "off,worker").filter(
+  (m): m is "off" | "worker" => m === "off" || m === "worker",
+);
 
 const roomConfig: RoomConfig = {
   seats: 6,
@@ -86,7 +101,12 @@ function startRoom(manager: RoomManager, connId: number): { room: Room; host: Pl
   room.attach(host, connId);
   const send = (message: ClientMessage) => room.handle(host, message);
   send({ type: "add-bot", style: "gto", difficulty: "normal", seat: 0 });
-  send({ type: "add-bot", style: "gto", difficulty: "normal", seat: 1 });
+  send({
+    type: "add-bot",
+    style: gtoBots > 1 ? "gto" : "novice",
+    difficulty: "normal",
+    seat: 1,
+  });
   send({ type: "start" });
   return { room, host };
 }
@@ -144,7 +164,7 @@ async function runCase(mode: "off" | "worker", rooms: number): Promise<CaseStats
       reconnectGraceMs: 60_000,
       roomIdleMs: 3_600_000,
       nextHandDelayMs: 20,
-      botThinkScale: 0,
+      botThinkScale,
       botThinkLimitMs: workerTimeoutMs,
       thinkSlots: undefined,
     },
@@ -217,11 +237,13 @@ async function main(): Promise<void> {
       concurrency,
       workerMemoryMb: memoryMb,
       workerTimeoutMs,
+      gtoBots,
+      botThinkScale,
       thresholds: { heartbeatP95Ms: 20, heartbeatMaxMs: 60 },
     }),
   );
-  for (const mode of ["off", "worker"] as const) {
-    for (const rooms of [1, 2, 4]) {
+  for (const mode of modes) {
+    for (const rooms of roomCounts) {
       const result = await runCase(mode, rooms);
       console.log(JSON.stringify(result));
     }

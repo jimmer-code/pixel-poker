@@ -42,6 +42,8 @@ export interface SolverWorkerPoolOptions {
   workerCount: number;
   memoryMb: number;
   timeoutMs: number;
+  solveLibCacheEntries?: number;
+  solveLibCacheBytes?: number;
 }
 
 export class SolverWorkerError extends Error {
@@ -146,6 +148,10 @@ export class SolverWorkerPool {
 
   private spawn(index: number): WorkerSlot {
     const worker = new Worker(new URL("./solver-worker.ts", import.meta.url), {
+      workerData: {
+        solveLibCacheEntries: this.opts.solveLibCacheEntries,
+        solveLibCacheBytes: this.opts.solveLibCacheBytes,
+      },
       resourceLimits: { maxOldGenerationSizeMb: Math.max(64, this.opts.memoryMb) },
       // tsx/vitest 的 ESM loader 需要沿用到 worker；生产 Node 运行时为空也没关系。
       execArgv: process.execArgv,

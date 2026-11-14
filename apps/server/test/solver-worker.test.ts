@@ -47,10 +47,14 @@ describe("服务端 solver 模式", () => {
       PP_SERVER_SOLVER: "worker",
       PP_SOLVER_CONCURRENCY: "2",
       PP_SOLVER_WORKER_MEMORY_MB: "384",
+      PP_SOLVE_LIB_CACHE_ENTRIES: "7",
+      PP_SOLVE_LIB_CACHE_MB: "64",
     });
     expect(cfg.serverSolver).toBe("worker");
     expect(cfg.solverConcurrency).toBe(2);
     expect(cfg.solverWorkerMemoryMb).toBe(384);
+    expect(cfg.solveLibCacheEntries).toBe(7);
+    expect(cfg.solveLibCacheMb).toBe(64);
   });
 
   it("worker 崩溃/超时只影响当前决策，worker 自动重建且房间继续推进", async () => {
