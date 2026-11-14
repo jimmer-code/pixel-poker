@@ -15,11 +15,13 @@ import {
 interface Props {
   roster: TableRoster;
   onChange: (roster: TableRoster) => void;
+  resetStacksEachHand: boolean;
+  onResetStacksEachHandChange: (value: boolean) => void;
   onStart: () => void;
   onBack: () => void;
 }
 
-export function OpponentPicker({ roster, onChange, onStart, onBack }: Props) {
+export function OpponentPicker({ roster, onChange, resetStacksEachHand, onResetStacksEachHandChange, onStart, onBack }: Props) {
   const setSeat = (index: number, style: RosterStyle): void => {
     const seats = [...roster.seats];
     seats[index] = style;
@@ -109,6 +111,18 @@ export function OpponentPicker({ roster, onChange, onStart, onBack }: Props) {
             ))}
           </div>
         )}
+
+        <label className="roster-reset" data-testid="reset-stacks-toggle">
+          <input
+            type="checkbox"
+            checked={resetStacksEachHand}
+            onChange={(event) => onResetStacksEachHandChange(event.target.checked)}
+          />
+          <span>
+            <b>每手补满 100bb</b>
+            <small>推荐：答案保持标准深度，结算仍累计本局盈亏</small>
+          </span>
+        </label>
 
         <div className="roster-foot">
           <span className="roster-hint">

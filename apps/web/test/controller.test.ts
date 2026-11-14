@@ -32,6 +32,43 @@ describe("GameController", () => {
     controller.stop();
   }, 60_000);
 
+  it("标准深度模式每手重置所有座位，并累计 bb 盈亏", async () => {
+    const starts: number[][] = [];
+    const results = new Map<number, { heroProfit: number; sessionProfit: number; sessionProfitBb: number }>();
+    const controller = new GameController({
+      rng: seededRng(2027),
+      speed: "max",
+      sleep: instant,
+      startingStack: 200,
+      smallBlind: 1,
+      bigBlind: 2,
+      resetStacksEachHand: true,
+      autoplay: { hands: 8 },
+      onHandStart: (stacks) => starts.push([...stacks]),
+    });
+    const unsubscribe = controller.subscribe(() => {
+      const result = controller.getSnapshot().result;
+      if (result) {
+        results.set(result.handId, {
+          heroProfit: result.heroProfit ?? 0,
+          sessionProfit: result.sessionProfit ?? 0,
+          sessionProfitBb: result.sessionProfitBb ?? 0,
+        });
+      }
+    });
+    controller.start();
+    await waitFor(() => controller.getSnapshot().done);
+    unsubscribe();
+
+    expect(starts).toHaveLength(8);
+    expect(starts.every((stacks) => stacks.length === 6 && stacks.every((stack) => stack === 200))).toBe(true);
+    const sum = [...results.values()].reduce((total, result) => total + result.heroProfit, 0);
+    const last = [...results.values()].at(-1)!;
+    expect(last.sessionProfit).toBe(sum);
+    expect(last.sessionProfitBb).toBeCloseTo(sum / 2, 10);
+    controller.stop();
+  });
+
   it("轮到玩家时暂停，非法动作被拒，弃牌后能继续下一手", async () => {
     const controller = new GameController({
       rng: seededRng(11),

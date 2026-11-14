@@ -7,6 +7,7 @@ import {
 
 const SPEED_KEY = "pixel-poker.speed";
 const ROSTER_KEY = "pixel-poker.table-roster";
+const RESET_STACKS_KEY = "pixel-poker.reset-stacks-each-hand";
 const COACH_MODE_KEY = "pixel-poker.coach-mode";
 const COACH_ASSIST_KEY = "pixel-poker.coach-assist";
 const COACH_FAMILIARITY_KEY = "pixel-poker.coach-familiarity";
@@ -106,5 +107,23 @@ export function saveTableRoster(roster: TableRoster): void {
     globalThis.localStorage?.setItem(ROSTER_KEY, JSON.stringify(roster));
   } catch {
     // 隐私模式禁用 localStorage 时忽略
+  }
+}
+
+/** 自由桌每手是否补满起始筹码；标准训练口径默认开启。 */
+export function loadResetStacksEachHand(): boolean {
+  try {
+    const raw = globalThis.localStorage?.getItem(RESET_STACKS_KEY);
+    return raw === null ? true : raw === "1";
+  } catch {
+    return true;
+  }
+}
+
+export function saveResetStacksEachHand(value: boolean): void {
+  try {
+    globalThis.localStorage?.setItem(RESET_STACKS_KEY, value ? "1" : "0");
+  } catch {
+    // 隐私模式下使用当前会话的默认值。
   }
 }

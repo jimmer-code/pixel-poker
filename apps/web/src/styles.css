@@ -692,6 +692,35 @@ textarea {
   border-top: 2px dashed var(--edge-soft);
 }
 
+.roster-reset {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px;
+  border: 2px solid var(--edge-soft);
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.roster-reset input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
+
+.roster-reset span {
+  display: grid;
+  gap: 2px;
+}
+
+.roster-reset small {
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+
 .roster-start {
   flex: 0 0 auto;
   min-width: 132px;
@@ -1193,6 +1222,16 @@ textarea {
   color: var(--ink-3);
   white-space: nowrap;
 }
+
+.result-profit {
+  margin: 4px 0;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.result-profit.is-positive b { color: var(--a-call); }
+.result-profit.is-negative b { color: var(--a-allin); }
 
 .showdown-list {
   display: flex;
