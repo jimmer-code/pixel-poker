@@ -1,0 +1,58 @@
+# 口诀表（PLAN 6.5.4 D）：explain() 自上而下取第一条命中的口诀。
+# 每条 = id + 显示文案 + 匹配条件（when 里给定的字段全部满足才命中；省略 = 不限）。
+#
+# 支持的条件字段：
+#   facing: bet | none           是否面对下注（callAmount > 0）
+#   street: preflop | flop | turn | river
+#   layer: L1 | L2 | L3 | L4     策略来源层
+#   minOuts: n                   引擎枚举的 outs ≥ n
+#   equityBeatsOdds: true/false  用于判定的胜率（有成牌率时用成牌率，否则对范围胜率）≥ 底池赔率
+#   raisePresent: true           策略里有频率 ≥ 混合阈值的 raise/allin
+#   betPresent: true             策略里有频率 ≥ 混合阈值的 bet/raise/allin
+#   rangeAdvantage: true         范围优势：hero 强牌档占比高于对手
+#   nutAdvantage: true           坚果优势：hero 超强档占比高于对手
+#   heroEquityBelow: 0..1        hero 对对手范围胜率 < 该值
+#   multiway: true               仍在池中的对手 ≥ 2
+#   sprBelow: n                  有效筹码 / 底池 < n
+#   topAction: fold|check|call|bet|raise|allin   频率最高的动作
+#   topActionNot: fold|check|call|bet|raise|allin 频率最高的动作不是它
+#   mixed: true                  混合策略（≥2 个动作频率 ≥ 混合阈值）
+mantras:
+  # —— PLAN 6.5.4 点名的三条 ——
+  - id: equity-beats-odds
+    text: "我的胜算 > 需要的胜算 → 可以跟"
+    when: { facing: bet, equityBeatsOdds: true }
+  - id: range-adv-small-bet
+    text: "范围优势大 → 小注高频"
+    when: { facing: none, rangeAdvantage: true }
+  - id: draw-has-fold-equity
+    text: "听牌有弃牌收益 → 可以加注"
+    when: { facing: bet, minOuts: 8, raisePresent: true }
+  # —— 常见局面补充 ——
+  - id: nut-adv-big
+    text: "坚果在你这边 → 可以用大尺度拿满价值"
+    when: { facing: none, nutAdvantage: true, betPresent: true }
+  - id: no-showdown-bluff
+    text: "没有摊牌价值 + 对手范围弱 → 可以诈唬"
+    when: { facing: none, street: river, heroEquityBelow: 0.35, betPresent: true }
+  - id: mdf-defend
+    text: "弃太多会被随便诈唬 → 按最小防守频率守"
+    when: { facing: bet, topActionNot: fold }
+  - id: odds-short-fold
+    text: "胜算不够 → 别勉强跟注"
+    when: { facing: bet, equityBeatsOdds: false }
+  - id: low-spr-commit
+    text: "SPR 低 → 顶对级别的牌别拖泥带水"
+    when: { sprBelow: 3, facing: none }
+  - id: preflop-table
+    text: "翻前先查表：位置决定范围"
+    when: { street: preflop }
+  - id: multiway-tighten
+    text: "多人底池：价值门槛提高，诈唬减少"
+    when: { multiway: true }
+  - id: mixed-stay-unreadable
+    text: "混合策略：按配比出招，让对手猜不透"
+    when: { mixed: true }
+  - id: heuristic-principle
+    text: "没有精确解 → 按原则打，别硬编数字"
+    when: { layer: L4 }

@@ -1,13 +1,86 @@
 // @pp/explain：Advice → 讲解视图（PLAN 6.5）。纯函数包。
 // 2026-11-14 共享约定：下面两个函数的签名固定（T-28 实现，T-29/T-30 调用）。
-// 当前是占位实现：只给结论和频率条，推理链为空；T-28 会替换成真正的模板生成。
+// 所有面向用户的句子都在 data/coach/explain.zh.yaml（{n:id}/{s:name}/{t:概念|名} 占位），
+// 口诀在 data/coach/mantras.yaml；数字一律由 @pp/strategy 公式 / @pp/evaluator 计算，
+// 每个都以 NumberRef 登记（公式 + 代入 + 来源），代码不内嵌文案、不手搓数字。
+//
+// ── 前端接入（T-29/T-30 必读）────────────────────────────────────────────
+// explain()/explainDecision() 是同步函数，讲解数据必须先就位：
+//   - Node：什么都不用做（getExplainData() 同步读 data/coach/*.yaml 兜底）。
+//   - 浏览器：调用前先 `await loadExplainData()` 一次性预载，
+//     或 `registerExplainData(kind, yamlText)` 注册全部 5 个 kind
+//     （"grading" | "reasons" | "concepts" | "mantras" | "templates"），
+//     否则同步函数会因数据未就位抛错（错误信息里带缺的 kind 名）。
+// loadExplainData() 的取数地址：
+//   new URL("../../../data/coach/<file>.yaml", import.meta.url)
+//   即相对本模块 URL 回退到仓库根的 data/coach/。开发期若 dev server 以仓库根
+//   为静态根，它 fetch 的是 "/data/coach/<file>.yaml"。生产/打包环境没有
+//   对应的静态路径时，改用 registerExplainData + vite `?raw` 导入，例如：
+//     import tpl from "../../../../data/coach/explain.zh.yaml?raw";
+//     registerExplainData("templates", tpl);
+//   或把 data/coach/*.yaml 拷进应用 public/ 目录后 fetch 注册。
 import type { Advice } from "@pp/advisor";
-import { actionLabel, type GradingConfig } from "@pp/coach";
-import type { Action, Observation } from "@pp/engine";
-import type { Rng } from "@pp/evaluator";
-import type { DecisionReview, ExplainMode, Explanation } from "./types";
+import {
+  actionLabel,
+  grade,
+  matchPlayerAction,
+  renderReason,
+  type ActionStat,
+  type GradingConfig,
+  type PlayerAction,
+  type StrategyActionView,
+} from "@pp/coach";
+import type { Action, Observation, SeatIndex } from "@pp/engine";
+import {
+  describeHand,
+  equityVsRanges,
+  handClassOf,
+  rankIndex,
+  seededRng,
+  type Card,
+  type HandClass,
+  type Rng,
+  type WeightedCombo,
+} from "@pp/evaluator";
+import {
+  classifyPreflopSpot,
+  getPreflopTable,
+  mdf as mdfOf,
+  outsEquityOne,
+  outsEquityTwo,
+  preflopFrequencies,
+  ruleOf24,
+  spr as sprOf,
+} from "@pp/strategy";
+import { getExplainData, type ExplainData, type MantraWhen } from "./data";
+import { NumberBag, renderSegs, segsToText, type RenderCtx } from "./display";
+import { enumerateOuts, flushDrawSuit, outsIgnoringFlushDraw } from "./outs";
+import { compareRanges, hasFlushDraw, hasStraightDraw } from "./rangetiers";
+import type {
+  ChainStep,
+  DecisionReview,
+  ExplainMode,
+  Explanation,
+  Ledger,
+  NumberRef,
+  TextSeg,
+} from "./types";
 
 export * from "./types";
+export {
+  getExplainData,
+  loadExplainData,
+  parseExplainYaml,
+  parseMantrasYaml,
+  registerExplainData,
+  type ExplainData,
+  type ExplainDataKind,
+  type Mantra,
+  type MantraWhen,
+} from "./data";
+export { segsToText } from "./display";
+export { enumerateOuts, outsIgnoringFlushDraw } from "./outs";
+export { boardTier, compareRanges, tierShares } from "./rangetiers";
 
 export interface ExplainOptions {
   mode?: ExplainMode;
@@ -19,35 +92,705 @@ export interface ExplainOptions {
   grading?: GradingConfig;
 }
 
-/** 实时 HUD 讲解。obs 必须是 hero 视角且轮到 hero（与 advisor.advise 的入参同一个）。 */
-export function explain(advice: Advice, _obs: Observation, _opts: ExplainOptions = {}): Explanation {
-  const freqBar = advice.spot.actions.map((s) => ({
+// ---------------------------------------------------------------------------
+// 公共小工具
+// ---------------------------------------------------------------------------
+
+/** 仍在池中的对手座位。 */
+function oppSeats(obs: Observation): SeatIndex[] {
+  return obs.seats
+    .filter((s) => s.seat !== obs.seat && s.inHand && !s.folded)
+    .map((s) => s.seat);
+}
+
+/** hero 底牌确定性随机源（flop/preflop 胜率抽样的默认种子，禁用 Math.random）。 */
+function defaultRng(obs: Observation): Rng {
+  let seed = (obs.handId * 2654435761) >>> 0;
+  for (const c of obs.board) seed = (seed ^ (rankIndex(c) * 4 + "cdhs".indexOf(c[1]!))) >>> 0;
+  return seededRng(seed);
+}
+
+/** spot.actions 里频率最高的动作。 */
+function topAction(spot: Advice["spot"]): ActionStat | null {
+  let best: ActionStat | null = null;
+  for (const a of spot.actions) if (!best || a.freq > best.freq) best = a;
+  return best;
+}
+
+/** 本街对手最后一个下注类事件（判断「下注」还是「加注到」）。 */
+function villainWagerKind(obs: Observation): "bet" | "raise" {
+  let kind: "bet" | "raise" = "bet";
+  for (const e of obs.events) {
+    if (e.type === "action" && e.street === obs.street && e.seat !== obs.seat) {
+      if (e.action.type === "bet") kind = "bet";
+      else if (e.action.type === "raise") kind = "raise";
+    }
+  }
+  return kind;
+}
+
+// ---------------------------------------------------------------------------
+// 上下文（模板渲染 + 数字登记）
+// ---------------------------------------------------------------------------
+
+interface Ctx {
+  data: ExplainData;
+  nums: NumberBag;
+  known: Set<string>;
+  render: (key: string, params?: Record<string, string>) => TextSeg[];
+  phrase: (group: string, key: string) => string;
+  step: (id: string, key: string, params?: Record<string, string>, extra?: Partial<ChainStep>) => ChainStep;
+}
+
+function makeCtx(data: ExplainData, opts: ExplainOptions): Ctx {
+  const nums = new NumberBag();
+  const known = new Set(opts.knownConcepts ?? []);
+  const rctx = (params: Record<string, string>): RenderCtx => ({
+    numbers: nums.map,
+    params,
+    conceptIds: data.conceptIds,
+    known,
+  });
+  const render = (key: string, params: Record<string, string> = {}) => {
+    const tpl = data.templates.templates[key];
+    if (tpl === undefined) throw new Error(`explain: 缺模板 ${key}`);
+    return renderSegs(tpl, rctx(params));
+  };
+  const phrase = (group: string, key: string) => data.templates.phrases[group]?.[key] ?? key;
+  const step = (
+    id: string,
+    key: string,
+    params: Record<string, string> = {},
+    extra: Partial<ChainStep> = {},
+  ): ChainStep => ({ id, text: render(key, params), ...extra });
+  return { data, nums, known, render, phrase, step };
+}
+
+/** 口诀命中判定：when 里给定的字段全部满足才命中。 */
+interface MantraCtx {
+  facing: "bet" | "none";
+  street: string;
+  layer: string;
+  outs: number;
+  equityBeatsOdds?: boolean;
+  raisePresent: boolean;
+  betPresent: boolean;
+  rangeAdvantage?: boolean;
+  nutAdvantage?: boolean;
+  heroEquity?: number;
+  multiway: boolean;
+  spr?: number;
+  topAction: string;
+  mixed: boolean;
+}
+
+function mantraHit(w: MantraWhen, c: MantraCtx): boolean {
+  if (w.facing !== undefined && w.facing !== c.facing) return false;
+  if (w.street !== undefined && w.street !== c.street) return false;
+  if (w.layer !== undefined && w.layer !== c.layer) return false;
+  if (w.minOuts !== undefined && c.outs < w.minOuts) return false;
+  if (w.equityBeatsOdds !== undefined && c.equityBeatsOdds !== w.equityBeatsOdds) return false;
+  if (w.raisePresent === true && !c.raisePresent) return false;
+  if (w.betPresent === true && !c.betPresent) return false;
+  if (w.rangeAdvantage === true && c.rangeAdvantage !== true) return false;
+  if (w.nutAdvantage === true && c.nutAdvantage !== true) return false;
+  if (w.heroEquityBelow !== undefined && !(c.heroEquity !== undefined && c.heroEquity < w.heroEquityBelow)) return false;
+  if (w.multiway === true && !c.multiway) return false;
+  if (w.sprBelow !== undefined && !(c.spr !== undefined && c.spr < w.sprBelow)) return false;
+  if (w.topAction !== undefined && w.topAction !== c.topAction) return false;
+  if (w.topActionNot !== undefined && w.topActionNot === c.topAction) return false;
+  if (w.mixed === true && !c.mixed) return false;
+  return true;
+}
+
+function pickMantra(data: ExplainData, c: MantraCtx): { id: string; text: string } | undefined {
+  for (const m of data.mantras) if (mantraHit(m.when, c)) return { id: m.id, text: m.text };
+  return undefined;
+}
+
+// ---------------------------------------------------------------------------
+// 子件
+// ---------------------------------------------------------------------------
+
+function freqBarOf(spot: Advice["spot"]): Explanation["freqBar"] {
+  return spot.actions.map((s) => ({
     action: s.action,
     kind: s.action.kind,
     label: actionLabel(s.action),
     freq: s.freq,
     ev: s.ev,
   }));
-  const top = [...freqBar].sort((a, b) => b.freq - a.freq)[0];
+}
+
+/** 结算式 headline：top + 偶尔第二 + （可弃牌但频率≈0）「别弃牌」。 */
+function buildHeadline(
+  ctx: Ctx,
+  spot: Advice["spot"],
+  opts: { facingBet: boolean },
+): string {
+  const sorted = [...spot.actions].sort((a, b) => b.freq - a.freq);
+  const top = sorted[0];
+  if (!top) return "";
+  const rest = sorted.slice(1).filter((s) => s.freq >= 0.03);
+  const noFold =
+    opts.facingBet &&
+    sorted.some((s) => s.action.kind === "fold" && s.freq < 0.01);
+  const label = (s: ActionStat) => actionLabel(s.action);
+  const occ = ctx.phrase("aux", "occasionally");
+  let segs: TextSeg[];
+  if (rest.length > 0 && top.freq < 0.6 && rest[0]!.freq >= 0.3) {
+    segs = ctx.render("hl.even", { top: label(top), second: label(rest[0]!) });
+  } else if (rest.length > 0) {
+    segs = ctx.render("hl.topSecond", {
+      top: label(top),
+      second: rest.map((s) => `${occ}${label(s)}`).join("、"),
+    });
+  } else {
+    segs = ctx.render("hl.topOnly", { top: label(top) });
+  }
+  let text = segsToText(segs, ctx.nums.map);
+  if (noFold) {
+    const tail = segsToText(ctx.render("hl.noFoldTail"), ctx.nums.map);
+    text = text.replace(/。$/, `${tail}。`);
+  }
+  return text;
+}
+
+/** hero 对全部对手范围的胜率（无对手范围返回 null；turn/river 走精确枚举）。 */
+function heroEquity(
+  hole: readonly [Card, Card],
+  board: readonly Card[],
+  oppRanges: readonly (readonly WeightedCombo[])[],
+  rng: Rng,
+): { equity: number; exact: boolean } | null {
+  const ranges = oppRanges.filter((r) => r.length > 0);
+  if (ranges.length === 0) return null;
+  const res = equityVsRanges(hole, ranges, board, { rng });
+  return { equity: res.equity[0] ?? 0, exact: res.exact };
+}
+
+/** 账本（PLAN 6.5.4 B）：「跟注 10 次」的钱数推演。 */
+function buildLedger(equity: number, winAmount: number, loseAmount: number, scope: string): Ledger {
+  const trials = 10;
+  const wins = trials * equity;
+  const losses = trials - wins;
+  const plus = wins * winAmount;
+  const minus = losses * loseAmount;
   return {
-    headline: top ? `${top.label}为主。` : "",
-    reason: "",
-    freqBar,
-    mixed: freqBar.filter((f) => f.freq >= 0.1).length >= 2,
-    chain: [],
-    numbers: {},
+    trials,
+    wins,
+    losses,
+    winAmount,
+    loseAmount,
+    plus,
+    minus,
+    net: plus - minus,
+    perTrial: (plus - minus) / trials,
+    scope,
+  };
+}
+
+/** outs 分组的概要文本：「9 张方块 → 同花、6 张 J、7 → 顺子」。 */
+function outsSummary(ctx: Ctx, groups: readonly { key: string; cards: string[] }[]): string {
+  const parts: string[] = [];
+  for (const g of groups) {
+    const catLabel = ctx.phrase("category", g.key);
+    if (g.key === "flush" || g.key === "straight-flush") {
+      // 同花组：outs 同花色，报花色名
+      const suit = g.cards[0]?.[1] ?? "s";
+      parts.push(`${g.cards.length} 张${ctx.phrase("suit", suit)} → ${catLabel}`);
+    } else {
+      const ranks = [...new Set(g.cards.map((c) => c[0]!))].join("、");
+      parts.push(`${g.cards.length} 张 ${ranks} → ${catLabel}`);
+    }
+  }
+  return parts.join("，");
+}
+
+// ---------------------------------------------------------------------------
+// explain()
+// ---------------------------------------------------------------------------
+
+/** 实时 HUD 讲解。obs 必须是 hero 视角且轮到 hero（与 advisor.advise 的入参同一个）。 */
+export function explain(advice: Advice, obs: Observation, opts: ExplainOptions = {}): Explanation {
+  const data = getExplainData();
+  const grading = opts.grading ?? data.grading;
+  const spot = advice.spot;
+  const ctx = makeCtx(data, opts);
+  const hole = obs.holeCards;
+  const rng = opts.rng ?? defaultRng(obs);
+  const opponents = oppSeats(obs);
+  const oppRanges = opponents.map((s) => advice.ranges[s] ?? []);
+  const multiway = opponents.length >= 2;
+  const mixed = spot.actions.filter((s) => s.freq >= grading.mixedMinFreq).length >= 2;
+  const facing = (obs.legal?.callAmount ?? 0) > 0;
+  const top = topAction(spot);
+
+  const chain: ChainStep[] = [];
+  let headline = "";
+  let reason = "";
+  let counterfactual: TextSeg[] | undefined;
+
+  // 口诀上下文（逐局面补字段）
+  const mc: MantraCtx = {
+    // facing:bet 是翻后语义；翻前 callAmount 只是大盲/开池尺度，不算「面对下注」
+    facing: obs.street === "preflop" ? "none" : facing ? "bet" : "none",
+    street: obs.street,
+    layer: advice.layer,
+    outs: 0,
+    raisePresent: spot.actions.some(
+      (s) => (s.action.kind === "raise" || s.action.kind === "allin") && s.freq >= grading.mixedMinFreq,
+    ),
+    betPresent: spot.actions.some(
+      (s) =>
+        (s.action.kind === "bet" || s.action.kind === "raise" || s.action.kind === "allin") &&
+        s.freq >= grading.mixedMinFreq,
+    ),
+    multiway,
+    topAction: top?.action.kind ?? "fold",
+    mixed,
+  };
+  {
+    // SPR：有效筹码（各在局玩家剩余筹码最小者）/ 底池
+    const stacks = obs.seats
+      .filter((s) => s.inHand && !s.folded)
+      .map((s) => s.stack + s.committedThisStreet);
+    if (stacks.length > 0 && obs.pot > 0) mc.spr = sprOf(Math.min(...stacks), obs.pot);
+  }
+
+  const heroRange = advice.ranges[obs.seat] ?? [];
+
+  if (advice.layer === "L4") {
+    // —— L4 启发式：结论照给，说明是启发式近似，不给求解器数字 ——
+    const why = advice.approximations.join("；") || "未覆盖局面";
+    headline = buildHeadline(ctx, spot, { facingBet: facing });
+    reason = segsToText(ctx.render("r.l4.approx", { why }), ctx.nums.map);
+    chain.push(ctx.step("l4.note", "l4.note", { why }));
+    if (top) chain.push(ctx.step("l4.freq", "l4.freq", { top: actionLabel(top.action) }));
+  } else if (obs.street === "preflop") {
+    // —— 翻前 L1：位置 + 表频率，不编 EV ——
+    const ps = classifyPreflopSpot(obs);
+    const table = ps ? getPreflopTable(ps) : null;
+    const posName = ps && "hero" in ps ? ps.hero : "?";
+    const tableTitle = table ? `${table.source.title} ${table.id}` : "翻前范围表";
+    headline = buildHeadline(ctx, spot, { facingBet: facing });
+    const sorted = [...spot.actions].sort((a, b) => b.freq - a.freq);
+    const t1 = sorted[0];
+    const t2 = sorted[1];
+    const src = table ? `翻前表 ${table.id}` : "翻前表";
+    if (t1) {
+      ctx.nums.add("freqTop", "prob", t1.freq, src, "表里该类别的动作频率", `${(t1.freq * 100).toFixed(1)}%`);
+      reason = segsToText(
+        ctx.render("r.pf.table", { pos: posName, topLabel: actionLabel(t1.action) }),
+        ctx.nums.map,
+      );
+      if (t2 && t2.freq >= 0.01) {
+        ctx.nums.add("freqSecond", "prob", t2.freq, src, "表里该类别的动作频率", `${(t2.freq * 100).toFixed(1)}%`);
+      }
+    }
+    if (ps) {
+      chain.push(
+        ctx.step("pf.pos", "pf.pos", {
+          pos: posName,
+          situation: ctx.phrase("situation", ps.kind),
+        }),
+      );
+    }
+    if (t1) {
+      const key = t2 && t2.freq >= 0.01 ? "pf.table.mixed" : "pf.table.pure";
+      chain.push(
+        ctx.step("pf.table", key, {
+          tableTitle,
+          topLabel: actionLabel(t1.action),
+          secondLabel: t2 ? actionLabel(t2.action) : "",
+        }),
+      );
+    }
+    chain.push(ctx.step("pf.note", "pf.note"));
+    // 反事实：同点数异花色的类别在表里是不是另一番打法
+    if (ps && hole && table) {
+      const hc = handClassOf(hole[0], hole[1]) as HandClass;
+      if (hc.length === 3) {
+        const other = `${hc[0]}${hc[1]}${hc[2] === "s" ? "o" : "s"}` as HandClass;
+        const of = preflopFrequencies(ps, other);
+        const topOf = (Object.entries(of) as [string, number][]).sort((a, b) => b[1] - a[1])[0];
+        const heroTopKind = t1?.action.kind;
+        if (topOf && topOf[1] > 0 && topOf[0] !== heroTopKind) {
+          counterfactual = ctx.render("pf.variant", {
+            rankText: hc.slice(0, 2),
+            otherClass: other,
+            otherDesc: `纯${actionLabel({ kind: topOf[0] as StrategyActionView["kind"] })}`,
+          });
+        }
+      }
+    }
+  } else if (facing && hole) {
+    // —— 面对下注：底池赔率 → outs/胜率 → 判定 →（加注）弃牌收益 ——
+    const villainCommitted = Math.max(
+      0,
+      ...opponents.map((s) => obs.seats[s]?.committedThisStreet ?? 0),
+    );
+    const p = Math.max(0, obs.pot - villainCommitted);
+    const b = obs.legal!.callAmount;
+    const potTotal = obs.pot + b;
+    const need = b / potTotal;
+    const heroCommitted = obs.seats[obs.seat]?.committedThisStreet ?? 0;
+    const wager = heroCommitted > 0 || villainWagerKind(obs) === "raise" ? "加注到" : "下注";
+    const src = `Observation + @pp/strategy`;
+
+    ctx.nums.add("pot", "chips", p, "Observation", "本街开始时的底池", `${p}`);
+    ctx.nums.add("bet", "chips", villainCommitted, "Observation", "对手本街下注/加注额", `${villainCommitted}`);
+    ctx.nums.add("call", "chips", b, "Observation", "你跟注要补的筹码", `${b}`);
+    ctx.nums.add("potTotal", "chips", potTotal, src, "p + 2b", `${p} + 2×${b} = ${potTotal}`);
+    ctx.nums.add(
+      "need",
+      "prob",
+      need,
+      "@pp/strategy potOdds",
+      "b / (p + 2b)",
+      `${b} / (${p} + 2×${b}) = ${(need * 100).toFixed(1)}%`,
+    );
+    ctx.nums.add(
+      "mdf",
+      "prob",
+      mdfOf(p, villainCommitted > 0 ? villainCommitted : b),
+      "@pp/strategy mdf",
+      "p / (p + b)",
+      `${p} / (${p} + ${villainCommitted > 0 ? villainCommitted : b}) = ${(mdfOf(p, villainCommitted > 0 ? villainCommitted : b) * 100).toFixed(1)}%`,
+    );
+
+    chain.push(ctx.step("fb.pot", "fb.pot", { betVerb: wager }));
+    chain.push(ctx.step("fb.call", "fb.call"));
+    chain.push(ctx.step("fb.odds", "fb.odds"));
+    // mdf 不进 chain（讲范围防守不是这手牌）：NumberRef 留在 numbers 里供专业视图/术语弹窗
+
+    // 胜率口径：有 outs 用成牌率（下一张牌），否则用对对手范围的胜率
+    const outs = enumerateOuts(hole, obs.board);
+    mc.outs = outs.total;
+    let eqForVerdict: number | null = null;
+    let eqUnit = "";
+    if (outs.total > 0) {
+      const eq =
+        obs.board.length === 3
+          ? outsEquityTwo(outs.total, outs.unseen)
+          : outsEquityOne(outs.total, outs.unseen);
+      eqForVerdict = eq;
+      eqUnit = "成牌率";
+      const unseen = outs.unseen;
+      ctx.nums.add("outs", "count", outs.total, "@pp/evaluator 牌力枚举", "顺子及以上才算成牌", `${outs.total} 张`);
+      ctx.nums.add("unseen", "count", unseen, "Observation", "52 − 底牌 − 公共牌", `52 − 2 − ${obs.board.length} = ${unseen}`);
+      ctx.nums.add(
+        "outsEq",
+        "prob",
+        eq,
+        obs.board.length === 3 ? "@pp/strategy outsEquityTwo" : "@pp/strategy outsEquityOne",
+        obs.board.length === 3 ? "1 − C(unseen−outs,2) / C(unseen,2)" : "outs / unseen",
+        obs.board.length === 3
+          ? `1 − C(${unseen}−${outs.total},2) / C(${unseen},2) = ${(eq * 100).toFixed(1)}%`
+          : `${outs.total} / ${unseen} = ${(eq * 100).toFixed(1)}%`,
+      );
+      const per = obs.board.length === 3 ? 4 : 2;
+      ctx.nums.add(
+        "rule24",
+        "prob",
+        ruleOf24(outs.total, per as 2 | 4),
+        "@pp/strategy ruleOf24",
+        `outs × ${per}`,
+        `${outs.total} × ${per} = ${(ruleOf24(outs.total, per as 2 | 4) * 100).toFixed(0)}%`,
+      );
+      // 脏 outs 并进这一步：句子里带过 + detail 分组里单列（PLAN 6.5.4 的 6 步链）
+      const dirtyNote = outs.dirty.length > 0;
+      if (dirtyNote) {
+        ctx.nums.add("dirtyCount", "count", outs.dirty.length, "@pp/evaluator 牌力枚举", "会让牌面成对的 outs", `${outs.dirty.length} 张`);
+      }
+      chain.push(
+        ctx.step(
+          "fb.outs",
+          dirtyNote ? "fb.outsDirty" : "fb.outs",
+          {
+            outsSummary: outsSummary(ctx, outs.groups),
+            dirtyCards: outs.dirty.join("、"),
+          },
+          { detail: { kind: "outs", groups: outs.groups, unseen } },
+        ),
+      );
+    }
+    // 对对手范围的胜率（L2/L3 有范围数据才算）
+    let eqRange: number | null = null;
+    const eqRes = heroEquity(hole, obs.board, oppRanges, rng);
+    if (eqRes) {
+      eqRange = eqRes.equity;
+      mc.heroEquity = eqRange;
+      ctx.nums.add(
+        "eqRange",
+        "prob",
+        eqRange,
+        eqRes.exact ? "@pp/evaluator equityVsRanges（精确枚举）" : "@pp/evaluator equityVsRanges（蒙特卡洛）",
+        "hero vs 对手加权范围",
+        `${(eqRange * 100).toFixed(1)}%`,
+      );
+      if (outs.total === 0) {
+        eqForVerdict = eqRange;
+        eqUnit = "胜率";
+        chain.push(ctx.step("fb.equity", "fb.equity"));
+      }
+    }
+
+    if (eqForVerdict !== null) {
+      // 判定比较用概率本体：simple 自然频数（"10 次里约 3.3 次 > 3 次"）、pro 百分比（"32.6% > 30.0%"）
+      ctx.nums.add("eqV", "prob", eqForVerdict, eqUnit === "成牌率" ? "@pp/strategy outsEquity" : "@pp/evaluator equityVsRanges", "判定用胜率", `${(eqForVerdict * 100).toFixed(1)}%`);
+      ctx.nums.add("needS", "probShort", need, "@pp/strategy potOdds", "b / (p + 2b)", `${b} / (${p} + 2×${b}) = ${(need * 100).toFixed(1)}%`);
+      const callOk = eqForVerdict >= need;
+      mc.equityBeatsOdds = callOk;
+      const scope =
+        outs.total > 0
+          ? obs.board.length === 3
+            ? "算到河牌两张都发出，不含后续下注"
+            : "只算下一张牌，不含后续下注"
+          : "用对对手范围的胜率算这一街";
+      const ledger = buildLedger(eqForVerdict, obs.pot, b, scope);
+      // 账本数字也登记为可点开（pro 面板用）
+      ctx.nums.add("ledger.plus", "chips", ledger.plus, "@pp/strategy evCall", "wins × winAmount", `${ledger.wins.toFixed(2)} × ${ledger.winAmount} = ${ledger.plus.toFixed(2)}`);
+      ctx.nums.add("ledger.minus", "chips", ledger.minus, "@pp/strategy evCall", "losses × loseAmount", `${ledger.losses.toFixed(2)} × ${ledger.loseAmount} = ${ledger.minus.toFixed(2)}`);
+      ctx.nums.add("ledger.net", "chips", ledger.net, "@pp/strategy evCall", "plus − minus", `${ledger.plus.toFixed(2)} − ${ledger.minus.toFixed(2)} = ${ledger.net.toFixed(2)}`);
+      ctx.nums.add("ledger.per", "chips", ledger.perTrial, "@pp/strategy evCall", "net / trials", `${ledger.net.toFixed(2)} / 10 = ${ledger.perTrial.toFixed(2)}`);
+      chain.push(
+        ctx.step("fb.verdict", callOk ? "fb.verdictCall" : "fb.verdictFold", {}, {
+          verdict: true,
+          detail: { kind: "ledger", ledger },
+        }),
+      );
+      reason = segsToText(
+        outs.total > 0
+          ? ctx.render(callOk ? "r.fb.outsCall" : "r.fb.outsFold")
+          : ctx.render(callOk ? "r.fb.equityCall" : "r.fb.foldShort"),
+        ctx.nums.map,
+      );
+      // 加注 step：solver 给了加注频率就提一句弃牌收益
+      const raise = spot.actions.find(
+        (s) => (s.action.kind === "raise" || s.action.kind === "allin") && s.freq > 0.005,
+      );
+      if (raise) chain.push(ctx.step("fb.raise", "fb.raise"));
+
+      // 反事实
+      const cfOuts0 = flushDrawSuit(hole, obs.board)
+        ? outsIgnoringFlushDraw(hole, obs.board)
+        : null;
+      const cfOuts = cfOuts0 !== null && cfOuts0 < outs.total ? cfOuts0 : null;
+      const cfEq = cfOuts !== null ? outsEquityOne(cfOuts, outs.unseen) : null;
+      if (cfOuts !== null && cfEq !== null && cfEq < need && eqForVerdict >= need) {
+        ctx.nums.add("cfOuts", "count", cfOuts, "@pp/evaluator 牌力枚举", "去掉同花听牌重数", `${cfOuts} 张`);
+        ctx.nums.add("cfEq", "prob", cfEq, "@pp/strategy outsEquityOne", "cf outs / unseen", `${cfOuts} / ${outs.unseen} = ${(cfEq * 100).toFixed(1)}%`);
+        counterfactual = ctx.render("cf.noDraw", {
+          drawLabel: ctx.phrase("drawGroup", "flush"),
+        });
+      } else if (outs.total > 0 && eqForVerdict !== null && eqForVerdict < need) {
+        // 已经不够：outs 减半更该弃牌 —— 不需要反事实（结论本来就是弃）
+      } else if (outs.total === 0 && eqForVerdict < need) {
+        // 河牌无 outs 也不够：给「对手再大一点就该弃」没意义，略
+      } else if (eqForVerdict > need && outs.total > 0) {
+        // 能跟但临界：下注再大就开始亏
+        const crit = eqForVerdict < 0.5 ? (eqForVerdict * p) / (1 - 2 * eqForVerdict) : Infinity;
+        if (Number.isFinite(crit) && crit > b * 1.05) {
+          ctx.nums.add("cfBet", "chips", Math.round(crit), "@pp/strategy evCall=0 解", "eq·(p+b) = (1−eq)·b 的 b", `${(eqForVerdict * 100).toFixed(1)}% × ${p} / ${(1 - 2 * eqForVerdict).toFixed(3)}`);
+          counterfactual = ctx.render("cf.biggerBet");
+        }
+      }
+    } else {
+      reason = segsToText(ctx.render("r.pa.freq", { top: top ? actionLabel(top.action) : "" }), ctx.nums.map);
+    }
+    headline = buildHeadline(ctx, spot, { facingBet: true });
+  } else if (hole) {
+    // —— 主动下注 / 过牌：范围分档对比 → hero 牌力 → EV/频率 ——
+    const src = "Observation + @pp/evaluator";
+    ctx.nums.add("pot", "chips", obs.pot, "Observation", "当前底池", `${obs.pot}`);
+    const villainChecked = obs.events.some(
+      (e) =>
+        e.type === "action" &&
+        e.street === obs.street &&
+        e.seat !== obs.seat &&
+        e.action.type === "check",
+    );
+    chain.push(
+      ctx.step("pa.pot", "pa.pot", { prelude: villainChecked ? "对手过牌，" : "" }),
+    );
+
+    // 范围档位对比
+    const cmp =
+      heroRange.length > 0 && oppRanges.some((r) => r.length > 0)
+        ? compareRanges(heroRange, oppRanges.find((r) => r.length > 0)!, obs.board)
+        : null;
+    if (cmp) {
+      mc.rangeAdvantage = cmp.rangeAdvantage;
+      mc.nutAdvantage = cmp.nutAdvantage;
+      ctx.nums.add("advHero", "prob", cmp.heroStrong, "@pp/evaluator 牌力分档", "nuts+strong 权重占比", `${(cmp.heroStrong * 100).toFixed(1)}%`);
+      ctx.nums.add("advVillain", "prob", cmp.villainStrong, "@pp/evaluator 牌力分档", "nuts+strong 权重占比", `${(cmp.villainStrong * 100).toFixed(1)}%`);
+      const advDesc = cmp.nutAdvantage ? "更强，尤其超强牌" : cmp.rangeAdvantage ? "更强" : "差不多";
+      chain.push(
+        ctx.step(
+          "pa.range",
+          cmp.rangeAdvantage || cmp.nutAdvantage ? "pa.range" : "pa.rangeEven",
+          { advDesc },
+        ),
+      );
+    }
+    // hero 牌力 + 胜率
+    const made = describeHand([...hole, ...obs.board]);
+    let handDesc = `是${made.label}`;
+    const fd = !["flush", "straight-flush"].includes(made.category) && hasFlushDraw(hole, obs.board);
+    const sd = made.category !== "straight" && hasStraightDraw(hole, obs.board);
+    if (fd && sd) handDesc += "，带同花和顺子两头听牌";
+    else if (fd) handDesc += "，带同花听牌";
+    else if (sd) handDesc += "，带顺子听牌";
+    const eqRes = heroEquity(hole, obs.board, oppRanges, rng);
+    if (eqRes) {
+      mc.heroEquity = eqRes.equity;
+      ctx.nums.add(
+        "eqRange",
+        "prob",
+        eqRes.equity,
+        eqRes.exact ? "@pp/evaluator equityVsRanges（精确枚举）" : "@pp/evaluator equityVsRanges（蒙特卡洛）",
+        "hero vs 对手加权范围",
+        `${(eqRes.equity * 100).toFixed(1)}%`,
+      );
+      chain.push(ctx.step("pa.hero", "pa.hero", { handDesc }));
+    } else {
+      chain.push(ctx.step("pa.hero", "pa.heroNoEq", { handDesc }));
+    }
+
+    // EV 对比：下注类最优 vs 过牌
+    const bets = spot.actions.filter(
+      (s) => s.action.kind === "bet" || s.action.kind === "raise" || s.action.kind === "allin",
+    );
+    const check = spot.actions.find((s) => s.action.kind === "check");
+    const topBet = bets.sort((a, b) => b.freq - a.freq)[0];
+    if (topBet && check && topBet.ev !== null && check.ev !== null) {
+      const betLabel = actionLabel(topBet.action);
+      const checkLabel = actionLabel(check.action);
+      ctx.nums.add("evBet", "chips", topBet.ev, "求解器节点 EV", "动作 EV", `${topBet.ev.toFixed(1)}`);
+      ctx.nums.add("evCheck", "chips", check.ev, "求解器节点 EV", "动作 EV", `${check.ev.toFixed(1)}`);
+      ctx.nums.add("evDiff", "chips", topBet.ev - check.ev, "求解器节点 EV", "evBet − evCheck", `${topBet.ev.toFixed(1)} − ${check.ev.toFixed(1)} = ${(topBet.ev - check.ev).toFixed(1)}`);
+      const diff = topBet.ev - check.ev;
+      const key =
+        diff > obs.pot * 0.005 ? "pa.evBet" : diff < -obs.pot * 0.005 ? "pa.evCheck" : "pa.evClose";
+      chain.push(ctx.step("pa.ev", key, { betLabel, checkLabel }, { verdict: true }));
+      reason =
+        cmp && (cmp.rangeAdvantage || cmp.nutAdvantage)
+          ? segsToText(ctx.render("r.pa.rangeAdv"), ctx.nums.map)
+          : segsToText(ctx.render("r.pa.ev"), ctx.nums.map);
+    } else if (top) {
+      ctx.nums.add("topFreq", "prob", top.freq, src, "动作频率", `${(top.freq * 100).toFixed(1)}%`);
+      chain.push(ctx.step("pa.freqOnly", "pa.freqOnly", { topLabel: actionLabel(top.action) }, { verdict: true }));
+      reason = segsToText(ctx.render("r.pa.freq", { top: actionLabel(top.action) }), ctx.nums.map);
+    }
+    // 河牌摊牌难赢时的诈唬说明（弃牌收益阈值 alpha）
+    if (obs.street === "river" && mc.heroEquity !== undefined && mc.heroEquity < 0.35 && topBet) {
+      const betSize = topBet.action.to ?? Math.round((topBet.action.potPct ?? 0) * obs.pot);
+      if (betSize > 0) {
+        const a = betSize / (obs.pot + betSize);
+        ctx.nums.add("alpha", "prob", a, "@pp/strategy alpha", "b / (p + b)", `${betSize} / (${obs.pot} + ${betSize}) = ${(a * 100).toFixed(1)}%`);
+        chain.push(ctx.step("pa.bluff", "pa.bluff"));
+        // 反事实：对手从不弃牌时这个下注亏不亏
+        const noFoldEv = (eqRes?.equity ?? 0) * (obs.pot + betSize) - (1 - (eqRes?.equity ?? 0)) * betSize;
+        ctx.nums.add("cfBetEv", "chips", noFoldEv, "equity×(p+b) − (1−equity)×b", "按胜率摊牌", `${((eqRes?.equity ?? 0) * 100).toFixed(1)}% × ${obs.pot + betSize} − ${(100 - (eqRes?.equity ?? 0) * 100).toFixed(1)}% × ${betSize} = ${noFoldEv.toFixed(1)}`);
+        if (noFoldEv < 0) counterfactual = ctx.render("cf.noFoldEquity");
+      }
+    }
+    headline = buildHeadline(ctx, spot, { facingBet: false });
+  } else {
+    // —— 兜底（没有底牌信息等）：只给结论 ——
+    headline = buildHeadline(ctx, spot, { facingBet: facing });
+    reason = "";
+  }
+
+  const explanation: Explanation = {
+    headline,
+    reason,
+    freqBar: freqBarOf(spot),
+    mixed,
+    chain,
+    numbers: ctx.nums.map,
     source: advice.layer,
     approx: advice.approx,
     approximations: advice.approximations,
   };
+  const mantra = pickMantra(data, mc);
+  if (mantra) explanation.mantra = mantra;
+  if (counterfactual) explanation.counterfactual = counterfactual;
+  return explanation;
 }
+
+// ---------------------------------------------------------------------------
+// explainDecision()
+// ---------------------------------------------------------------------------
 
 /** 行动后点评。advice 是 hero 行动前那一刻的建议，action 是 hero 实际动作。 */
 export function explainDecision(
-  _advice: Advice,
+  advice: Advice,
   _obs: Observation,
-  _action: Action,
-  _opts: ExplainOptions = {},
+  action: Action,
+  opts: ExplainOptions = {},
 ): DecisionReview {
-  throw new Error("explainDecision: 待 T-28 实现");
+  const data = getExplainData();
+  const grading = opts.grading ?? data.grading;
+  const spot = advice.spot;
+  const pa: PlayerAction = {
+    kind: action.type,
+    ...(action.type === "bet" || action.type === "raise" ? { to: action.to } : {}),
+  };
+  const gr = grade(spot, pa, grading);
+  const match = matchPlayerAction(spot, pa);
+  const heroFreq = match.stats.reduce((s, x, i) => s + x.freq * (match.weights[i] ?? 0), 0);
+  const inMix = gr.mixed && match.stats.length === 1 && heroFreq >= grading.mixedMinFreq;
+
+  const nums = new NumberBag();
+  const best = topAction(spot);
+  const src = `grade() · ${spot.source}`;
+  nums.add("freqHero", "prob", heroFreq, src, "你的动作在策略里的频率", `${(heroFreq * 100).toFixed(1)}%`);
+  if (best) {
+    nums.add("freqBest", "prob", best.freq, src, "GTO 最常选动作的频率", `${(best.freq * 100).toFixed(1)}%`);
+  }
+
+  let evLossBb100: NumberRef | null = null;
+  let evLossPotPct: NumberRef | null = null;
+  const notes = [...gr.notes];
+  if (gr.evLossBb !== null && gr.evLossPotPct !== null) {
+    const bb100 = inMix ? 0 : gr.evLossBb * 100;
+    const potPct = inMix ? 0 : gr.evLossPotPct;
+    evLossBb100 = nums.add(
+      "evLossBb100",
+      "bb100",
+      bb100,
+      "grade() · 求解器 EV（这个错误每手犯一次，每 100 手多输多少 bb）",
+      "evLossBb × 100",
+      `${gr.evLossBb.toFixed(2)} × 100 = ${bb100.toFixed(1)} bb`,
+    );
+    evLossPotPct = nums.add(
+      "evLossPotPct",
+      "potPct",
+      potPct,
+      "grade() · 求解器 EV",
+      "evLoss / pot × 100",
+      `${((gr.evLossBb * spot.bigBlind) / Math.max(1, spot.pot) * 100).toFixed(1)}%`,
+    );
+    if (inMix) notes.push("混合策略内的动作：EV 损失按 0 显示");
+    else notes.push("EV 损失按 bb/100 手折算：这个错误每手犯一次，每 100 手多输这么多 bb");
+  }
+
+  const kind = pa.kind;
+  return {
+    grade: gr.grade,
+    mixed: inMix,
+    heroAction: {
+      kind,
+      ...(pa.to !== undefined ? { to: pa.to } : {}),
+      label: actionLabel({ kind, to: pa.to }),
+    },
+    bestLabel: best ? actionLabel(best.action) : "",
+    reason: [{ t: "text", text: renderReason(gr.reasonKey, gr.params, data.reasons) }],
+    evLossBb100,
+    evLossPotPct,
+    numbers: nums.map,
+    notes,
+  };
 }
