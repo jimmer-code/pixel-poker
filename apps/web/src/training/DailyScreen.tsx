@@ -220,7 +220,13 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
             spots={stepSpots}
             title="今日训练"
             onExit={onExit}
-            barExtra={steps}
+            barExtra={
+              <>
+                {steps}
+                {!isWrongbook && stepMessage ? <span className="bar-chip" data-testid="daily-leaks-note" title={stepMessage}>摸底题</span> : null}
+                <button type="button" className="bar-chip" data-testid="daily-skip" onClick={() => updateProgress({ ...progress, step: isWrongbook ? "leaks" : "hands" })}>跳过</button>
+              </>
+            }
             onDecision={(spot, advice, action) => { void recordDecision({ kind: "drill", spot, advice, action }); }}
             onFinish={() => updateProgress({ ...progress, step: isWrongbook ? "leaks" : "hands" })}
           />
@@ -357,7 +363,7 @@ function DailySummary({ onExit, profitBb }: { onExit: () => void; profitBb: numb
         <div><dt>共少赚</dt><dd data-testid="daily-loss">{value.loss.toFixed(2)}<small>bb</small></dd></div>
         <div><dt>每个决策</dt><dd data-testid="daily-loss-per-decision">{value.avg.toFixed(2)}<small>bb</small></dd></div>
         <div><dt>比前 7 天</dt><dd data-testid="daily-seven-day">{value.comparison}</dd></div>
-        <div><dt>实战输赢</dt><dd data-testid="daily-session-profit" className={profitBb > 0 ? "is-up" : profitBb < 0 ? "is-down" : ""}>{profitBb >= 0 ? "+" : "−"}{Math.abs(profitBb).toFixed(1)}<small>bb</small></dd></div>
+        <div><dt>实战输赢</dt><dd data-testid="daily-session-profit" className={profitBb > 0 ? "is-up" : profitBb < 0 ? "is-down" : ""}>{profitBb >= 0 ? "+" : "−"}{Math.abs(profitBb).toFixed(2)}<small>bb</small></dd></div>
         <div><dt>明天到期</dt><dd data-testid="daily-due">{value.due}<small>题</small></dd></div>
         <div className="dl-wide"><dt>最该补的</dt><dd data-testid="daily-biggest-leak">{value.leak}</dd></div>
       </dl>

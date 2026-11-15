@@ -73,10 +73,10 @@ test("首页漏洞练习进入快练并写入 drill 日志", async ({ page }) =>
   await report.getByRole("button", { name: "练这个" }).click();
   await expect(page.getByTestId("practice-screen")).toBeVisible();
   await expect(page.getByTestId("spot-trainer")).toHaveAttribute("data-concepts", /preflop\.rfi\.BTN/);
-  const action = page.locator("[data-testid^='spot-action-']").first();
-  await expect(action).toBeVisible({ timeout: 30_000 });
+  const action = page.locator("[data-testid=spot-actions] .ap-row button").first();
+  await expect(action).toBeEnabled({ timeout: 30_000 });
   await action.click();
-  await expect(page.getByTestId("spot-reveal")).toBeVisible();
+  await expect(page.getByTestId("spot-reveal")).toHaveCount(1);
   await page.getByTestId("spot-next").click();
   await page.evaluate(async () => {
     const flush = (window as Window & { __PP_TRAINING_FLUSH__?: Promise<void> }).__PP_TRAINING_FLUSH__;

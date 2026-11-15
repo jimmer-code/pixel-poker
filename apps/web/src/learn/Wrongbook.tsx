@@ -240,7 +240,7 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
         <span className="bar-sp" />
         {tableWrong.length > 0 && onPracticeSpots ? (
           <button type="button" className={`ap-chip${items.length === 0 ? " is-on" : ""}`} data-testid="table-wrong-all" onClick={() => onPracticeSpots(tableWrong.map((row) => row.spot.id))}>
-            全部重练
+            全部再做一遍
           </button>
         ) : null}
         {items.length > 0 ? (
@@ -279,7 +279,8 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
                     {log && (log.grade === "blunder" || log.grade === "mistake") ? <span className={`badge g-${log.grade}`}>{log.grade === "blunder" ? "大错" : "失误"}</span> : null}
                     {log?.evLossBb ? <span className="thumb-loss">−{log.evLossBb.toFixed(2)}bb</span> : null}
                     <span className="sp" />
-                    <span className={isDue ? "wb-due" : "thumb-dim"}>{isDue ? "待复习" : dueText(dueAt, now)}</span>
+                    <span className="thumb-dim">{isDue ? "待复习" : dueText(dueAt, now)}</span>
+                    {onPracticeSpots ? <span className="wb-due">重练 →</span> : null}
                   </span>
                 </button>
               );

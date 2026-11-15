@@ -28,7 +28,7 @@ export function LeakReport({ onPractice, logs: given, top = 3, title = "亏得�
   const logs = given !== undefined ? given : own;
 
   const leaks = useMemo<Leak[]>(
-    () => (logs ? leakReport(logs, { top: top * 2 }).filter((l) => l.mistakes > 0 && l.evLostBb >= 0.05).slice(0, top) : []),
+    () => (logs ? leakReport(logs, { top: top * 2 }).filter((l) => l.mistakes > 0 || l.evLostBb >= 0.05).slice(0, top) : []),
     [logs, top],
   );
   const [spots, setSpots] = useState<Record<string, TrainingSpot | null>>({});
@@ -65,7 +65,7 @@ export function LeakReport({ onPractice, logs: given, top = 3, title = "亏得�
                   {spot ? <PokerTable frame={frameFromObservation(spot.obs)} shape="wide" mini /> : <span className="hm-thumb-felt" />}
                 </span>
                 <span className="thumb-meta hm-leak-meta">
-                  <span className="thumb-name">{leak.name}</span>
+                  <span className="hm-leak-title"><span className="thumb-name">{leak.name}</span><span className="hm-leak-go">练这个 →</span></span>
                   <span className="hm-lossbar"><b style={{ width: `${(leak.evLostBb / maxLost) * 100}%` }} /></span>
                   <span className="hm-leak-row">
                     <span>少赚 {leak.evLostBb.toFixed(1)}bb {trend}</span>

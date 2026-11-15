@@ -65,7 +65,7 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, 
       <header className="bar">
         <span className="hm-brand">牌室</span>
         <span className="bar-sp" />
-        <button type="button" className="bar-chip" data-testid="open-settings" onClick={onSettings}>设置</button>
+        <button type="button" className="bar-chip hm-settings" data-testid="open-settings" onClick={onSettings}>设置</button>
       </header>
       <main className="hm">
         <div className="hm-top">

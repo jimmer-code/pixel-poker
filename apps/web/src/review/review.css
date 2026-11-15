@@ -2,7 +2,7 @@
 
 .badge.g-none { background: var(--line); color: var(--ivory-2); }
 .thumb-meta .bar-num { font-size: 17px; }
-.thumb-meta .bar-num small { font-size: 11px; margin-left: 1px; opacity: 0.7; }
+.thumb-meta .bar-num small { font-size: 12px; margin-left: 1px; opacity: 0.7; }
 
 .rv-list { flex: 1; min-height: 0; overflow: auto; padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 
@@ -24,7 +24,7 @@
 .rv-tl-btn:disabled, .rv-tl-ctl .ap-chip:disabled { opacity: 0.35; }
 .rv-tl-track { position: relative; display: flex; align-items: center; gap: 7px; overflow-x: auto; scrollbar-width: none; padding: 6px 2px; min-height: 34px; }
 .rv-tl-track::-webkit-scrollbar { display: none; }
-.rv-tl-street { flex: none; font-size: 11.5px; letter-spacing: 0.06em; color: var(--ivory-3); padding: 3px 8px; border-radius: 999px; border: 1px solid transparent; margin-left: 6px; }
+.rv-tl-street { flex: none; font-size: 12px; letter-spacing: 0.06em; color: var(--ivory-3); padding: 3px 8px; border-radius: 999px; border: 1px solid transparent; margin-left: 6px; }
 .rv-tl-street:first-child { margin-left: 0; }
 .rv-tl-street.is-btn { border-color: var(--line); }
 .rv-tl-street.is-cur { background: var(--ivory); color: var(--bg-0); border-color: var(--ivory); font-weight: 600; }
@@ -75,7 +75,7 @@
 .rt-dot { fill: var(--bg-0); stroke: var(--brass); stroke-width: 2; }
 .rt-dot.on { fill: var(--brass); }
 .rt-val { fill: var(--ivory); font: 600 12px var(--font-num); }
-.rt-lab { fill: var(--ivory-3); font-size: 11px; }
+.rt-lab { fill: var(--ivory-3); font-size: 12px; }
 .rt-lab.on { fill: var(--ivory); font-weight: 600; }
 .rt-pt { cursor: pointer; }
 .rt-cf-track { position: relative; padding-bottom: 8px; }
@@ -86,7 +86,7 @@
 .rt-cf-real { background: var(--ivory-2); }
 .rt-cf-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
 .rt-cf-row div { display: flex; flex-direction: column; gap: 2px; }
-.rt-cf-row small { color: var(--ivory-3); font-size: 11px; }
+.rt-cf-row small { color: var(--ivory-3); font-size: 12px; }
 .rt-cf-row b { font: 600 15px var(--font-num); font-variant-numeric: tabular-nums; }
 .rt-cf-verdict { align-self: flex-start; padding: 4px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; color: #fff; }
 .rt-cf-verdict.is-call { background: var(--a-call); }

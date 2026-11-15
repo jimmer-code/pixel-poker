@@ -271,3 +271,13 @@
 @media (hover: hover) and (pointer: fine) { .pt-seat.is-pickable:hover .pt-plate { box-shadow: 0 0 0 2px var(--brass-soft); } }
 .pt-seat.is-pickable:focus-visible { outline: none; }
 .pt-seat.is-pickable:focus-visible .pt-plate, .pt-seat.is-selected .pt-plate { box-shadow: 0 0 0 2px var(--brass), 0 0 18px rgba(198, 166, 107, 0.35); }
+
+/* 可读字号下限：正常尺寸的牌桌上所有文字不小于 12px（迷你缩略图除外）。 */
+.pt-table:not(.pt-mini) .pt-name,
+.pt-table:not(.pt-mini) .pt-act,
+.pt-table:not(.pt-mini) .pt-handlabel { font-size: max(12px, calc(var(--seatw) * 0.115)); }
+.pt-table:not(.pt-mini) .pt-ava { font-size: max(12px, calc(var(--seatw) * 0.13)); }
+.pt-table:not(.pt-mini) .pt-posmark { font-size: max(12px, calc(var(--cw) * 0.36)); }
+.pt-table:not(.pt-mini) .pt-dealer { font-size: max(12px, calc(var(--cw) * 0.3)); }
+.pt-table:not(.pt-mini) .pt-amt { font-size: max(12px, calc(var(--cw) * 0.34)); }
+.pt-table:not(.pt-mini) .pt-pot .pt-amt { font-size: max(13px, calc(var(--cw) * 0.4)); }

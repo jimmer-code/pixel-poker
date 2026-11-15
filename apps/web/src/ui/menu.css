@@ -62,3 +62,8 @@
   .hm-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hm-today h2 { font-size: 24px; }
 }
+/* 触控目标至少 44px（mobile-t37 守门） */
+.hm-foot button { min-height: 44px; }
+.bar .hm-settings { min-height: 44px; padding: 0 14px; }
+.hm-leak-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.hm-leak-go { color: var(--brass); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
