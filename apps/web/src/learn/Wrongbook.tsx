@@ -16,6 +16,8 @@ import { conceptNames } from "./curriculum";
 import { dueText, shortDate } from "./format";
 import { getSpot, listDecisionLogs } from "../training/store";
 import type { DecisionLog, TrainingSpot } from "../training/types";
+import { PokerTable } from "../table/PokerTable";
+import { frameFromObservation } from "../table/frame";
 
 export interface ReviewOutcome {
   dueAt: number;
@@ -34,7 +36,7 @@ export interface WrongbookProps {
 }
 
 interface TableWrong {
-  log: DecisionLog;
+  log: DecisionLog | null;
   spot: TrainingSpot;
   dueAt: number;
 }
@@ -53,24 +55,32 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
   const [session, setSession] = useState<ReviewSession | null>(null);
   const [tableWrong, setTableWrong] = useState<TableWrong[]>([]);
   const now = Date.now();
-  const items = wrongItems(state);
-  const due = dueItems(state, now);
+  // 训练场题目（能按 seed 重建）在这里复习；有局面的错题画成牌桌，回快练重做。
+  const items = wrongItems(state).filter((item) => parseDrillRef(item.ref) !== null);
+  const due = dueItems(state, now).filter((item) => parseDrillRef(item.ref) !== null);
 
   useEffect(() => {
     let alive = true;
     void listDecisionLogs()
       .then(async (logs) => {
-        const candidates = logs.filter(
-          (log) => log.kind === "table" && (log.grade === "mistake" || log.grade === "blunder") && log.source !== "L4",
-        );
+        // 有局面的错题：实战里的失误，加上快练（ref 是局面 id）进来的错题。
+        const bySpot = new Map<string, { log: DecisionLog | null; dueAt: number }>();
+        for (const log of logs) {
+          if (log.kind !== "table" || (log.grade !== "mistake" && log.grade !== "blunder") || log.source === "L4") continue;
+          const item = state.wrongbook.items.find((entry) => entry.ref === log.spotId || entry.ref.startsWith(`${log.spotId}#`));
+          bySpot.set(log.spotId, { log, dueAt: item?.dueAt ?? log.at });
+        }
+        for (const item of state.wrongbook.items) {
+          if (parseDrillRef(item.ref)) continue;
+          const spotId = item.ref.split("#")[0] ?? item.ref;
+          const prev = bySpot.get(spotId);
+          const log = prev?.log ?? [...logs].reverse().find((l) => l.spotId === spotId) ?? null;
+          bySpot.set(spotId, { log, dueAt: item.dueAt });
+        }
         const rows = await Promise.all(
-          candidates.map(async (log) => {
-            const spot = await getSpot(log.spotId);
-            if (!spot) return null;
-            const item = state.wrongbook.items.find(
-              (entry) => entry.ref === spot.id || entry.ref.startsWith(`${spot.id}#`),
-            );
-            return { log, spot, dueAt: item?.dueAt ?? log.at } satisfies TableWrong;
+          [...bySpot.entries()].map(async ([spotId, row]) => {
+            const spot = await getSpot(spotId);
+            return spot ? ({ log: row.log, spot, dueAt: row.dueAt } satisfies TableWrong) : null;
           }),
         );
         if (alive) setTableWrong(rows.filter((row): row is TableWrong => row !== null).sort((a, b) => a.dueAt - b.dueAt));
@@ -218,106 +228,90 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
     );
   }
 
-  // ── 列表 ────────────────────────────────────────────────
+  // ── 列表：实战错题画成迷你牌桌，训练题错题是一行一题 ─────────────────
+  const tableDue = tableWrong.filter((row) => row.dueAt <= now).length;
   return (
-    <div className="learn-wrongbook" data-testid="wrongbook">
-      <div className="learn-section-head">
-        <div>
-          <h2 className="learn-h2">错题本</h2>
-          <p className="learn-sub">
-            做错的训练题自动进来，按 SM-2 间隔重复安排复习。今天该复习{" "}
-            <b data-testid="wrong-due">{due.length}</b> 题。
-          </p>
+    <div className="wb" data-testid="wrongbook">
+      <header className="wb-head">
+        <div className="wb-count">
+          <b data-testid="wrong-due">{due.length + tableDue}</b>
+          <span>题待复习</span>
         </div>
-        <button
-          type="button"
-          className="learn-btn learn-btn-primary"
-          data-testid="review-start"
-          disabled={items.length === 0}
-          onClick={startReview}
-        >
-          {due.length > 0 ? `开始复习（${due.length}）` : "提前复习"}
-        </button>
-      </div>
+        <span className="bar-sp" />
+        {tableWrong.length > 0 && onPracticeSpots ? (
+          <button type="button" className={`ap-chip${items.length === 0 ? " is-on" : ""}`} data-testid="table-wrong-all" onClick={() => onPracticeSpots(tableWrong.map((row) => row.spot.id))}>
+            全部重练
+          </button>
+        ) : null}
+        {items.length > 0 ? (
+          <button type="button" className="ap-chip is-on" data-testid="review-start" onClick={startReview}>
+            {due.length > 0 ? `复习训练题（${due.length}）` : "提前复习训练题"}
+          </button>
+        ) : null}
+      </header>
 
       {items.length === 0 && tableWrong.length === 0 ? (
-        <div className="learn-empty" data-testid="wrongbook-empty">
-          <b>错题本是空的</b>
-          <p>去训练场做几题；答错的题会自动出现，并按「明天 → 6 天后 → 更久」安排复习。</p>
+        <div className="wb-empty" data-testid="wrongbook-empty">
+          <span className="hm-thumb-felt" aria-hidden="true" />
+          <p>还没有错题。做错的题会自动进来，按「明天 → 6 天后 → 更久」安排复习。</p>
         </div>
-      ) : (
-        <ul className="learn-wrong-list">
-          {items.map((item) => {
-            const isDue = item.dueAt <= now;
-            return (
-              <li key={item.id} className="learn-wrong-item" data-testid={`wrong-item-${item.id}`}>
-                <div className="learn-wrong-main">
-                  <div className="learn-wrong-title">
-                    <b>{conceptNames(item.conceptIds).join("、") || item.ref}</b>
-                    <span className={`learn-badge ${isDue ? "due" : "later"}`}>{isDue ? "待复习" : "已排程"}</span>
-                  </div>
-                  <div className="learn-wrong-meta">
-                    <span>{item.kind === "drill" ? "训练题" : "实战决策"}</span>
-                    <span>加入 {shortDate(item.addedAt)}</span>
-                    <span>复习 {item.reps} 次</span>
-                    <span>EF {item.ef.toFixed(2)}</span>
-                    <span>间隔 {item.intervalDays} 天</span>
-                  </div>
-                  <div className="learn-wrong-due">
-                    下次复习：{dueText(item.dueAt, now)}
-                    {item.lastReviewAt !== null ? ` · 上次 ${shortDate(item.lastReviewAt)}` : ""}
-                  </div>
-                </div>
+      ) : null}
+
+      {tableWrong.length > 0 ? (
+        <section className="wb-sec" data-testid="table-wrongbook">
+          <h3>牌桌上的错题</h3>
+          <div className="thumbs">
+            {tableWrong.map(({ log, spot, dueAt }) => {
+              const isDue = dueAt <= now;
+              return (
                 <button
                   type="button"
-                  className="learn-btn learn-btn-sm"
-                  data-testid={`review-item-${item.id}`}
-                  onClick={() => openItem(item, [item])}
+                  key={spot.id}
+                  className="thumb"
+                  data-testid={`table-wrong-${spot.id}`}
+                  disabled={!onPracticeSpots}
+                  onClick={() => onPracticeSpots?.([spot.id])}
                 >
-                  {isDue ? "复习" : "提前复习"}
+                  <span className="pt-stage thumb-stage">
+                    <PokerTable frame={frameFromObservation(spot.obs)} shape="wide" mini />
+                  </span>
+                  <span className="thumb-meta">
+                    {log && (log.grade === "blunder" || log.grade === "mistake") ? <span className={`badge g-${log.grade}`}>{log.grade === "blunder" ? "大错" : "失误"}</span> : null}
+                    {log?.evLossBb ? <span className="thumb-loss">−{log.evLossBb.toFixed(2)}bb</span> : null}
+                    <span className="sp" />
+                    <span className={isDue ? "wb-due" : "thumb-dim"}>{isDue ? "待复习" : dueText(dueAt, now)}</span>
+                  </span>
                 </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {tableWrong.length > 0 ? (
-        <section className="learn-card learn-table-wrong" data-testid="table-wrongbook">
-          <div className="learn-section-head">
-            <div>
-              <div className="learn-kicker">实战决策</div>
-              <h3 className="learn-h2">实战错题</h3>
-            </div>
-            <span className="learn-tag">按到期时间</span>
+              );
+            })}
           </div>
-          <ul className="learn-wrong-list">
-            {tableWrong.map(({ log, spot, dueAt }) => (
-              <li key={spot.id} className="learn-wrong-item" data-testid={`table-wrong-${spot.id}`}>
-                <div className="learn-wrong-main">
-                  <div className="learn-wrong-title">
-                    <b>{spot.label}</b>
-                    <span className={`learn-badge ${dueAt <= now ? "due" : "later"}`}>{dueAt <= now ? "待复习" : "已排程"}</span>
-                  </div>
-                  <div className="learn-wrong-meta">
-                    <span>{log.source}</span>
-                    <span>{log.grade === "blunder" ? "大错" : "失误"}</span>
-                    <span>亏损 {log.evLossBb === null ? "约 0.5 bb 当量" : `${log.evLossBb.toFixed(2)} bb`}</span>
-                    <span>到期 {dueText(dueAt, now)}</span>
-                  </div>
-                </div>
-                {onPracticeSpots ? (
-                  <button type="button" className="learn-btn learn-btn-sm" onClick={() => onPracticeSpots([spot.id])}>
-                    重练
+        </section>
+      ) : null}
+
+      {items.length > 0 ? (
+        <section className="wb-sec">
+          <h3>训练题</h3>
+          <ul className="wb-list">
+            {items.map((item) => {
+              const isDue = item.dueAt <= now;
+              return (
+                <li key={item.id} className="wb-row" data-testid={`wrong-item-${item.id}`}>
+                  <i className={isDue ? "is-due" : ""} aria-hidden="true" />
+                  <span className="wb-row-main">
+                    <b>{conceptNames(item.conceptIds).join("、") || item.ref}</b>
+                    <small>
+                      {isDue ? "待复习" : `下次 ${dueText(item.dueAt, now)}`} · 复习过 {item.reps} 次 · 加入 {shortDate(item.addedAt)}
+                    </small>
+                  </span>
+                  <button type="button" className="ap-chip" data-testid={`review-item-${item.id}`} onClick={() => openItem(item, [item])}>
+                    {isDue ? "复习" : "提前复习"}
                   </button>
-                ) : null}
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}
-      <p className="learn-foot-note">
-        排程规则：答对 q≥3 → 间隔 1 天、6 天，之后按上次间隔 × EF 增长；答错 q&lt;3 → 回到 1 天后。
-      </p>
     </div>
   );
 }

@@ -2363,3 +2363,45 @@
 .learn-deck-cell.dead {
   color: var(--ink-4);
 }
+
+/* ───────── 2026-11-15 俱乐部绒布换肤（PLAN 10.1）：圆角、细线、去掉方格纸底纹 ───────── */
+.learn-screen { background-image: none; }
+.learn-top { min-height: 52px; padding: 6px max(14px, env(safe-area-inset-right, 0px)) 6px max(14px, env(safe-area-inset-left, 0px)); border-bottom-color: var(--line); background: transparent; }
+.learn-brand-mark { border-radius: 8px; box-shadow: none; }
+.learn-mode { border: 1px solid var(--line); border-radius: 999px; overflow: hidden; box-shadow: none; }
+.learn-mode-btn { border: 0 !important; border-radius: 0; min-height: 32px; padding: 6px 12px; background: transparent; color: var(--ivory-3); box-shadow: none; }
+.learn-mode-btn.on { background: var(--ivory); color: var(--bg-0); }
+.learn-screen .learn-btn { border-radius: 999px; border-color: var(--line); box-shadow: none; min-height: 34px; padding: 6px 14px; }
+.learn-screen .learn-btn:active:not(:disabled) { transform: translateY(1px); }
+.learn-screen .learn-btn-sm { min-height: 30px; padding: 4px 12px; }
+.learn-screen .learn-btn-primary { background: var(--brass); border-color: var(--brass); color: var(--bg-0); font-weight: 600; }
+.learn-screen .learn-btn-primary:hover:not(:disabled) { background: var(--brass-soft); }
+.learn-screen .learn-btn:disabled { border-color: var(--line); }
+.learn-screen .learn-card { border-radius: 14px; border-color: var(--line); box-shadow: none; background: rgba(22, 35, 28, 0.55); }
+.learn-rail { background: transparent; border-right-color: var(--line); }
+.learn-tab { border-radius: 10px; font-size: 13.5px; min-height: 42px; }
+.learn-tab.on { border-color: transparent; background: rgba(240, 233, 218, 0.08); box-shadow: none; color: var(--ivory); }
+.learn-tab-icon { color: var(--brass); }
+.learn-badge-count { border-radius: 999px; padding: 0 6px; }
+.learn-screen [class*="learn-badge"]:not(.learn-badge-count) { border-radius: 999px; }
+
+/* 错题本 */
+.wb { width: 100%; max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.wb-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wb-count { display: flex; align-items: baseline; gap: 6px; }
+.wb-count b { font: 600 40px/1 var(--font-num); font-variant-numeric: tabular-nums; }
+.wb-count span { color: var(--ivory-3); font-size: 14px; }
+.wb-head .ap-chip:disabled { opacity: 0.4; }
+.wb-sec { display: flex; flex-direction: column; gap: 10px; }
+.wb-sec h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ivory-2); }
+.wb-due { color: var(--brass); font-weight: 600; font-size: 12.5px; }
+.wb-empty { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 30px 16px; color: var(--ivory-3); text-align: center; }
+.wb-empty .hm-thumb-felt { position: relative; inset: auto; display: block; width: min(320px, 80%); aspect-ratio: 2 / 1; }
+.wb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wb-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.wb-row > i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); flex: none; }
+.wb-row > i.is-due { background: var(--brass); }
+.wb-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.wb-row-main b { font-size: 14px; font-weight: 600; }
+.wb-row-main small { font-size: 12px; color: var(--ivory-3); }
+.thumb:disabled { cursor: default; }

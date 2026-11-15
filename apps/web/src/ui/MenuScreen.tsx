@@ -3,12 +3,10 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { loadResetStacksEachHand, loadTableRoster, saveResetStacksEachHand, saveTableRoster } from "../settings";
 import type { TableRoster } from "../game/roster";
 import { OpponentPicker } from "./OpponentPicker";
-import { leakReport } from "../training/leaks";
-import { dueSpots, getSpot, listDecisionLogs } from "../training/store";
-import type { DecisionLog, Leak, TrainingSpot } from "../training/types";
+import { dueSpots, listDecisionLogs } from "../training/store";
+import { LeakReport } from "../training/LeakReport";
+import type { DecisionLog } from "../training/types";
 import { readDailyProgress, type DailyStep } from "../training/DailyScreen";
-import { PokerTable } from "../table/PokerTable";
-import { frameFromObservation } from "../table/frame";
 import "./menu.css";
 
 interface Props {
@@ -74,7 +72,7 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, 
           <Today step={daily.step} hands={daily.hands} due={due} onDaily={onDaily} />
           <Trend logs={logs} />
         </div>
-        <Leaks logs={logs} onPractice={onPractice} />
+        <LeakReport logs={logs} onPractice={onPractice} />
         <nav className="hm-nav" aria-label="训练工具">
           <button type="button" data-testid="start-game" onClick={() => setPicking(true)}><b>自由桌</b><span>和 5 个风格 AI 打</span></button>
           <button type="button" data-testid="open-practice" onClick={() => onPractice()}><b>快练</b><span>一题一个决策</span></button>
@@ -175,58 +173,6 @@ function Trend({ logs }: { logs: DecisionLog[] | null }): ReactNode {
             <span className={`hm-dim ${change <= 0 ? "is-good" : "is-bad"}`}>比上周{change <= 0 ? "少亏" : "多亏"} {Math.abs(Math.round(change * 100))}%</span>
           ) : null}
         </>
-      )}
-    </section>
-  );
-}
-
-function Leaks({ logs, onPractice }: { logs: DecisionLog[] | null; onPractice: (ids?: string[]) => void }): ReactNode {
-  const leaks = useMemo<Leak[]>(() => (logs ? leakReport(logs, { top: 6 }).filter((l) => l.mistakes > 0 && l.evLostBb >= 0.05).slice(0, 3) : []), [logs]);
-  const [spots, setSpots] = useState<Record<string, TrainingSpot | null>>({});
-  useEffect(() => {
-    let alive = true;
-    for (const leak of leaks) {
-      const id = leak.sampleSpotIds[0];
-      if (!id || spots[leak.conceptId] !== undefined) continue;
-      void getSpot(id).then((s) => alive && setSpots((prev) => ({ ...prev, [leak.conceptId]: s }))).catch(() => {});
-    }
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leaks]);
-
-  if (logs === null) return null;
-  const maxLost = Math.max(1, ...leaks.map((l) => l.evLostBb));
-  return (
-    <section className="hm-leaks" data-testid="leak-report-placeholder">
-      <div className="hm-sec-h"><h3>亏得最多的局面</h3><span>{leaks.length ? "点开直接快练" : ""}</span></div>
-      {leaks.length === 0 ? (
-        <button type="button" className="hm-leak-empty" data-testid="leak-report" onClick={() => onPractice([])}>
-          <span>还没有数据。先做一组快练，这里会排出最该练的三个局面。</span>
-          <b>做一组快练 →</b>
-        </button>
-      ) : (
-        <div className="thumbs hm-leak-grid" data-testid="leak-report">
-          {leaks.map((leak) => {
-            const spot = spots[leak.conceptId];
-            return (
-              <button type="button" key={leak.conceptId} className="thumb" data-testid={`leak-${leak.conceptId}`} onClick={() => onPractice(leak.conceptIds ?? [leak.conceptId])}>
-                <span className="pt-stage thumb-stage">
-                  {spot ? <PokerTable frame={frameFromObservation(spot.obs)} shape="wide" mini /> : <span className="hm-thumb-felt" />}
-                </span>
-                <span className="thumb-meta hm-leak-meta">
-                  <span className="thumb-name">{leak.name}</span>
-                  <span className="hm-lossbar"><b style={{ width: `${(leak.evLostBb / maxLost) * 100}%` }} /></span>
-                  <span className="hm-leak-row">
-                    <span>少赚 {leak.evLostBb.toFixed(1)}bb</span>
-                    <span>{leak.mistakes}/{leak.decisions} 次失误</span>
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
       )}
     </section>
   );

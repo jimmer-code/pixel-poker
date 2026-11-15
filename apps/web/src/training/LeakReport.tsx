@@ -1,80 +1,82 @@
-import { useEffect, useState, type ReactNode } from "react";
+// 漏洞榜（首页和「我的能力」共用）：亏得最多的几个局面，每个画成一张迷你牌桌，点开直接快练。
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { leakReport } from "./leaks";
-import { listDecisionLogs } from "./store";
-import type { Leak } from "./types";
-import { InlayBar } from "../ui/InlayBar";
+import { getSpot, listDecisionLogs } from "./store";
+import type { DecisionLog, Leak, TrainingSpot } from "./types";
+import { PokerTable } from "../table/PokerTable";
+import { frameFromObservation } from "../table/frame";
+import "../ui/menu.css";
 
 export interface LeakReportProps {
   onPractice: (conceptIds: string[]) => void;
+  /** 已经读好的决策日志；不传就自己读。 */
+  logs?: DecisionLog[] | null;
+  top?: number;
+  title?: string;
 }
 
-/** 我的能力页和首页共用的近期漏洞榜。 */
-export function LeakReport({ onPractice }: LeakReportProps): ReactNode {
-  const [rows, setRows] = useState<Leak[] | null>(null);
-
+export function LeakReport({ onPractice, logs: given, top = 3, title = "亏得最多的局面" }: LeakReportProps): ReactNode {
+  const [own, setOwn] = useState<DecisionLog[] | null>(null);
   useEffect(() => {
+    if (given !== undefined) return;
     let alive = true;
-    void listDecisionLogs()
-      .then((logs) => {
-        if (alive) setRows(leakReport(logs));
-      })
-      .catch(() => {
-        if (alive) setRows([]);
-      });
+    void listDecisionLogs().then((l) => alive && setOwn(l)).catch(() => alive && setOwn([]));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [given]);
+  const logs = given !== undefined ? given : own;
 
-  if (rows === null) {
-    return <section className="learn-card learn-leak-report leak-empty" data-testid="leak-report"><h2>漏洞报告</h2><p>正在整理近期决策，完成一手可信对局后这里会出现第一条线索。</p></section>;
-  }
-  if (rows.length === 0) {
-    return (
-      <section className="learn-card learn-leak-report leak-empty" data-testid="leak-report">
-        <h2>漏洞报告</h2>
-        <p>打 30 手或做一组快练后，这里会把最值得练的地方排在第一位。</p>
-        <button type="button" className="btn btn-ghost" onClick={() => onPractice([])}>先做一组快练 <span aria-hidden="true">→</span></button>
-      </section>
-    );
-  }
+  const leaks = useMemo<Leak[]>(
+    () => (logs ? leakReport(logs, { top: top * 2 }).filter((l) => l.mistakes > 0 && l.evLostBb >= 0.05).slice(0, top) : []),
+    [logs, top],
+  );
+  const [spots, setSpots] = useState<Record<string, TrainingSpot | null>>({});
+  useEffect(() => {
+    let alive = true;
+    for (const leak of leaks) {
+      const id = leak.sampleSpotIds[0];
+      if (!id) continue;
+      void getSpot(id).then((s) => alive && setSpots((prev) => (prev[leak.conceptId] !== undefined ? prev : { ...prev, [leak.conceptId]: s }))).catch(() => {});
+    }
+    return () => {
+      alive = false;
+    };
+  }, [leaks]);
+
+  if (logs === null) return null;
+  const maxLost = Math.max(1, ...leaks.map((l) => l.evLostBb));
   return (
-    <section className="learn-card learn-leak-report" data-testid="leak-report">
-      <div className="learn-section-head">
-        <div>
-          <h2 className="learn-h2">漏洞报告</h2>
-          <p className="learn-section-note">只统计可信的 L1–L3 决策</p>
-        </div>
-      </div>
-      <div className="learn-leak-list">
-        {rows.map((row) => {
-          const trend = row.trend === "better" ? "比上个窗口变好" : row.trend === "worse" ? "比上个窗口变差" : "和上个窗口持平";
-          const lossTier = row.evLostBb <= 0.5 ? 1 : row.evLostBb <= 1 ? 2 : row.evLostBb <= 2 ? 3 : row.evLostBb <= 4 ? 4 : 5;
-          return (
-            <div className="learn-leak-row" key={row.conceptId} data-testid={`leak-${row.conceptId}`}>
-              <div>
-                <b>{row.name}</b>
-                <div className="learn-wrong-meta">
-                  <span>{row.decisions} 次决策</span>
-                  <span>{row.mistakes} 次失误</span>
-                  <span>累计约亏 {row.evLostBb.toFixed(1)} bb</span>
-                  <span>平均 {row.avgLossBb.toFixed(2)} bb/决策</span>
-                  <span>{trend}</span>
-                </div>
-                <InlayBar
-                  className="leak-inlay"
-                  segments={[{ label: "亏损", value: lossTier, color: "var(--vermilion)" }, { label: "其余", value: 6 - lossTier, color: "var(--surface-3)" }]}
-                  label={`亏 ${row.evLostBb.toFixed(1)}bb · ${row.decisions} 次决策`}
-                  ariaLabel={`${row.name} 累计亏损 ${row.evLostBb.toFixed(1)} bb`}
-                />
-              </div>
-              <button type="button" className="learn-btn learn-btn-sm" onClick={() => onPractice(row.conceptIds ?? [row.conceptId])}>
-                练这个
+    <section className="hm-leaks" data-testid="leak-report-placeholder">
+      <div className="hm-sec-h"><h3>{title}</h3><span>{leaks.length ? "点开直接快练" : ""}</span></div>
+      {leaks.length === 0 ? (
+        <button type="button" className="hm-leak-empty" data-testid="leak-report" onClick={() => onPractice([])}>
+          <span>还没有数据。先做一组快练，这里会排出最该练的局面。</span>
+          <b>做一组快练 →</b>
+        </button>
+      ) : (
+        <div className="thumbs hm-leak-grid" data-testid="leak-report">
+          {leaks.map((leak) => {
+            const spot = spots[leak.conceptId];
+            const trend = leak.trend === "better" ? "↓" : leak.trend === "worse" ? "↑" : "";
+            return (
+              <button type="button" key={leak.conceptId} className="thumb" data-testid={`leak-${leak.conceptId}`} onClick={() => onPractice(leak.conceptIds ?? [leak.conceptId])}>
+                <span className="pt-stage thumb-stage">
+                  {spot ? <PokerTable frame={frameFromObservation(spot.obs)} shape="wide" mini /> : <span className="hm-thumb-felt" />}
+                </span>
+                <span className="thumb-meta hm-leak-meta">
+                  <span className="thumb-name">{leak.name}</span>
+                  <span className="hm-lossbar"><b style={{ width: `${(leak.evLostBb / maxLost) * 100}%` }} /></span>
+                  <span className="hm-leak-row">
+                    <span>少赚 {leak.evLostBb.toFixed(1)}bb {trend}</span>
+                    <span>{leak.mistakes}/{leak.decisions} 次失误</span>
+                  </span>
+                </span>
               </button>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
