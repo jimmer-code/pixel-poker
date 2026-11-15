@@ -24,6 +24,93 @@ preflop:
   fallbackVs3betAggro: "QQ+,AKs"        # 同上·加注侧
   fallbackVs4betAggro: "QQ+,AKs"        # 无表面对 4bet 兜底（只全下，不冷跟）
   vs5betClasses: "AA,KK"                # 面对 5bet+ 只允许这两类（全下）
+# ── 溜入底池启发式表（T-43，PLAN 7.5「溜入底池」2026-11-15 确认）──────────
+# hero 面对「≥1 个溜入者、0 次加注」时，按 hero 位置 × 起手牌类 × 溜入人数
+# （1 / 2 / 3+）查表给动作频率，替代 pf-base-* 的固定「弃 80 / 跟 15 / 加 5」兜底。
+# 溜入者 = hero 之前 call 的非盲注座位（小盲补齐不算溜入）；有人加注就不是溜入局面。
+# 范围写法与 @pp/evaluator 的 parseRange 相同，可写权重表示混合频率（"A5s:0.5"）；
+# 非大盲：raise=隔离加注、call=跟着溜入（小盲=补齐）、其余弃牌；
+# 大盲：raise=加注、其余全部过牌（结构上从不弃牌）。
+# 本表来自常见 6max 现金桌（100bb）实战经验，不是求解器结果，只用于教学提示。
+#
+# 取舍原则（每个单元格都按这四条排）：
+#  1) 位置越靠后，隔离范围越宽：UTG < HJ < CO < BTN；同一溜入人数下 BTN 的隔离
+#     范围包含 UTG（后面位置可以用更多牌隔离，翻后还有位置）。
+#  2) 溜入人数越多，隔离范围越偏强牌（价值）：多人池隔离后更容易被跟注，边缘牌
+#     隔离只是把小底池做大；同花连张 / 同花 Ax / 小对子这类「多人池好打」的牌
+#     改走「跟着溜入」——便宜看翻牌、隐含赔率好。
+#  3) 大盲面对溜入从不弃牌：大盲只写 raise，其余频率全部过牌。
+#  4) 隔离加注尺度 = 3bb + 每个溜入者 1bb（本街加到的总额，输出换算成筹码；
+#     多人池多收 1bb/人，近似补掉位置与多人池的劣势）。
+#
+# 其它取舍：
+#  - 小盲的「补齐」用 call 表示（只需补 0.5bb，范围很宽）；QQ+/AK 以上加注隔离。
+#  - 混合频率只用在两处边缘牌：BTN/1 人的 87s（加注 0.5 / 跟注 0.5）、
+#    HJ/2 人的 KQo（加注 0.5 / 跟注 0.5）；其余都是纯策略，避免每类都混。
+#  - 有效筹码不足时隔离加注会被截断到全下（代码里 min(effStack, raiseTo)）。
+limped:
+  raiseToBaseBb: 3      # 隔离加注基数（bb）
+  raisePerLimperBb: 1   # 每个溜入者加价（bb）
+  positions:
+    UTG:
+      "1":                # 1 个溜入者
+        raise: "TT+,AQs+,AKo"
+        call: "22-99,A2s-AJs,KJs,QJs,JTs,T9s,98s"
+      "2":                # 2 个
+        raise: "JJ+,AKs,AKo"
+        call: "22-TT,A2s-AQs,KQs,KJs,QJs,JTs,T9s,98s,87s"
+      "3":                # 3 个及以上
+        raise: "QQ+,AKs"
+        call: "22-JJ,A2s-AQs,KQs,KJs,QJs,JTs,T9s,98s,87s,76s"
+    HJ:
+      "1":
+        raise: "99+,AJs+,AQo+,KQs"
+        call: "22-88,A2s-ATs,KTs,KJs,QJs,JTs,T9s,98s,87s,76s,AJo,KQo"
+      "2":
+        raise: "TT+,AQs+,AKo,KQs,KQo:0.5"          # KQo 混合：一半隔离
+        call: "22-99,A2s-AJs,KTs,KJs,QJs,JTs,T9s,98s,87s,76s,AJo,KQo:0.5"
+      "3":
+        raise: "JJ+,AKs,AKo"
+        call: "22-TT,A2s-AQs,KQs,KJs,QJs,JTs,T9s,98s,87s,76s,AQo"
+    CO:
+      "1":
+        raise: "55+,ATs+,AJo+,KQs,KQo,QJs,JTs,T9s,98s"
+        call: "22-44,A2s-A9s,K9s,KTs,KJs,Q9s,QTs,J9s,T8s,97s,86s,76s,65s,54s,ATo,KJo,QJo"
+      "2":
+        raise: "66+,ATs+,AJo+,KQs,QJs,JTs,T9s,98s"
+        call: "22-55,A2s-A9s,K9s,KTs,KJs,Q9s,QTs,J9s,T8s,97s,86s,76s,65s,54s,ATo,KJo,QJo"
+      "3":
+        raise: "77+,ATs+,AJo+,KQs"
+        call: "22-66,A2s-A9s,K9s,KTs,KJs,Q9s,QTs,QJs,J9s,T8s,97s,86s,76s,65s,54s,JTs,T9s,98s,ATo,KJo,QJo"
+    BTN:
+      "1":
+        raise: "22+,A9s+,ATo+,K9s+,KTo+,Q9s+,QTo+,J9s+,JTo,T9s,98s,87s:0.5,76s,65s"
+        call: "A2s-A8s,K8s,K7s,K6s,K5s,Q8s,Q7s,J8s,T8s,87s:0.5,64s,54s"
+      "2":
+        raise: "22+,A9s+,ATo+,KTs+,KJo+,QTs+,QJo,JTs,T9s,98s,87s"
+        call: "A2s-A8s,K9s,K8s,K7s,K6s,K5s,Q9s,Q8s,J9s,J8s,T8s,76s,65s,54s"
+      "3":
+        raise: "77+,ATs+,AJo+,KQs,KQo"
+        call: "22-66,A2s-A9s,K9s,KTs,KJs,Q9s,QTs,QJs,J9s,T8s,97s,86s,76s,65s,54s,JTs,T9s,98s,ATo,KJo,QJo"
+    SB:
+      # 小盲只需补 0.5bb，补齐范围很宽（约 1/3 起手牌；刻意比最松的实战图略紧，
+      # 避免教学提示鼓励「什么都补齐」）。人数越多、赔率越好，补齐范围再放宽一点。
+      "1":
+        raise: "TT+,AQs+,AKo"
+        call: "22-99,A2s-AJs,K2s-KQs,Q6s-QJs,J7s-JTs,T6s-T9s,96s-98s,85s-87s,75s,76s,64s,65s,54s,43s,A8o-AQo,K9o-KQo,Q9o-QJo,J9o,JTo,T9o,98o"
+      "2":
+        raise: "JJ+,AKs,AKo"
+        call: "22-99,A2s-AJs,K2s-KQs,Q4s-QJs,J6s-JTs,T5s-T9s,95s-98s,85s-87s,74s-76s,64s,65s,54s,53s,43s,A7o-AQo,K8o-KQo,Q8o-QJo,J8o,J9o,JTo,T8o,T9o,98o,87o"
+      "3":
+        raise: "QQ+,AKs,AKo"
+        call: "22-99,A2s-AJs,K2s-KQs,Q2s-QJs,J6s-JTs,T5s-T9s,95s-98s,85s-87s,74s-76s,64s,65s,54s,53s,43s,A6o-AQo,K8o-KQo,Q8o-QJo,J8o,J9o,JTo,T8o,T9o,98o,87o,76o"
+    BB:
+      "1":
+        raise: "88+,AJs+,AKo,KQs"
+      "2":
+        raise: "TT+,AQs+,AKo"
+      "3":
+        raise: "QQ+,AKs"
 rules:
   # 1. 干燥面（单挑）：高频小注 c-bet
   - id: dry-cbet-frequent

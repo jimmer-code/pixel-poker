@@ -24,6 +24,7 @@ import {
   actionLabel,
   grade,
   hasEv,
+  limpedPreflopInfo,
   matchPlayerAction,
   type ActionStat,
   type GradingConfig,
@@ -150,6 +151,7 @@ const APPROX_PLAIN: readonly [RegExp, string][] = [
   [/翻前/, "这个翻前局面表里没有"],
   [/解库树未覆盖|未覆盖/, "这个决策点不在解库里"],
   [/多人底池/, "多人底池没有精确解"],
+  [/溜入底池启发式表/, "溜入底池用启发式表近似"],
   [/溜入|limp/i, "溜入不在 GTO 主线里"],
   [/不在表内/, "这个动作不在表里，按近似处理"],
   [/尺度近似/, "下注尺度做了近似"],
@@ -425,8 +427,40 @@ export function explain(advice: Advice, obs: Observation, opts: ExplainOptions =
     // —— L4 启发式：结论照给，说明是启发式近似，不给求解器数字 ——
     const why = approxText(advice.approximations, mode);
     headline = buildHeadline(ctx, spot, { facingBet: facing });
-    reason = segsToText(ctx.render("r.l4.approx", { why }), ctx.nums.map, mode);
     chain.push(ctx.step("l4.note", "l4.note", { why }));
+    // 溜入底池（T-43）：教练侧命中 limped 表时，用专门模板讲「为什么隔离 / 跟着溜入 /
+    // 弃牌 / 大盲过牌」；数字（溜入人数）与位置都来自引擎，仍标「启发式」。
+    const limp =
+      obs.street === "preflop" && advice.approximations.some((a) => a.includes("溜入底池启发式表"))
+        ? limpedPreflopInfo(obs)
+        : null;
+    const limpKind = top?.action.kind;
+    const limpWhy =
+      limpKind === "raise" || limpKind === "allin"
+        ? "iso"
+        : limpKind === "call"
+          ? "call"
+          : limpKind === "fold"
+            ? "fold"
+            : limpKind === "check"
+              ? "check"
+              : null;
+    if (limp && limp.heroPos && limpWhy) {
+      const pos = ctx.phrase("position", limp.heroPos);
+      ctx.nums.add(
+        "limpers",
+        "count",
+        limp.limpers,
+        "Observation（公开事件）",
+        "hero 之前平跟（call）的非盲注座位数",
+        `${limp.limpers} 个`,
+      );
+      const params = { pos, why: ctx.phrase("limpWhy", limpWhy) };
+      reason = segsToText(ctx.render("r.l4.limp", params), ctx.nums.map, mode);
+      chain.push(ctx.step("l4.limp", "r.l4.limp", params));
+    } else {
+      reason = segsToText(ctx.render("r.l4.approx", { why }), ctx.nums.map, mode);
+    }
     if (top) chain.push(ctx.step("l4.freq", "l4.freq", { top: talkLabel(top.action) }));
   } else if (obs.street === "preflop") {
     // —— 翻前 L1：位置 + 表频率，不编 EV ——

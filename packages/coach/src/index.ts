@@ -51,6 +51,7 @@ export { renderReason, type ReasonTable } from "./reasons";
 export {
   heuristicInputFromObservation,
   heuristicSpot,
+  limpedPreflopInfo,
   suggestActionL4,
   type HeuristicCondition,
   type HeuristicDefaults,
@@ -59,6 +60,9 @@ export {
   type HeuristicResult,
   type HeuristicRule,
   type HeuristicsConfig,
+  type LimpedCell,
+  type LimpedHeuristics,
+  type LimpedPreflopInfo,
 } from "./heuristics";
 
 export {

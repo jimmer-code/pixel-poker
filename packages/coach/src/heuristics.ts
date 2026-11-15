@@ -120,6 +120,27 @@ export interface HeuristicsConfig {
   defaults: HeuristicDefaults;
   rules: HeuristicRule[];
   preflop?: PreflopHeuristics;
+  limped?: LimpedHeuristics;
+}
+
+/** heuristics.yaml 的 limped 段：溜入底池（≥1 个溜入者、0 次加注）启发式表（T-43）。 */
+export interface LimpedHeuristics {
+  /** 隔离加注尺度：加注到 raiseToBaseBb + raisePerLimperBb × 溜入人数（bb）。 */
+  raiseToBaseBb: number;
+  raisePerLimperBb: number;
+  /**
+   * 位置 → 溜入人数桶（"1" | "2" | "3"，"3" = 3 人及以上）→ 单元格。
+   * 单元格写法见 LimpedCell；大盲只写 raise（其余全部过牌，结构上从不弃牌）。
+   */
+  positions: Partial<Record<Position6, Partial<Record<"1" | "2" | "3", LimpedCell>>>>;
+}
+
+/** 溜入表的一个单元格：动作 → 起手牌类别表达式（可带权重写混合频率，如 "A5s:0.5"）。 */
+export interface LimpedCell {
+  /** 隔离加注范围（大盲：加注范围）。 */
+  raise?: string;
+  /** 跟着溜入范围（非大盲：跟注侧；大盲不写，其余全部过牌）。 */
+  call?: string;
 }
 
 // ── 输入 / 输出 ───────────────────────────────────────────────
@@ -155,6 +176,12 @@ export interface HeuristicInput {
     /** hero / 最后加注者的 6max 位置（人数不在 2..6 时缺省 → 走兜底继续集）。 */
     heroPos?: Position6;
     lastRaiserPos?: Position6;
+    /**
+     * 溜入人数（T-43）：hero 之前平跟（call）的非盲注座位数。
+     * 只有「≥1 个溜入者且本街 0 次加注」才是溜入局面；有人加注时缺省。
+     * 与 heroPos 同时存在才查 limped 表，否则保持原兜底。
+     */
+    limpers?: number;
   };
 }
 
@@ -233,8 +260,14 @@ function condMet(c: HeuristicCondition, f: Features): boolean {
   return true;
 }
 
-/** 动作标签 → StrategyActionView。 */
-function viewOf(key: string, pot: number, effStack: number, toCall: number): StrategyActionView {
+/** 动作标签 → StrategyActionView。raiseTo 给定时 raise 用该「本街加到」数额（溜入池隔离尺度）。 */
+function viewOf(
+  key: string,
+  pot: number,
+  effStack: number,
+  toCall: number,
+  raiseTo?: number,
+): StrategyActionView {
   if (key.startsWith("bet:")) {
     const potPct = Number(key.slice(4));
     return { kind: "bet", potPct, to: Math.round(pot * potPct) };
@@ -243,8 +276,11 @@ function viewOf(key: string, pot: number, effStack: number, toCall: number): Str
     return { kind: "allin", to: effStack, potPct: pot > 0 ? effStack / pot : undefined };
   }
   if (key === "raise") {
-    // 简化：加注到约 3 倍跟注额（不超过有效筹码）
-    const to = Math.min(effStack, toCall > 0 ? toCall * 3 : Math.round(pot * 0.75));
+    // 简化：加注到约 3 倍跟注额（不超过有效筹码）；溜入池用表给的隔离尺度
+    const to = Math.min(
+      effStack,
+      raiseTo !== undefined ? raiseTo : toCall > 0 ? toCall * 3 : Math.round(pot * 0.75),
+    );
     return { kind: "raise", to, potPct: pot > 0 ? to / pot : undefined };
   }
   return { kind: key as StrategyActionView["kind"] };
@@ -320,6 +356,83 @@ export function preflopContinueSets(
   return { call, aggro };
 }
 
+// ── 溜入底池启发式表（T-43，PLAN 7.5）─────────────────────────
+
+/** 溜入表查表结果。 */
+interface LimpedSpotResolution {
+  /** 合成规则 id（advisor 用 "pf-" 前缀识别；测试可断言 "pf-limp-<位置>-<桶>"）。 */
+  ruleId: string;
+  /** 溜入人数桶：1 / 2 / 3（3+ 合并）。 */
+  bucket: 1 | 2 | 3;
+  /** 动作标签频率：非大盲 = raise/call/fold；大盲 = raise/check（结构上不弃牌）。 */
+  freqs: Record<string, number>;
+}
+
+const classWeightCache = new Map<string, Map<HandClass, number>>();
+
+/** 类别表达式（"TT+,A5s:0.5"）→ 类别权重（同一类别的各组合权重应相同）。 */
+function classWeightsOf(expr: string | undefined): Map<HandClass, number> {
+  const out = new Map<HandClass, number>();
+  if (expr === undefined || expr.trim() === "") return out;
+  const hit = classWeightCache.get(expr);
+  if (hit) return hit;
+  for (const wc of parseRange(expr)) out.set(handClassOf(wc.cards[0], wc.cards[1]), wc.weight);
+  classWeightCache.set(expr, out);
+  return out;
+}
+
+/** 溜入人数 → 表桶（1、2、3+）。 */
+function limpBucketOf(limpers: number): 1 | 2 | 3 {
+  return limpers >= 3 ? 3 : (limpers as 1 | 2);
+}
+
+/**
+ * 查溜入底池启发式表（heuristics.yaml 的 limped 段）：
+ * hero 位置 × 溜入人数桶 × 起手牌类 → 隔离加注 / 跟着溜入（大盲：过牌）/ 弃牌频率。
+ * 大盲结构上从不弃牌（加注以外的频率全过牌）。
+ * 位置缺失、人数不合法（<1）或表里没有该位置/桶时返回 null → 调用方保持原兜底。
+ */
+function resolveLimpedSpot(
+  input: HeuristicInput,
+  config: HeuristicsConfig,
+): LimpedSpotResolution | null {
+  const lc = config.limped;
+  const pf = input.preflop;
+  const limpers = pf?.limpers;
+  if (!lc || !pf || pf.heroPos === undefined || limpers === undefined) return null;
+  if (!Number.isFinite(limpers) || limpers < 1) return null;
+  const bucket = limpBucketOf(limpers);
+  const cell = lc.positions?.[pf.heroPos]?.[String(bucket) as "1" | "2" | "3"];
+  if (!cell) return null;
+  const hc = handClassOf(input.hero[0], input.hero[1]);
+  let raise = Math.min(1, Math.max(0, classWeightsOf(cell.raise).get(hc) ?? 0));
+  let passive = Math.min(1, Math.max(0, classWeightsOf(cell.call).get(hc) ?? 0));
+  if (raise + passive > 1) {
+    // 数据把同一类别同时写进两个动作：按比例缩到总和 1，保证频率合法
+    const scale = 1 / (raise + passive);
+    raise *= scale;
+    passive *= scale;
+  }
+  const freqs: Record<string, number> = {};
+  if (pf.heroPos === "BB") {
+    // 大盲面对溜入从不弃牌：加注以外的频率全部过牌
+    if (raise > 0) freqs.raise = raise;
+    freqs.check = 1 - raise;
+  } else {
+    if (raise > 0) freqs.raise = raise;
+    if (passive > 0) freqs.call = passive;
+    freqs.fold = 1 - raise - passive;
+  }
+  return { ruleId: `pf-limp-${pf.heroPos}-${bucket}`, bucket, freqs };
+}
+
+/** 隔离加注尺度（本街加到的 bb 数）= raiseToBaseBb + raisePerLimperBb × 溜入人数。 */
+function limpedRaiseToBb(config: HeuristicsConfig, bucket: number): number {
+  const base = config.limped?.raiseToBaseBb ?? 3;
+  const per = config.limped?.raisePerLimperBb ?? 1;
+  return base + per * bucket;
+}
+
 /**
  * L4 启发式建议（PLAN 7.5）。
  * 流程：算特征（equity/SPR/赔率）→ 依序命中规则 → 先应用阈值偏移 →
@@ -358,6 +471,8 @@ export function suggestActionL4(
     continueCall = sets.call.has(cls);
     continueAggro = sets.aggro.has(cls);
   }
+  // 溜入底池（T-43）：位置 × 类 × 溜入人数表；命中时接管 pf-base-* 兜底
+  const limpedSpot = street === "preflop" ? resolveLimpedSpot(input, config) : null;
   const f: Features = {
     equity,
     neededEquity,
@@ -375,8 +490,10 @@ export function suggestActionL4(
     continueAggro,
   };
 
-  // 1) 命中规则（按表内顺序）
-  const fired = config.rules.filter((r) => condMet(r.when, f));
+  // 1) 命中规则（按表内顺序）；溜入表命中时 pf-base-* 固定兜底不生效（由表接管）
+  const fired = config.rules.filter(
+    (r) => condMet(r.when, f) && !(limpedSpot !== null && r.id.startsWith("pf-base-")),
+  );
 
   // 2) 阈值偏移（在生成基准频率之前全部应用）
   const d = { ...config.defaults };
@@ -385,7 +502,9 @@ export function suggestActionL4(
 
   // 3) 基准频率
   const freqs = new Map<string, number>();
-  if (street === "preflop") {
+  if (limpedSpot) {
+    for (const [k, v] of Object.entries(limpedSpot.freqs)) freqs.set(k, v);
+  } else if (street === "preflop") {
     // 翻前 L4（未覆盖局面）：默认保守——面对下注以弃牌为主，无人下注过牌。
     // 具体收紧线（冷对 3bet+ / 4bet+ / 5bet+ 的顶端继续集）由 yaml 翻前规则给。
     freqs.set(facing === "bet" ? "fold" : "check", 1);
@@ -468,26 +587,37 @@ export function suggestActionL4(
   }
   reasons.push(renderReason("heuristic.l4", params, reasonTable));
 
+  // 隔离加注尺度（筹码）：3bb + 每个溜入者 1bb，和 L4 输出的 to（本街总额）同口径
+  const raiseTo =
+    limpedSpot !== null
+      ? Math.round(limpedRaiseToBb(config, limpedSpot.bucket) * input.bigBlind)
+      : undefined;
   const actions: ActionStat[] = [...freqs.entries()].map(([k, fq]) => ({
-    action: viewOf(k, pot, effStack, toCall),
+    action: viewOf(k, pot, effStack, toCall, raiseTo),
     freq: fq,
     ev: null,
   }));
   return {
     source: "L4",
-    suggested: viewOf(suggestKey!, pot, effStack, toCall),
+    suggested: viewOf(suggestKey!, pot, effStack, toCall, raiseTo),
     actions,
     freqs: Object.fromEntries(freqs),
     reasons,
-    firedRules: fired.map((r) => r.id),
+    firedRules: [...fired.map((r) => r.id), ...(limpedSpot !== null ? [limpedSpot.ruleId] : [])],
     equity,
     spr,
   };
 }
 
-/** HeuristicResult → SpotStrategy（source L4，approximations 含「启发式」）。 */
+/**
+ * HeuristicResult → SpotStrategy（source L4，approximations 含「启发式」）。
+ * 溜入表命中时额外标「溜入底池启发式表」：explain 层据此用溜入专门的理由模板。
+ */
 export function heuristicSpot(res: HeuristicResult, ctx: { pot: number; bigBlind: number }): SpotStrategy {
-  return spotFromActions("L4", res.actions, ctx, { approximations: ["启发式"] });
+  const limped = res.firedRules.some((id) => id.startsWith("pf-limp-"));
+  return spotFromActions("L4", res.actions, ctx, {
+    approximations: limped ? ["启发式", "溜入底池启发式表"] : ["启发式"],
+  });
 }
 
 // ── 解库校准辅助（scripts/bench/calibrate-heuristics.mts 用）─────
@@ -596,6 +726,57 @@ export function evLossVsSolution(
   return l4ev === null ? null : solverMixedEv - l4ev;
 }
 
+// ── 溜入局面识别（公开事件，T-43）────────────────────────────
+
+/** 溜入局面信息（PLAN 7.5「溜入底池」）。 */
+export interface LimpedPreflopInfo {
+  /** hero 之前平跟的非盲注座位数（≥1）。 */
+  limpers: number;
+  /** hero 的 6max 位置；没有 hand-start 或人数不在 2..6 时缺省。 */
+  heroPos?: Position6;
+  /** 表用的溜入人数桶：1 / 2 / 3（3+ 合并）。 */
+  bucket: 1 | 2 | 3;
+}
+
+/**
+ * 从公开事件识别溜入局面（只读 Observation，不依赖任何底牌）：
+ * 翻前、本街 0 次 bet/raise、hero 之前有 ≥1 个非盲注座位平跟（call）。
+ * - 盲注座位（post-blind 事件）的跟注不算溜入者：小盲补齐、大盲过牌都不算。
+ * - hero 自己不算；hero 在盲注位（如大盲看选项）也照常按 hero 之前的人数算。
+ * - 溜入后有人加注 → 不是溜入局面，返回 null。
+ */
+export function limpedPreflopInfo(obs: Observation): LimpedPreflopInfo | null {
+  if (obs.street !== "preflop") return null;
+  const blindSeats = new Set<number>();
+  const callSeats = new Set<number>();
+  let raises = 0;
+  for (const e of obs.events) {
+    if (e.type === "post-blind") blindSeats.add(e.seat);
+    else if (e.type === "action" && e.street === "preflop") {
+      if (e.action.type === "bet" || e.action.type === "raise") raises++;
+      else if (e.action.type === "call") callSeats.add(e.seat);
+    }
+  }
+  if (raises > 0) return null;
+  let limpers = 0;
+  for (const seat of callSeats) if (seat !== obs.seat && !blindSeats.has(seat)) limpers++;
+  if (limpers < 1) return null;
+  let heroPos: Position6 | undefined;
+  const start = obs.events.find((e) => e.type === "hand-start");
+  if (start && start.type === "hand-start") {
+    try {
+      heroPos = positionOf(obs.seat, obs.button, start.seats.map((s) => s.seat));
+    } catch {
+      /* 人数不在 2..6：位置缺失，调用方保持原兜底 */
+    }
+  }
+  return {
+    limpers,
+    ...(heroPos !== undefined ? { heroPos } : {}),
+    bucket: limpBucketOf(limpers),
+  };
+}
+
 /**
  * 从 Observation 组装 HeuristicInput（各对手范围由调用方给出，顺序按座位号）。
  * toCall 取 obs.legal.callAmount；effStack 由引擎内部 min(hero, 对手最大筹码） 处理。
@@ -646,6 +827,7 @@ export function heuristicInputFromObservation(
   };
   // 翻前上下文：加注次数、hero 是否冷跟、位置（供 pf 规则与继续集用）
   if (obs.street === "preflop") {
+    const limped = limpedPreflopInfo(obs);
     const acts = obs.events.filter(
       (e): e is Extract<typeof e, { type: "action" }> =>
         e.type === "action" && e.street === "preflop",
@@ -669,6 +851,7 @@ export function heuristicInputFromObservation(
       heroCold: !acts.some((e) => e.seat === obs.seat),
       ...(heroPos !== undefined ? { heroPos } : {}),
       ...(lastRaiserPos !== undefined ? { lastRaiserPos } : {}),
+      ...(limped !== null ? { limpers: limped.limpers } : {}),
     };
   }
   return out;
