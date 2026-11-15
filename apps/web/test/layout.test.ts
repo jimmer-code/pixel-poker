@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { integerScale, layoutFor } from "../src/game/layout";
+import { layoutFor } from "../src/game/layout";
 import { readDebugOptions } from "../src/debug";
 
 describe("布局切换", () => {
@@ -12,14 +12,6 @@ describe("布局切换", () => {
     expect(layoutFor(1024, 768)).toBe("pc");
     expect(layoutFor(900, 1100)).toBe("tablet");
     expect(layoutFor(1000, 1000)).toBe("tablet");
-  });
-
-  it("像素画布取整数倍缩放", () => {
-    expect(integerScale("pc", 1280, 800)).toBe(2);
-    expect(integerScale("tablet", 856, 682)).toBe(2);
-    expect(integerScale("tablet", 800, 600)).toBe(1);
-    expect(integerScale("mobile", 375, 812)).toBe(1);
-    expect(integerScale("mobile", 600, 1000)).toBe(2);
   });
 });
 

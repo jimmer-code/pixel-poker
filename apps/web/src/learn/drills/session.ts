@@ -149,11 +149,3 @@ export function conceptsOfDrill(drill: Drill): string[] {
       return ["river", "river.blocker"];
   }
 }
-
-/** 题面里的牌：从 meta 读，统一走 evaluator 的两字符牌。 */
-export function cardsFromMeta(value: string | undefined): string[] {
-  if (!value) return [];
-  const out: string[] = [];
-  for (let i = 0; i + 1 < value.length; i += 2) out.push(value.slice(i, i + 2));
-  return out;
-}

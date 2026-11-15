@@ -184,15 +184,6 @@ function sum(range: readonly WeightedCombo[]): number {
   return s;
 }
 
-/** 两个范围里「两者都在」的组合数（对比用）。 */
-export function overlapCombos(a: readonly WeightedCombo[], b: readonly WeightedCombo[]): number {
-  const key = (wc: WeightedCombo): string => `${wc.cards[0]}${wc.cards[1]}`;
-  const setB = new Set(b.map(key));
-  let n = 0;
-  for (const wc of a) if (wc.weight > 0 && setB.has(key(wc))) n += wc.weight;
-  return n;
-}
-
 // ───────────────────────── 权益分布（PLAN 6.5.7）─────────────────────────
 
 export interface EquityBin {

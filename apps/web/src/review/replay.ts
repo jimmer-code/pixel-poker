@@ -316,17 +316,3 @@ export function villainRangeOf(d: ReplayDecision): import("@pp/evaluator").Weigh
   }
   return [];
 }
-
-/** 决策点里频率最高的动作（"GTO 最常选"）。 */
-export function bestActionOf(actions: readonly StrategyActionView[]): StrategyActionView | null {
-  let best: StrategyActionView | null = null;
-  let bestFreq = -Infinity;
-  for (const a of actions) {
-    const f = (a as StrategyActionView & { freq?: number }).freq ?? 0;
-    if (f > bestFreq) {
-      best = a;
-      bestFreq = f;
-    }
-  }
-  return best;
-}

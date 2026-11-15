@@ -233,26 +233,6 @@
   line-height: 1.6;
 }
 
-.learn-empty {
-  padding: 28px 16px;
-  border: 1px dashed var(--edge-soft);
-  text-align: center;
-  color: var(--ink-3);
-}
-
-.learn-empty b {
-  display: block;
-  margin-bottom: 6px;
-  color: var(--ink);
-  font-size: 12px;
-}
-
-.learn-empty p {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.7;
-}
-
 .learn-foot-note {
   max-width: 820px;
   margin: 14px auto 0;
@@ -1202,75 +1182,6 @@
   margin: 0 auto;
 }
 
-.learn-wrong-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.learn-wrong-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--brass-faint);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-
-.learn-wrong-main {
-  min-width: 0;
-  flex: 1;
-}
-
-.learn-wrong-title {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-}
-
-.learn-wrong-title b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.learn-badge {
-  padding: 0 4px;
-  border: 1px solid currentColor;
-  font-size: 12px;
-  line-height: 14px;
-  white-space: nowrap;
-}
-
-.learn-badge.due {
-  color: var(--brass);
-}
-
-.learn-badge.later {
-  color: var(--ink-3);
-}
-
-.learn-wrong-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin-top: 3px;
-  color: var(--ink-3);
-  font-size: 12px;
-}
-
-.learn-wrong-due {
-  margin-top: 3px;
-  color: var(--ink-2);
-  font-size: 12px;
-}
-
 /* ---------- 手册目录 ---------- */
 
 .learn-handbook {
@@ -2153,17 +2064,6 @@
 
 .learn-screen[data-layout="mobile"] .learn-accuracy b {
   font-size: 36px;
-}
-
-.learn-screen[data-layout="mobile"] .learn-wrong-item {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 7px;
-  padding: 8px 9px;
-}
-
-.learn-screen[data-layout="mobile"] .learn-wrong-item .learn-btn {
-  align-self: flex-end;
 }
 
 .learn-screen[data-layout="mobile"] .learn-book-grid {

@@ -1,4 +1,4 @@
-/* 联机模式样式：沿用单机的像素配色和通用组件（.btn/.tag/.topbar/.game-main/.action-bar）。 */
+/* 联机模式样式：牌桌与按钮区复用 table/ 组件，这里只管大厅、房间面板和联机专属提示。 */
 
 .online-screen {
   position: relative;
@@ -627,10 +627,6 @@
 
 /* ---------- 牌桌 ---------- */
 
-.online-table .game-main {
-  padding-bottom: 0;
-}
-
 .online-turn-strip {
   flex: 0 0 auto;
   display: flex;
@@ -643,13 +639,6 @@
   background: var(--surface-2);
   font-size: 11px;
   color: var(--ink-2);
-}
-
-.online-turn-side {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  white-space: nowrap;
 }
 
 .online-offline-note {
@@ -823,10 +812,6 @@
   font-size: 10px;
 }
 
-.online-screen[data-layout="mobile"] .online-turn-side {
-  gap: 6px;
-}
-
 .online-screen[data-layout="mobile"] .topbar .blinds,
 .online-screen[data-layout="mobile"] .topbar .online-net {
   display: none;
@@ -885,17 +870,10 @@
 }
 
 /* 手机操作栏：金额只显示数字，避免「筹码」被挤到屏幕外 */
-.online-screen[data-layout="mobile"] .amount-box {
-  padding: 2px 4px;
-}
-
-.online-screen[data-layout="mobile"] .amount-unit {
-  display: none;
-}
 
 /* Salon surface overrides */
 .online-screen { background: var(--bg-1); color: var(--ivory); }
-.online-card, .room-panel, .seat-grid, .online-menu-card { background: var(--bg-2); border-color: var(--brass-faint); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.online-card { background: var(--bg-2); border-color: var(--brass-faint); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
 
 /* 2026-11-15 联机桌换成 DOM 牌桌（PLAN 10.1） */
 .online-table .online-turn-strip { border: 0; background: transparent; padding: 0 2px 8px; min-height: 0; font-size: 12.5px; color: var(--ivory-3); }

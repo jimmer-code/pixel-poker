@@ -37,8 +37,3 @@ export function ensureExplainData(): boolean {
   registered = true;
   return true;
 }
-
-/** 测试用：重置注册状态。 */
-export function resetExplainDataForTest(): void {
-  registered = false;
-}

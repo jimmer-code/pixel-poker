@@ -10,7 +10,6 @@ const ROSTER_KEY = "pixel-poker.table-roster";
 const RESET_STACKS_KEY = "pixel-poker.reset-stacks-each-hand";
 const COACH_MODE_KEY = "pixel-poker.coach-mode";
 const COACH_ASSIST_KEY = "pixel-poker.coach-assist";
-const COACH_FAMILIARITY_KEY = "pixel-poker.coach-familiarity";
 
 export type CoachMode = "simple" | "pro";
 export type AssistLevel = "L1" | "L2" | "L3";
@@ -70,22 +69,6 @@ export function loadCoachAssist(): AssistLevel {
 export function saveCoachAssist(level: AssistLevel): void {
   try {
     globalThis.localStorage?.setItem(COACH_ASSIST_KEY, level);
-  } catch {
-    // 隐私模式禁用 localStorage 时使用当前会话的状态
-  }
-}
-
-export function hasCoachFamiliarity(): boolean {
-  try {
-    return globalThis.localStorage?.getItem(COACH_FAMILIARITY_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-export function saveCoachFamiliarity(): void {
-  try {
-    globalThis.localStorage?.setItem(COACH_FAMILIARITY_KEY, "1");
   } catch {
     // 隐私模式禁用 localStorage 时使用当前会话的状态
   }

@@ -807,4 +807,4 @@
 }
 
 /* Salon surface overrides */
-.vz-card, .viz-card, .vz-panel { background: var(--bg-2); border-color: var(--brass-faint); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.vz-panel { background: var(--bg-2); border-color: var(--brass-faint); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }

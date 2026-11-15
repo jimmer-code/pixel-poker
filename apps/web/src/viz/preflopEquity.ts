@@ -55,15 +55,3 @@ export async function ensurePreflopEquityTable(
     return new Map();
   }
 }
-
-/** 测试用：重置缓存。 */
-export function resetPreflopEquityTable(): void {
-  cached = null;
-  pending = null;
-}
-
-/** 单类别的档位（查表；没有表时按「弱牌」兜底）。 */
-export function preflopTierFor(hc: HandClass, table: PreflopEquityTable | null): PreflopTier {
-  const eq = table?.get(hc);
-  return eq === undefined ? "weak" : preflopTierOf(eq);
-}

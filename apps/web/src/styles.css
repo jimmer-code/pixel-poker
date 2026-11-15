@@ -200,7 +200,6 @@ small {
 }
 
 [data-number],
-.data-number,
 .tabular-nums {
   font-family: var(--font-data);
   font-variant-numeric: tabular-nums lining-nums;
@@ -242,8 +241,6 @@ small {
 
 /* ---------- Shared controls ---------- */
 
-
-
 .btn {
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -262,12 +259,6 @@ small {
   background: var(--brass);
   border-color: var(--brass);
   color: var(--bg-0);
-}
-
-.btn-danger {
-  background: var(--a-raise);
-  border-color: var(--a-raise);
-  color: var(--ivory);
 }
 
 .btn-ghost {
@@ -395,7 +386,6 @@ small {
   color: var(--bg-0);
   font-weight: 600;
 }
-
 
 /* ======================================================================
    App shell（2026-11-15 牌桌优先重做）

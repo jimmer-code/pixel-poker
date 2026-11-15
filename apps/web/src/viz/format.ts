@@ -69,11 +69,6 @@ export function actionClass(a: StrategyActionView): string {
   return "vz-f-bet-lg";
 }
 
-/** 一个动作是否算「进攻」（bet/raise/allin），范围优势统计用。 */
-export function isAggressive(a: StrategyActionView): boolean {
-  return a.kind === "bet" || a.kind === "raise" || a.kind === "allin";
-}
-
 export function pct(x: number, digits = 1): string {
   return `${(x * 100).toFixed(digits)}%`;
 }
