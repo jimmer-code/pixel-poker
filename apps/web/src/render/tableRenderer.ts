@@ -431,19 +431,19 @@ export class TableRenderer {
     const { table, plateW, plateH, width, height } = this.layout;
     let spot: { x: number; y: number };
     if (seat.isHero) {
-      const above = slot.y - (plateH / 2 + 24);
+      const above = slot.y - (plateH / 2 + 36);
       spot =
         above > 24
           ? { x: slot.x, y: above }
           : { x: slot.x, y: slot.y + plateH / 2 + 24 };
     } else if (slot.y < table.cy - table.ry * 0.45) {
       // Top seats send their cards toward the table center, below the nameplate.
-      spot = { x: slot.x, y: slot.y + plateH / 2 + 18 };
+      spot = { x: slot.x, y: slot.y + plateH / 2 + 24 };
     } else if (slot.x < table.cx) {
       // Side seats send their cards beside the plate, never through its text.
-      spot = { x: slot.x + plateW / 2 + 18, y: slot.y };
+      spot = { x: slot.x + plateW / 2 + 18 + 30, y: slot.y };
     } else {
-      spot = { x: slot.x - plateW / 2 - 18, y: slot.y };
+      spot = { x: slot.x - plateW / 2 - 18 - 30, y: slot.y };
     }
     const marginX = seat.isHero ? 38 : 22;
     const marginY = seat.isHero ? 20 : 14;
@@ -531,7 +531,7 @@ export class TableRenderer {
         // 自己座位的倒计时/状态不能被自己的手牌盖住：放在手牌的另一侧。
         const spot = this.cardSpot(seat, slot);
         const plateTop = slot.y - plateH / 2;
-        const cardHalf = seat.holeCards ? 15 : 0;
+        const cardHalf = seat.holeCards ? (this.mode === "mobile" ? 29 : 30) : 0;
         const absoluteY =
           spot.y < slot.y ? spot.y - cardHalf - 12 : spot.y + cardHalf + 12;
         hintY = absoluteY - plateTop;
@@ -608,6 +608,23 @@ export class TableRenderer {
   }
 
   /** 本街下注只显示金额，筹码图形由数字语义替代。 */
+  private betSpot(seat: SeatView, slot: SeatSlot): { x: number; y: number } {
+    const { table, plateW, plateH } = this.layout;
+    if (!seat.isHero && slot.y < table.cy - table.ry * 0.45) {
+      // 顶部座位：发牌牌面在名牌下方，下注数字再向桌心错开一段。
+      return { x: slot.x, y: slot.y + plateH / 2 + 24 + 40 + 14 };
+    }
+    if (!seat.isHero && slot.x < table.cx) {
+      // 左侧座位：数字朝桌心，但要越过整组牌面。
+      return { x: slot.x + plateW / 2 + 18 + 60 + 16, y: slot.y };
+    }
+    if (!seat.isHero && slot.x > table.cx) {
+      return { x: slot.x - plateW / 2 - 18 - 60 - 16, y: slot.y };
+    }
+    const dir = unitToward({ x: table.cx, y: table.cy }, slot);
+    return { x: slot.x + dir.x * 74, y: slot.y + dir.y * 74 };
+  }
+
   private drawBetChips(
     view: GameView,
     seat: SeatView,
@@ -617,9 +634,7 @@ export class TableRenderer {
     if (!this.content || seat.committedThisStreet <= 0) return;
     const slot = this.layout.seats[seat.seat];
     if (!slot) return;
-    const dir = unitToward({ x: this.layout.table.cx, y: this.layout.table.cy }, slot);
-    const bx = slot.x + dir.x * 74;
-    const by = slot.y + dir.y * 74;
+    const { x: bx, y: by } = this.betSpot(seat, slot);
     const bet = new Container();
     const amount = makeText(`${seat.committedThisStreet}`, COLORS.cream, 13, "right", "700");
     const unit = makeText("bb", COLORS.gold, 9, "left", "600");
@@ -649,6 +664,8 @@ export class TableRenderer {
         seat: seat.seat,
         plate: { x: slot.x - plateW / 2, y: slot.y - plateH / 2, width: plateW, height: plateH },
         cards: seat.holeCards || seat.hasHoleCards ? { x: spot.x - cardW, y: spot.y - cardH / 2, width: cardW * 2 + 3, height: cardH } : null,
+        button: seat.isButton ? { x: slot.x + plateW / 2 - 16, y: slot.y - plateH / 2 - 8, width: 14, height: 14 } : null,
+        bet: seat.committedThisStreet > 0 ? (() => { const bet = this.betSpot(seat, slot); return { x: bet.x - 30, y: bet.y - 12, width: 60, height: 24 }; })() : null,
       };
     });
     const debug = {

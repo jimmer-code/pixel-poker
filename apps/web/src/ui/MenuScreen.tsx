@@ -85,7 +85,7 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, 
             <LeakReport onPractice={onPractice} />
           </div>
           <div className="menu-insight menu-insight-curve" data-testid="loss-curve-placeholder">
-            <div className="menu-insight-head"><span className="menu-insight-label">近 7 天每决策平均亏损</span><span className="menu-insight-unit">bb / 决策</span></div>
+            <div className="menu-insight-head"><h2>近 7 天每决策平均亏损</h2><span className="menu-insight-unit">bb / 决策</span></div>
             <LossCurve logs={logs} />
           </div>
         </section>

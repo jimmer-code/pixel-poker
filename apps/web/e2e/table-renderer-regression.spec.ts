@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { installHudStub } from "./hud-stub";
 
 type Box = { x: number; y: number; width: number; height: number };
 type TableDebug = {
   canvas: Box;
   board: Box[];
   pot: Box;
-  seats: { plate: Box; cards: Box | null }[];
+  seats: { plate: Box; cards: Box | null; button: Box | null; bet: Box | null }[];
 };
 
 const VIEWPORTS = [
@@ -16,6 +17,7 @@ const VIEWPORTS = [
 ];
 
 test("Pixi 牌桌回归：牌角有墨色、底池不压牌、座位不出画布", async ({ page }) => {
+  await installHudStub(page);
   for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport);
     await page.goto("/?autoplay=40&speed=max&seed=5&hold=showdown");
@@ -65,9 +67,18 @@ test("Pixi 牌桌回归：牌角有墨色、底池不压牌、座位不出画布
       const intersects = (a: Box, b: Box): boolean =>
         a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
       const cards = [...debug.board, ...debug.seats.flatMap((seat) => seat.cards ? [seat.cards] : [])];
+      const seatCollisions = debug.seats.flatMap((seat) => {
+        if (!seat.cards) return [];
+        return [
+          intersects(seat.cards, seat.plate),
+          seat.button ? intersects(seat.cards, seat.button) : false,
+          seat.bet ? intersects(seat.cards, seat.bet) : false,
+        ];
+      });
       return {
         cardContrast: cards.map(contrastFor),
         potOverlapsBoard: debug.board.some((card) => intersects(debug.pot, card)),
+        cardsOverlapSeatChrome: seatCollisions.some(Boolean),
         boxesInside: debug.seats.every(({ plate, cards: seatCards }) =>
           plate.x >= 0 && plate.y >= 0 && plate.x + plate.width <= debug.canvas.width && plate.y + plate.height <= debug.canvas.height &&
           (!seatCards || (seatCards.x >= 0 && seatCards.y >= 0 && seatCards.x + seatCards.width <= debug.canvas.width && seatCards.y + seatCards.height <= debug.canvas.height))),
@@ -76,6 +87,20 @@ test("Pixi 牌桌回归：牌角有墨色、底池不压牌、座位不出画布
 
     expect(audit.cardContrast.every((value) => value > 0.01), `${viewport.width}x${viewport.height} cards have readable corner ink`).toBe(true);
     expect(audit.potOverlapsBoard, `${viewport.width}x${viewport.height} pot overlaps board`).toBe(false);
+    expect(audit.cardsOverlapSeatChrome, `${viewport.width}x${viewport.height} cards overlap nameplate/bet/button`).toBe(false);
     expect(audit.boxesInside, `${viewport.width}x${viewport.height} seat/card box clipped`).toBe(true);
+
+    await page.goto("/?seed=3&speed=max");
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.getByTestId("start-game").click();
+    await page.getByTestId("roster-start").click();
+    await page.waitForSelector("[data-testid=action-bar][data-waiting=true]");
+    const bars = await page.locator(".inlay-wrap").evaluateAll((nodes) => nodes.map((node) => {
+      const wrap = node.getBoundingClientRect();
+      const track = node.querySelector(".inlay-track")?.getBoundingClientRect();
+      return track ? track.width / Math.max(1, wrap.width) : 0;
+    }));
+    if (bars.length > 0) expect(bars.every((ratio) => ratio >= 0.9), `${viewport.width}x${viewport.height} inlay should fill its container`).toBe(true);
   }
 });

@@ -90,8 +90,16 @@ export function CoachPanel({
           </span>
         </div>
         <div className="hud-compact-summary">
-          <b>{view.coachPending ? "正在计算建议…" : masked ? "先猜：你的胜率大约几成？" : explanation?.headline ?? "等待下一次决策"}</b>
-          {explanation && !masked ? <FrequencyBar explanation={explanation} simple selectedAction={review?.heroAction.kind} /> : null}
+          <b>
+            {view.result
+              ? `本手 ${signedBb(view.result.heroProfitBb ?? 0)} · ${view.result.byFold ? "收下底池" : "摊牌"}`
+              : view.coachPending
+                ? "正在计算建议…"
+                : masked
+                  ? "先猜：你的胜率大约几成？"
+                  : explanation?.headline ?? "等待下一次决策"}
+          </b>
+          {explanation && !masked && !view.result ? <FrequencyBar explanation={explanation} simple selectedAction={review?.heroAction.kind} /> : null}
         </div>
         <button type="button" className="hud-grip" data-testid="hud-grip" onClick={onExpand} aria-label="展开教练面板">
           <span />
@@ -260,6 +268,7 @@ function makeFreqNumber(segment: { kind: ActionKind; freq: number; label: string
 
 function formatPercent(value: number): string { return `${(value * 100).toFixed(1)}%`; }
 function formatEv(value: number): string { return `${value >= 0 ? "+" : ""}${value.toFixed(1)}`; }
+function signedBb(value: number): string { return `${value >= 0 ? "+" : ""}${value.toFixed(2)}bb`; }
 
 function ChainStepView({ step, index, numbers, ledgerOpen, onLedger, onNumber, onTerm }: { step: NonNullable<GameView["explanation"]>["chain"][number]; index: number; numbers: Record<string, NumberRef>; ledgerOpen: boolean; onLedger: () => void; onNumber: (number: NumberRef) => void; onTerm: (term: string) => void }) {
   return (

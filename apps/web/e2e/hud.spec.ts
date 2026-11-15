@@ -44,6 +44,13 @@ test("简明 HUD 展开推理链、数字公式、专业浮层和行动后点评
   await page.getByTestId("coach-mode-pro").click();
   await expect(page.getByTestId("hud-frequency")).toBeVisible();
   await expect(page.getByTestId("hud-frequency")).toContainText("+");
+  const inlayRatios = await page.locator(".inlay-wrap").evaluateAll((nodes) => nodes.map((node) => {
+    const wrap = node.getBoundingClientRect();
+    const track = node.querySelector(".inlay-track")?.getBoundingClientRect();
+    return track ? track.width / Math.max(1, wrap.width) : 0;
+  }));
+  expect(inlayRatios.length).toBeGreaterThan(0);
+  expect(inlayRatios.every((ratio) => ratio >= 0.9)).toBe(true);
   await page.screenshot({ path: "e2e/screenshots/hud/pc-pro.png" });
   await page.getByTestId("pro-view-button").click();
   await expect(page.getByRole("dialog", { name: "专业视图" })).toBeVisible();
@@ -65,6 +72,21 @@ test("L1 行动前隐藏 HUD，行动后仍显示点评卡", async ({ page }) =>
   await expect(page.getByTestId("hud-hidden")).toBeVisible();
   await page.getByTestId("btn-call").click();
   await expect(page.getByTestId("review-card")).toBeVisible();
+});
+
+test("熟悉度提示只在首次选择出现，下一手与刷新后保持隐藏", async ({ page }) => {
+  await installHudStub(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await startTable(page);
+  await expect(page.getByTestId("coach-familiarity")).toHaveCount(0);
+  const firstHand = Number((await page.getByTestId("hand-count").innerText()).replace(/\D/g, ""));
+  await finishUntilNextHand(page, firstHand);
+  await expect(page.getByTestId("coach-familiarity")).toHaveCount(0);
+  await page.reload();
+  await page.getByTestId("start-game").click();
+  await page.getByTestId("roster-start").click();
+  await page.waitForSelector("[data-testid=action-bar][data-waiting=true]");
+  await expect(page.getByTestId("coach-familiarity")).toHaveCount(0);
 });
 
 test("手机抽屉半展开、上拉全屏、下拉回半展开，牌桌和手牌区域保持可见", async ({ page }) => {

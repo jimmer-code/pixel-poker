@@ -23,10 +23,11 @@
 .board-count button:last-child { border-right:0; }
 .board-count button.on { background:var(--brass); color:var(--bg-0); }
 .card-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
-.card-pick { min-height:48px; border:1px solid var(--brass-soft); border-radius:var(--radius-sm); background:#17231e; color:var(--ivory); display:flex; align-items:center; justify-content:center; gap:3px; font:600 var(--text-sm)/1 var(--font-data); transition:background-color var(--duration-fast) var(--ease-out),border-color var(--duration-fast) var(--ease-out); }
-.card-pick:hover:not(:disabled) { border-color:var(--brass); background:#20352b; }
+.card-pick { min-height:48px; border:1px solid var(--brass-soft); border-radius:var(--radius-sm); background:var(--ivory); color:var(--bg-0); display:flex; align-items:center; justify-content:center; gap:3px; font:600 var(--text-sm)/1 var(--font-data); transition:background-color var(--duration-fast) var(--ease-out),border-color var(--duration-fast) var(--ease-out); }
+.card-pick:hover:not(:disabled) { border-color:var(--brass); background:#fff8e8; }
 .card-pick:disabled { opacity:.3; }
-.card-pick.used { background:var(--bg-0); color:var(--ivory-4); }
+.card-pick.used { background:var(--bg-0); color:var(--ivory-2); opacity:.72; }
+.card-pick.used .suit-s { color:var(--ivory-2); }
 .calc-seg { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:10px; border:1px solid var(--brass-faint); border-radius:var(--radius-sm); overflow:hidden; }
 .calc-seg button { min-height:44px; padding:8px 6px; border-right:1px solid var(--brass-faint); background:var(--bg-1); color:var(--ivory-2); font-size:var(--text-sm); }
 .calc-seg button:last-child { border-right:0; }
