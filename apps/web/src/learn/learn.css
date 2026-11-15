@@ -586,6 +586,11 @@
   color: var(--ink);
 }
 
+/* Spades on ivory card faces use the dark spade ink; inline text stays ivory. */
+.learn-pcard.learn-suit-s {
+  color: var(--s-s);
+}
+
 .learn-suit-h {
   color: var(--s-h);
 }
@@ -1102,17 +1107,12 @@
 }
 
 .learn-num {
-  border: 1px solid var(--accent);
-  background: rgba(217, 95, 43, 0.08);
-  color: var(--a-raise);
+  border: 1px solid var(--brass-faint);
+  background: var(--bg-2);
+  color: var(--brass);
   padding: 1px 5px;
   font-size: 12px;
   line-height: 1.5;
-  border-bottom: 1px solid var(--accent);
-}
-
-.learn-num:hover {
-  background: rgba(217, 95, 43, 0.18);
 }
 
 .learn-schedule {
@@ -1737,7 +1737,7 @@
 
 .learn-concept-bar {
   position: relative;
-  height: 9px;
+  height: 6px;
   margin-top: 2px;
   border: 1px solid var(--brass-faint);
   background: var(--surface-2);
@@ -1749,13 +1749,15 @@
   background: var(--a-call);
 }
 
-.learn-concept-bar > span {
-  position: absolute;
-  right: 3px;
-  top: -1px;
+.learn-concept-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.learn-concept-score {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-2);
-  font-size: 12px;
-  line-height: 9px;
 }
 
 /* ---------- 算式弹窗 ---------- */
@@ -2355,7 +2357,7 @@
 }
 
 .learn-deck-cell.learn-suit-s:not(.picked):not(.out):not(.dead) {
-  color: var(--ink);
+  color: var(--s-s);
 }
 
 .learn-deck-cell.dead {
