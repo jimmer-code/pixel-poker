@@ -68,11 +68,21 @@ describe("NoviceBot 固定局面", () => {
       pot: 100,
       legal: { seat: 0, canFold: true, canCheck: true, callAmount: 0, betRange: { kind: "bet", min: 10, max: 1000 } },
     });
+    // T-40 起 tell 尺度有 20% 反尺度抖动（强牌偶尔小注），单次抽样会被它干扰，
+    // 所以改成比较多手均值：均值上仍然是强牌远大于弱牌。
     const rng = seededRng(1);
-    const a = alwaysBet.decide(monsterObs, rng).action;
-    const b = alwaysBet.decide(weakObs, rng).action;
-    if (a.type !== "bet" || b.type !== "bet") throw new Error("expected bets");
-    expect(a.to).toBeGreaterThan(b.to); // 95 vs 30 左右
+    const meanTo = (obs: Observation, n: number): number => {
+      let sum = 0;
+      for (let i = 0; i < n; i++) {
+        const a = alwaysBet.decide(obs, rng).action;
+        if (a.type !== "bet") throw new Error("expected bet");
+        sum += a.to;
+      }
+      return sum / n;
+    };
+    const big = meanTo(monsterObs, 400); // 约 0.8×95 + 0.2×25
+    const small = meanTo(weakObs, 800); // 约 0.8×30 + 0.2×65
+    expect(big).toBeGreaterThan(small + 25);
   });
 
   it("坚果弃牌率为 0：同花顺/四条面对任何下注绝不弃牌", () => {

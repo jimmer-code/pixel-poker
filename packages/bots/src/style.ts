@@ -146,10 +146,23 @@ interface FallbackPreflop {
 
 type Strength = "monster" | "strong" | "medium" | "weak" | "air";
 const STRENGTH_IDX: Record<Strength, number> = { air: 0, weak: 1, medium: 2, strong: 3, monster: 4 };
+/** tell 尺度的反尺度映射：强牌小注、诈唬大注（中等牌保持原尺度） */
+const REVERSE_SIZING: Record<Strength, Strength> = {
+  monster: "air",
+  strong: "weak",
+  medium: "medium",
+  weak: "strong",
+  air: "monster",
+};
 
 interface PostflopCfg {
   /** 没人下注时各强度主动下注概率（含诈唬） */
   betProb: Record<Strength, number>;
+  /**
+   * 翻牌圈 c-bet 加成：自己是翻前最后加注者、且前面没人下注时，各强度下注概率额外加这么多。
+   * 只作用在翻牌圈，把「翻前加注者不持续下注」的整体被动感拉回真人区间（见 T-40 校准）。
+   */
+  cbetBoost: number;
   /** 面对下注时各强度的 raise/call */
   facing: Record<Strength, Probs>;
   /** 河牌诈唬系数：weak/air 的河牌下注概率乘上它（岩石 ≈0.1 几乎不诈唬） */
@@ -165,6 +178,11 @@ interface PostflopCfg {
   riverCall: Record<Strength, number>;
   /** 河牌纯空气跟注上限（再鱼也不会拿空气一直跟大注）。 */
   riverAirCap: number;
+  /**
+   * 河牌面对 ≥ 半池的大注时，非 monster 的额外跟注折扣。
+   * 跟注站也要在「大注」面前收敛，否则河牌大注跟注率过高（T-40 问题 3）。
+   */
+  riverBigCallFactor: number;
   /** 转牌圈跟注系数（翻牌没弃、转牌顶不住就丢：控 WTSD） */
   turnCallFactor: number;
   /** 鱼：顶对当强牌打 */
@@ -180,6 +198,11 @@ interface PostflopCfg {
   sizingTell: boolean;
   /** tell 模式下各强度的 pot 倍率 */
   sizing: Record<Strength, number>;
+  /**
+   * tell 尺度下的「反尺度」概率：约这么多比例的注故意反着打（强牌小注、诈唬大注），
+   * 把一眼能看穿的尺度破绽打散成需要观察才能学的规律（T-40 问题 4）。
+   */
+  reverseSizingProb: number;
   /** clean 模式下可选的 pot 倍率（只由 rng 选） */
   cleanSizes: number[];
   /** 加注尺度 = 当前最高注 × 倍数 */
@@ -257,6 +280,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     },
     postflop: {
       betProb: { monster: 0.8, strong: 0.6, medium: 0.24, weak: 0.1, air: 0.05 },
+      cbetBoost: 0.24, // 紧弱也要持续下注：目标 c-bet 45–60%
       facing: {
         monster: { raise: 0.15, call: 0.82 },
         strong: { raise: 0.06, call: 0.7 },
@@ -269,6 +293,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
       callDown: 0,
       riverCall: { monster: 1, strong: 0.62, medium: 0.3, weak: 0.08, air: 0.01 },
       riverAirCap: 0.03,
+      riverBigCallFactor: 1,
       turnCallFactor: 0.27,
       topPairOvervalue: false,
       chaseDraws: false,
@@ -277,6 +302,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
       bigBetFactor: 0.65, // 大注折扣放轻：foldToCbet 少受对手尺度影响，波动收窄
       sizingTell: true,
       sizing: { monster: 0.9, strong: 0.6, medium: 0.45, weak: 0.3, air: 0.28 },
+      reverseSizingProb: 0.2,
       cleanSizes: [0.6],
       raiseMult: 2.5,
       overbetProb: 0,
@@ -314,6 +340,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     },
     postflop: {
       betProb: { monster: 0.9, strong: 0.8, medium: 0.62, weak: 0.52, air: 0.42 },
+      cbetBoost: 0.16, // 松凶：目标 c-bet 65–80%
       facing: {
         monster: { raise: 0.4, call: 0.6 },
         strong: { raise: 0.15, call: 0.72 },
@@ -326,6 +353,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
       callDown: 0,
       riverCall: { monster: 1, strong: 0.72, medium: 0.48, weak: 0.28, air: 0.12 },
       riverAirCap: 0.18,
+      riverBigCallFactor: 1,
       turnCallFactor: 0.45,
       topPairOvervalue: false,
       chaseDraws: false,
@@ -334,6 +362,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
       bigBetFactor: 0.68,
       sizingTell: false,
       sizing: { monster: 0.75, strong: 0.75, medium: 0.75, weak: 0.75, air: 0.75 },
+      reverseSizingProb: 0,
       cleanSizes: [0.6, 0.85, 1.1],
       raiseMult: 2.6,
       overbetProb: 0.15,
@@ -371,6 +400,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     },
     postflop: {
       betProb: { monster: 0.75, strong: 0.6, medium: 0.25, weak: 0.12, air: 0.06 },
+      cbetBoost: 0.1, // 被动跟注站：目标 c-bet 30–45%
       facing: {
         monster: { raise: 0.2, call: 0.8 },
         strong: { raise: 0.22, call: 0.85 },
@@ -382,7 +412,8 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
       wetBluff: 0,
       callDown: 0.05, // 河牌跟注站：WTSD 高
       riverCall: { monster: 1, strong: 0.82, medium: 0.68, weak: 0.45, air: 0.1 },
-      riverAirCap: 0.15,
+      riverAirCap: 0.04, // 纯空气对大注上限（T-40：≤8%）
+      riverBigCallFactor: 0.6, // 河牌 ≥ 半池大注收敛：跟注站也要怕大注
       turnCallFactor: 0.6,
       topPairOvervalue: true, // 角色绑定错误：顶对当强牌
       chaseDraws: true, // 角色绑定错误：不看赔率追听牌
@@ -391,11 +422,12 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
       bigBetFactor: 0.7, // 大注也不太会弃（追听牌）
       sizingTell: true,
       sizing: { monster: 0.85, strong: 0.6, medium: 0.4, weak: 0.3, air: 0.25 },
+      reverseSizingProb: 0.2,
       cleanSizes: [0.6],
       raiseMult: 2.5,
       overbetProb: 0,
     },
-    think: { fastMs: 500, baseMs: 1300, slowMs: 2600, jitterMs: 400, leakPerTier: 620 },
+    think: { fastMs: 500, baseMs: 1300, slowMs: 2100, jitterMs: 400, leakPerTier: 480 },
     tilt: { lossBb: 20, prob: 0.38, hands: 6 },
     exploit: 0.8,
   },
@@ -426,6 +458,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     },
     postflop: {
       betProb: { monster: 0.82, strong: 0.7, medium: 0.42, weak: 0.24, air: 0.2 },
+      cbetBoost: 0.22, // 紧凶：目标 c-bet 55–65%
       facing: {
         monster: { raise: 0.32, call: 0.68 },
         strong: { raise: 0.19, call: 0.75 },
@@ -438,6 +471,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
       callDown: 0,
       riverCall: { monster: 1, strong: 0.72, medium: 0.42, weak: 0.16, air: 0.03 },
       riverAirCap: 0.06,
+      riverBigCallFactor: 1,
       turnCallFactor: 0.36,
       topPairOvervalue: false,
       chaseDraws: false,
@@ -446,6 +480,7 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
       bigBetFactor: 0.5, // 同 rock：降低对手尺度差异带来的 foldToCbet 波动
       sizingTell: false,
       sizing: { monster: 0.66, strong: 0.66, medium: 0.66, weak: 0.66, air: 0.66 },
+      reverseSizingProb: 0,
       cleanSizes: [0.5, 0.66, 0.85, 1.1],
       raiseMult: 2.6,
       overbetProb: 0.05,
@@ -494,6 +529,8 @@ interface Ctx {
   liveOpponents: SeatIndex[];
   /** 本街最后一个攻击者（bet/raise）的座位，无则 -1 */
   lastAggressor: SeatIndex;
+  /** 自己是否是翻前最后加注者（c-bet 机会的判断依据，纯公开信息） */
+  isPfr: boolean;
 }
 
 function makeCtx(obs: Observation): Ctx {
@@ -502,12 +539,14 @@ function makeCtx(obs: Observation): Ctx {
   let callersVsRaise = 0;
   let checkedEarlier = false;
   let lastAggressor = -1;
+  let preflopAggressor = -1;
   for (const e of obs.events) {
     if (e.type !== "action") continue;
     if (e.street === "preflop") {
       if (e.action.type === "raise" || e.action.type === "bet") {
         preflopRaises++;
         lastAggressor = e.seat;
+        preflopAggressor = e.seat;
       } else if (e.action.type === "call" && e.seat !== obs.seat) {
         if (preflopRaises === 0) limpers++;
         else callersVsRaise++;
@@ -536,6 +575,7 @@ function makeCtx(obs: Observation): Ctx {
     bb: obs.bigBlind,
     liveOpponents,
     lastAggressor,
+    isPfr: preflopAggressor === obs.seat,
   };
 }
 
@@ -993,6 +1033,8 @@ export function createStyleBot(opts: {
         // 河牌诈唬率单独受 riverBluff 控制
         p = cfg.betProb[strength] * (cfg.riverBluff / 0.4) + mods.bluffAdd + tiltBoost * 0.1;
       }
+      // 翻牌圈 c-bet：翻前最后加注者、前面没人下注时整体更愿意持续下注
+      if (obs.street === "flop" && ctx.isPfr) p += cfg.cbetBoost;
       p = clamp01(p);
       const kind = pick(rng, [
         ["bet", p],
@@ -1023,8 +1065,13 @@ export function createStyleBot(opts: {
       call = strength === "monster"
         ? 1 - raise
         : clamp01(cfg.riverCall[strength] + cfg.callDown + tiltBoost * 0.1);
-      // 尺度越大越不敢跟：半池以上每多 1 倍底池跟注率降约 35%
-      if (strength !== "monster") call *= Math.max(0.35, 1 - 0.35 * Math.max(0, ctx.callAmount / Math.max(1, ctx.pot - ctx.callAmount) - 0.5));
+      const faceFrac = ctx.callAmount / Math.max(1, ctx.pot - ctx.callAmount);
+      if (strength !== "monster") {
+        // 尺度越大越不敢跟：半池以上每多 1 倍底池跟注率降约 35%
+        call *= Math.max(0.35, 1 - 0.35 * Math.max(0, faceFrac - 0.5));
+        // 半池以上的大注再额外收敛（跟注站也会尊重大注）
+        if (faceFrac >= 0.5) call *= cfg.riverBigCallFactor;
+      }
       if (strength === "air") call = Math.min(call, cfg.riverAirCap);
     }
     // 大注折扣（chaseDraws 的鱼对听牌部分不折扣）
@@ -1056,11 +1103,15 @@ export function createStyleBot(opts: {
     return { action: { type: "fold" }, strength };
   }
 
-  /** 翻后下注尺度：tell 跟牌力走，clean 由 rng 从固定档选（与牌力无关） */
+  /** 翻后下注尺度：tell 跟牌力走（含反尺度打散），clean 由 rng 从固定档选（与牌力无关） */
   function postflopBetSize(ctx: Ctx, strength: Strength, cfg: PostflopCfg, rng: Rng): number {
     if (cfg.overbetProb > 0 && rng.next() < cfg.overbetProb) return ctx.pot * 1.3;
+    let sizeKey = strength;
+    if (sizingTell && cfg.reverseSizingProb > 0 && rng.next() < cfg.reverseSizingProb) {
+      sizeKey = REVERSE_SIZING[sizeKey];
+    }
     const mult = sizingTell
-      ? cfg.sizing[strength]
+      ? cfg.sizing[sizeKey]
       : cfg.cleanSizes[Math.floor(rng.next() * cfg.cleanSizes.length)]!;
     return Math.max(ctx.bb, ctx.pot * mult);
   }
