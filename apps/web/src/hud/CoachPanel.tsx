@@ -91,7 +91,7 @@ export function CoachPanel({
         </div>
         <div className="hud-compact-summary">
           <b>{view.coachPending ? "正在计算建议…" : masked ? "先猜：你的胜率大约几成？" : explanation?.headline ?? "等待下一次决策"}</b>
-          {explanation && !masked ? <FrequencyBar explanation={explanation} simple /> : null}
+          {explanation && !masked ? <FrequencyBar explanation={explanation} simple selectedAction={review?.heroAction.kind} /> : null}
         </div>
         <button type="button" className="hud-grip" data-testid="hud-grip" onClick={onExpand} aria-label="展开教练面板">
           <span />
@@ -164,7 +164,7 @@ export function CoachPanel({
             <span data-testid="hud-reason">{explanation.reason}</span>
           </div>
 
-          <FrequencyBar explanation={explanation} simple={mode === "simple"} onNumber={setNumber} />
+          <FrequencyBar explanation={explanation} simple={mode === "simple"} onNumber={setNumber} selectedAction={review?.heroAction.kind} />
 
           {explanation.mantra ? (
             <div className="hud-mantra" data-testid="hud-mantra"><span>口诀</span><b>{explanation.mantra.text}</b></div>
@@ -204,7 +204,7 @@ export function CoachPanel({
   );
 }
 
-function FrequencyBar({ explanation, simple, onNumber }: { explanation: NonNullable<GameView["explanation"]>; simple: boolean; onNumber?: (number: NumberRef) => void }) {
+function FrequencyBar({ explanation, simple, onNumber, selectedAction }: { explanation: NonNullable<GameView["explanation"]>; simple: boolean; onNumber?: (number: NumberRef) => void; selectedAction?: ActionKind }) {
   const visible = explanation.freqBar.filter((segment) => segment.freq > 0.0005);
   return (
     <div className="hud-frequency" data-testid="hud-frequency">
@@ -212,6 +212,7 @@ function FrequencyBar({ explanation, simple, onNumber }: { explanation: NonNulla
         <InlayBar
           segments={visible.map((segment) => ({ label: segment.label, value: segment.freq, color: `var(--${ACTION_CLASS[segment.kind]})` }))}
           trusted={!explanation.approx}
+          selectedIndex={selectedAction ? visible.findIndex((segment) => segment.kind === selectedAction) : undefined}
           ariaLabel="GTO 行动混合频率"
         />
       </div>

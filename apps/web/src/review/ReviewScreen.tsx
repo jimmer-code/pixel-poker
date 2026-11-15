@@ -646,6 +646,7 @@ function DecisionCard({
               value: a.freq,
               color: actionClass(a.action).includes("raise") || actionClass(a.action).includes("bet") ? "var(--a-raise)" : actionClass(a.action).includes("fold") ? "var(--a-fold)" : "var(--a-call)",
             }))}
+            selectedIndex={advice.spot.actions.findIndex((a) => a.action.kind === decision.action.type || (decision.action.type === "check" && a.action.kind === "call"))}
             trusted={!advice.approx}
             ariaLabel={`第 ${decision.index + 1} 个决策点 GTO 动作频率`}
           />

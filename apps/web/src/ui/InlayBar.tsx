@@ -6,7 +6,7 @@ export interface InlaySegment {
   color?: string;
 }
 
-interface Props {
+export interface InlayBarProps {
   segments: InlaySegment[];
   trusted?: boolean;
   selectedIndex?: number;
@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** 共享的黄铜镶嵌条：用于策略混合、漏洞损失和训练结果。 */
-export function InlayBar({ segments, trusted = true, selectedIndex, ariaLabel, className = "" }: Props) {
+export function InlayBar({ segments, trusted = true, selectedIndex, ariaLabel, className = "" }: InlayBarProps) {
   const total = segments.reduce((sum, segment) => sum + Math.max(0, segment.value), 0);
   return (
     <div
