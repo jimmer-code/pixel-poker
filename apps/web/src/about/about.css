@@ -41,7 +41,7 @@
 
 .about-card {
   background: var(--surface);
-  border: 3px solid var(--ink);
+  border: 1px solid var(--brass-faint);
   box-shadow: var(--shadow-sm);
   padding: clamp(16px, 2.4vw, 26px);
 }
@@ -111,7 +111,7 @@
 
 .about-details {
   background: var(--surface);
-  border: 1px solid var(--ink);
+  border: 1px solid var(--brass-faint);
   box-shadow: var(--shadow-sm);
   padding: 10px 14px;
   font-size: 12px;

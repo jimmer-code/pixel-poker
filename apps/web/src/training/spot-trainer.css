@@ -355,7 +355,8 @@
 .st-worst { margin-top: 22px; }
 .st-worst h2 { margin: 0 0 8px; font-size: 12px; }
 .st-worst button { display: flex; width: 100%; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 12px; line-height: 20px; }
-.st-worst button b { font-size: 12px; }
+.st-worst button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-worst button b { flex: none; font-size: 12px; white-space: nowrap; }
 .st-worst .is-best { color: var(--a-call, #2f7d4f); }
 .st-worst .is-ok { color: #ae7b1f; }
 .st-worst .is-mistake,
@@ -410,7 +411,7 @@
 .st-worst { margin-top:18px; }
 .st-worst button { display:flex; width:100%; align-items:center; justify-content:space-between; min-height:44px; margin-top:0; padding:10px 0; border:0; border-bottom:1px solid var(--brass-faint); border-radius:0; background:transparent; box-shadow:none; font-size:var(--text-sm); }
 .st-worst button:first-of-type { border-top:1px solid var(--brass-faint); }
-.st-worst button b { font-size:var(--text-xs); }
+.st-worst button b { flex: none; font-size:var(--text-xs); white-space: nowrap; }
 .st-summary-inlay { margin:16px 0 0; }
 @media (max-width:639px) {
   .st-score { min-width:50%; border-bottom:1px solid var(--brass-faint); }

@@ -201,7 +201,6 @@ export function Arena({ state, ctx, mode, rng, e2e, onResult }: ArenaProps): Rea
           <h2 className="learn-h2">训练场</h2>
           <p className="learn-sub">七种单项技能，每种 10 题一组。做错的题自动进错题本。</p>
         </div>
-        <span className="learn-tag">cryptoRng 出题</span>
       </div>
       <div className="learn-kind-grid">
         {(Object.keys(KIND_META) as DrillKind[]).map((k) => {

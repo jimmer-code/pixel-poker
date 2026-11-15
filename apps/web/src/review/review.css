@@ -164,25 +164,25 @@
 
 .rv-badge.g-best {
   background: var(--a-call);
-  color: var(--paper);
+  color: var(--bg-0);
   border-color: var(--ink);
 }
 
 .rv-badge.g-ok {
   background: var(--a-fold);
-  color: var(--paper);
+  color: var(--bg-0);
   border-color: var(--ink);
 }
 
 .rv-badge.g-warn {
   background: #c98a2e;
-  color: var(--paper);
+  color: var(--bg-0);
   border-color: var(--ink);
 }
 
 .rv-badge.g-bad {
   background: var(--a-raise);
-  color: var(--paper);
+  color: var(--bg-0);
   border-color: var(--ink);
 }
 

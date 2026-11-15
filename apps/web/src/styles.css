@@ -292,7 +292,7 @@ small {
 .dialog {
   width: min(390px, 100%);
   background: var(--surface);
-  border: 3px solid var(--ink);
+  border: 1px solid var(--brass-faint);
   padding: 18px;
 }
 
@@ -358,8 +358,8 @@ small {
 }
 
 .seg-btn.on {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--brass);
+  color: var(--bg-0);
 }
 
 /* ---------- 菜单 ---------- */
@@ -380,7 +380,7 @@ small {
 .menu-card {
   width: min(560px, 100%);
   background: var(--surface);
-  border: 3px solid var(--ink);
+  border: 1px solid var(--brass-faint);
   padding: clamp(18px, 4vw, 32px);
 }
 
@@ -775,7 +775,7 @@ body { color: var(--ivory); }
 .roster-card {
   width: min(680px, 100%);
   background: var(--surface);
-  border: 3px solid var(--ink);
+  border: 1px solid var(--brass-faint);
   padding: clamp(16px, 3vw, 26px);
 }
 
@@ -827,12 +827,12 @@ body { color: var(--ivory); }
 }
 
 .roster-mode.on {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--brass);
+  color: var(--bg-0);
 }
 
 .roster-mode.on small {
-  color: var(--paper);
+  color: var(--bg-0);
   opacity: 0.75;
 }
 
@@ -1516,7 +1516,7 @@ body { color: var(--ivory); }
   align-items: center;
   gap: 1px;
   padding: 0 2px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--brass-soft);
   background: #fffdf6;
   font-size: 12px;
   line-height: 14px;
@@ -1576,8 +1576,8 @@ body { color: var(--ivory); }
   align-items: center;
   gap: 6px;
   padding: 0 6px;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--brass);
+  color: var(--bg-0);
   border: 1px solid var(--accent);
   font-size: 12px;
   line-height: 16px;
@@ -1616,7 +1616,7 @@ body { color: var(--ivory); }
   gap: 14px;
   padding: 10px 14px;
   background: var(--surface);
-  border: 3px solid var(--ink);
+  border: 1px solid var(--brass-faint);
   font-size: 12px;
   transform: translateX(-50%);
 }
@@ -1907,8 +1907,8 @@ input[type="number"] {
 
 .hud-mode-switch button.on,
 .hud-assist-switch button.on {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--brass);
+  color: var(--bg-0);
 }
 
 .hud-toolbar {
@@ -2008,7 +2008,7 @@ input[type="number"] {
 .hud-frequency-item i {
   width: 10px;
   height: 10px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--brass-faint);
 }
 
 .hud-frequency-item .hud-number {
@@ -2078,8 +2078,8 @@ input[type="number"] {
   place-items: center;
   width: 24px;
   height: 24px;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--brass);
+  color: var(--bg-0);
   line-height: 24px;
 }
 
@@ -2123,7 +2123,7 @@ input[type="number"] {
   gap: 3px;
   padding: 7px;
   border: 1px solid var(--brass-faint);
-  background: #fff7d5;
+  background: var(--surface-2);
 }
 
 .hud-ledger b {
@@ -2171,8 +2171,8 @@ input[type="number"] {
 .hud-pro-button,
 .hud-action-button {
   border: 1px solid var(--brass-faint);
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--brass);
+  color: var(--bg-0);
   padding: 5px 8px;
   font-size: 12px;
   line-height: 18px;
@@ -2225,7 +2225,7 @@ input[type="number"] {
 .hud-guess-row input {
   width: 86px;
   border: 1px solid var(--brass-faint);
-  background: var(--paper);
+  background: var(--surface-2);
   padding: 4px 6px;
   font-size: 12px;
   line-height: 18px;
@@ -2234,8 +2234,8 @@ input[type="number"] {
 .hud-review {
   margin: 10px;
   padding: 9px;
-  border: 3px solid var(--accent);
-  background: #fff7d5;
+  border: 1px solid var(--brass);
+  background: var(--surface-2);
 }
 
 .hud-review-head {
@@ -2249,10 +2249,10 @@ input[type="number"] {
   line-height: 18px;
 }
 
-.hud-grade--best { background: var(--a-call); color: var(--paper); }
-.hud-grade--ok { background: #c9932e; color: var(--paper); }
-.hud-grade--mistake { background: #d67d2d; color: var(--paper); }
-.hud-grade--blunder { background: var(--a-allin); color: var(--paper); }
+.hud-grade--best { background: var(--a-call); color: var(--bg-0); }
+.hud-grade--ok { background: #c9932e; color: var(--bg-0); }
+.hud-grade--mistake { background: #d67d2d; color: var(--bg-0); }
+.hud-grade--blunder { background: var(--a-allin); color: var(--bg-0); }
 
 .hud-review-action,
 .hud-review-reason,
@@ -2422,7 +2422,7 @@ input[type="number"] {
   margin: 8px;
   padding: 8px;
   border: 1px solid var(--accent);
-  background: #fff7d5;
+  background: var(--surface-2);
 }
 
 .coach-familiarity b,
@@ -2461,7 +2461,7 @@ input[type="number"] {
 
 .hud-modal {
   width: min(430px, 100%);
-  border: 3px solid var(--ink);
+  border: 1px solid var(--brass-faint);
   background: var(--surface);
   padding: 14px;
 }
@@ -2510,7 +2510,7 @@ input[type="number"] {
   display: grid;
   place-items: center;
   gap: 12px;
-  border: 3px solid var(--ink);
+  border: 1px solid var(--brass-faint);
   background: var(--surface);
   padding: 20px;
   font-size: 12px;
@@ -2518,8 +2518,8 @@ input[type="number"] {
 
 .pro-overlay button {
   border: 1px solid var(--brass-faint);
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--brass);
+  color: var(--bg-0);
   padding: 6px 12px;
   line-height: 18px;
 }
@@ -2646,7 +2646,7 @@ input[type="number"] {
 
 .daily-card {
   padding: clamp(18px, 4vw, 30px);
-  border: 3px solid var(--ink);
+  border: 1px solid var(--brass-faint);
   background: var(--surface);
 }
 
@@ -3281,3 +3281,6 @@ input[type="text"], input[type="number"], input[type="search"], select, textarea
   box-shadow: none;
 }
 .practice-screen .st-score:last-child { border-right: 0; }
+@media (max-width:639px) {
+  .practice-screen .st-score:nth-child(2n) { border-right: 0; }
+}
