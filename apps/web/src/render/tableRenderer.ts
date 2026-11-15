@@ -1,28 +1,28 @@
 // PixiJS 渲染层：所有素材（牌桌、牌、筹码、头像）都由 Graphics 代码生成，不加载图片。
-// 基础分辨率固定（PC 480×270 / 手机 270×480），CSS 整数倍放大 + pixelated。
+// 基础布局仍按设备分区，但由 Pixi 的 devicePixelRatio 负责高清输出。
 import { Application, Container, Graphics, Text } from "pixi.js";
 import type { Card } from "@pp/evaluator";
 import type { GameView, SeatView, Speed } from "../game/controller";
 import { BASE_SIZE, type LayoutMode } from "../game/layout";
 
-const FONT = "Fusion Pixel, PingFang SC, Hiragino Sans GB, monospace";
+const FONT = "Josefin Sans, PingFang SC, Hiragino Sans GB, sans-serif";
 
 const COLORS = {
-  paper: 0xf3ecd9,
-  surface: 0xfffaf0,
-  ink: 0x241d12,
-  ink2: 0x5f5138,
-  ink3: 0x8a795d,
-  cream: 0xf7f1de,
-  accent: 0xd95f2b,
-  gold: 0xe0a92c,
-  felt: 0x2f6b4a,
-  feltDark: 0x285c40,
-  feltEdge: 0x17392a,
-  red: 0xc8321f,
-  blue: 0x2f6f9f,
-  green: 0x2c7a4b,
-  back: 0xb8442a,
+  paper: 0x0b1513,
+  surface: 0x14221f,
+  ink: 0xf5f0e2,
+  ink2: 0xc8d0c3,
+  ink3: 0x93a49a,
+  cream: 0xf5f0e2,
+  accent: 0xc68b3c,
+  gold: 0xd6a85b,
+  felt: 0x1f5a48,
+  feltDark: 0x174636,
+  feltEdge: 0x0a2c24,
+  red: 0xd15a48,
+  blue: 0x69a9c7,
+  green: 0x6da37f,
+  back: 0x143d36,
 } as const;
 
 const SUIT_COLORS: Record<string, number> = {
@@ -32,14 +32,7 @@ const SUIT_COLORS: Record<string, number> = {
   c: COLORS.green,
 };
 
-const SUIT_PIXELS: Record<string, readonly string[]> = {
-  s: ["00100", "01110", "11111", "11111", "00100", "01110"],
-  h: ["01010", "11111", "11111", "01110", "00100", "00000"],
-  d: ["00100", "01110", "11111", "11111", "01110", "00100"],
-  c: ["00100", "01110", "00100", "11011", "11111", "01110"],
-};
-
-const AVATAR_COLORS = [0xd95f2b, 0x2f6f9f, 0x2c7a4b, 0x7d5ba6, 0x9a6b2f, 0xb03a4a];
+const AVATAR_COLORS = [0xc68b3c, 0x69a9c7, 0x6da37f, 0x9f7bb1, 0xb28c5e, 0xd15a48];
 
 const STREET_LABEL: Record<string, string> = {
   preflop: "翻牌前",
@@ -164,13 +157,11 @@ function makeText(
 function suitGlyph(suit: string, scale: number): Container {
   const container = new Container();
   const color = SUIT_COLORS[suit] ?? COLORS.ink;
-  const pixels = SUIT_PIXELS[suit] ?? SUIT_PIXELS.s!;
   const g = new Graphics();
-  pixels.forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) {
-      if (row[x] === "1") g.rect(x, y, 1, 1).fill(color);
-    }
-  });
+  if (suit === "d") g.poly([4, 0, 8, 5, 4, 10, 0, 5]).fill(color);
+  else if (suit === "h") g.circle(2.5, 3, 2.5).fill(color).circle(7.5, 3, 2.5).fill(color).poly([0, 4, 10, 4, 5, 10]).fill(color);
+  else if (suit === "c") g.circle(5, 2.5, 2.5).fill(color).circle(2.5, 6, 2.5).fill(color).circle(7.5, 6, 2.5).fill(color).rect(4, 5, 2, 5).fill(color).rect(1.5, 8, 7, 2).fill(color);
+  else g.circle(5, 3, 3).fill(color).poly([0.5, 4, 9.5, 4, 5, 10]).fill(color);
   container.addChild(g);
   container.scale.set(scale);
   return container;
@@ -180,15 +171,15 @@ function makeCard(card: Card, w: number, h: number): Container {
   const box = new Container();
   const suit = card.slice(1);
   const color = SUIT_COLORS[suit] ?? COLORS.ink;
-  const shadow = new Graphics().rect(2, 2, w, h).fill({ color: COLORS.ink, alpha: 0.35 });
+  const shadow = new Graphics().roundRect(2, 3, w, h, 3).fill({ color: 0x000000, alpha: 0.38 });
   const face = new Graphics()
-    .rect(0, 0, w, h)
-    .fill(0xfffdf6)
-    .stroke({ width: 2, color: COLORS.ink });
+    .roundRect(0, 0, w, h, 3)
+    .fill(0xf5f0e2)
+    .stroke({ width: 1, color: COLORS.accent });
   box.addChild(shadow, face);
 
-  // 角落 rank 只放一个字符（10 用 T），像素字体 12px 正好放进 20px 宽的牌。
-  const rank = makeText(card.slice(0, 1), color, 12);
+  // 角落 rank 只放一个字符（10 用 T），牌面保持清晰的几何字阶。
+  const rank = makeText(card.slice(0, 1), color, w >= 22 ? 12 : 9);
   rank.position.set(2, 0);
   box.addChild(rank);
 
@@ -202,24 +193,20 @@ function makeCardBack(w: number, h: number): Container {
   const box = new Container();
   const shadow = new Graphics().rect(2, 2, w, h).fill({ color: COLORS.ink, alpha: 0.35 });
   const face = new Graphics()
-    .rect(0, 0, w, h)
+    .roundRect(0, 0, w, h, 3)
     .fill(COLORS.back)
     .stroke({ width: 2, color: COLORS.ink });
   const pattern = new Graphics();
-  for (let y = 3; y < h - 2; y += 4) {
-    pattern.rect(3, y, w - 6, 1).fill({ color: 0xd95f2b, alpha: 0.85 });
-  }
+  pattern.roundRect(3, 3, w - 6, h - 6, 2).stroke({ width: 1, color: COLORS.accent, alpha: 0.8 });
+  pattern.moveTo(w / 2, 5).lineTo(w - 5, h / 2).lineTo(w / 2, h - 5).lineTo(5, h / 2).closePath().stroke({ width: 1, color: COLORS.accent, alpha: 0.7 });
   box.addChild(shadow, face, pattern);
   return box;
 }
 
 function chipIcon(size: number): Graphics {
   return new Graphics()
-    .rect(0, 0, size, size)
-    .fill(COLORS.red)
-    .stroke({ width: 1, color: COLORS.ink })
-    .rect(2, 2, size - 4, size - 4)
-    .fill(COLORS.cream);
+    .circle(size / 2, size / 2, size / 2).fill(COLORS.accent)
+    .circle(size / 2, size / 2, Math.max(1, size / 2 - 2)).fill(COLORS.paper);
 }
 
 function unitToward(center: { x: number; y: number }, slot: SeatSlot): { x: number; y: number } {
@@ -258,10 +245,9 @@ export class TableRenderer {
       width: this.layout.width,
       height: this.layout.height,
       background: COLORS.paper,
-      antialias: false,
-      autoDensity: false,
-      resolution: 1,
-      roundPixels: true,
+      antialias: true,
+      autoDensity: true,
+      resolution: Math.min(3, globalThis.devicePixelRatio || 1),
       powerPreference: "low-power",
     });
     if (this.destroyed) {
@@ -270,7 +256,7 @@ export class TableRenderer {
     }
     this.app = app;
     const canvas = app.canvas as HTMLCanvasElement;
-    canvas.style.imageRendering = "pixelated";
+    canvas.style.imageRendering = "auto";
     canvas.style.position = "absolute";
     canvas.style.left = "50%";
     canvas.style.top = "50%";
@@ -327,23 +313,13 @@ export class TableRenderer {
     const { width, height, table } = this.layout;
     const bg = new Graphics();
     bg.rect(0, 0, width, height).fill(COLORS.paper);
-    for (let x = 0; x < width; x += 16) {
-      bg.rect(x, 0, 1, height).fill({ color: COLORS.ink, alpha: 0.035 });
-    }
-    for (let y = 0; y < height; y += 16) {
-      bg.rect(0, y, width, 1).fill({ color: COLORS.ink, alpha: 0.035 });
-    }
     bg.ellipse(table.cx + 4, table.cy + 5, table.rx + 7, table.ry + 7).fill({
       color: COLORS.ink,
       alpha: 0.28,
     });
     bg.ellipse(table.cx, table.cy, table.rx + 7, table.ry + 7).fill(COLORS.feltEdge);
     bg.ellipse(table.cx, table.cy, table.rx, table.ry).fill(COLORS.felt);
-    bg.ellipse(table.cx, table.cy, table.rx - 4, table.ry - 4).stroke({
-      width: 2,
-      color: COLORS.feltDark,
-      alpha: 0.9,
-    });
+    bg.ellipse(table.cx, table.cy, table.rx - 4, table.ry - 4).stroke({ width: 1, color: COLORS.accent, alpha: 0.9 });
     this.app.stage.addChild(bg);
   }
 
@@ -389,7 +365,7 @@ export class TableRenderer {
     const { width } = this.layout;
     const wide = this.mode === "pc" || this.mode === "tablet";
     const label = (view as TableView).tableLabel ?? "自由桌";
-    const title = makeText(wide ? `PIXEL POKER · ${label}` : label, COLORS.ink, 12);
+    const title = makeText(wide ? `牌室 · ${label}` : label, COLORS.ink, 12);
     title.position.set(8, 6);
     this.content.addChild(title);
 
@@ -496,10 +472,10 @@ export class TableRenderer {
     plate.alpha = seat.folded ? 0.48 : 1;
 
     const g = new Graphics();
-    g.rect(2, 3, plateW, plateH).fill({ color: COLORS.ink, alpha: 0.32 });
-    g.rect(0, 0, plateW, plateH)
-      .fill(seat.folded ? 0xd8d0bd : COLORS.surface)
-      .stroke({ width: 2, color: COLORS.ink });
+    g.roundRect(2, 3, plateW, plateH, 4).fill({ color: 0x000000, alpha: 0.35 });
+    g.roundRect(0, 0, plateW, plateH, 4)
+      .fill(seat.folded ? 0x26332e : COLORS.surface)
+      .stroke({ width: 1, color: seat.folded ? COLORS.ink3 : COLORS.accent });
     if (seat.isHero) {
       g.rect(3, 3, plateW - 6, plateH - 6).stroke({ width: 1, color: COLORS.accent, alpha: 0.6 });
     }
@@ -527,7 +503,7 @@ export class TableRenderer {
     const chip = chipIcon(7);
     chip.position.set(29, 23);
     plate.addChild(chip);
-    const stack = makeText(`${seat.stack}`, seat.folded ? COLORS.ink3 : COLORS.ink2, 12);
+    const stack = makeText(`${seat.stack}bb`, seat.folded ? COLORS.ink3 : COLORS.ink2, 11);
     stack.position.set(39, 20);
     plate.addChild(stack);
 

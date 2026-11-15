@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { leakReport } from "./leaks";
 import { listDecisionLogs } from "./store";
 import type { Leak } from "./types";
+import { InlayBar } from "../ui/InlayBar";
 
 export interface LeakReportProps {
   onPractice: (conceptIds: string[]) => void;
@@ -58,6 +59,11 @@ export function LeakReport({ onPractice }: LeakReportProps): ReactNode {
                   <span>平均 {row.avgLossBb.toFixed(2)} bb/决策</span>
                   <span>{trend}</span>
                 </div>
+                <InlayBar
+                  className="leak-inlay"
+                  segments={[{ label: "亏损", value: row.evLostBb, color: "var(--vermilion)" }, { label: "其余", value: Math.max(0.01, 10 - row.evLostBb), color: "var(--surface-3)" }]}
+                  ariaLabel={`${row.name} 累计亏损 ${row.evLostBb.toFixed(1)} bb`}
+                />
                 <div className="learn-leak-compact">亏 {row.evLostBb.toFixed(1)}bb · {row.mistakes} 次失误</div>
               </div>
               <button type="button" className="learn-btn learn-btn-sm" onClick={() => onPractice(row.conceptIds ?? [row.conceptId])}>

@@ -376,3 +376,8 @@
   .st-shell { padding-top: 40px; }
   .st-table { min-height: 300px; }
 }
+
+/* Salon surface overrides */
+.practice-screen, .spot-trainer, .spot-card { background: var(--bg-1); color: var(--ivory); }
+.spot-card, .spot-result, .training-card { background: var(--bg-2); border-color: var(--brass-faint); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.st-action { font-size: 1rem; min-height: 44px; }

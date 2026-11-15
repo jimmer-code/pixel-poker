@@ -3,6 +3,7 @@ import type { NumberRef, TextSeg } from "@pp/explain";
 import type { ActionKind } from "@pp/coach";
 import type { GameView } from "../game/controller";
 import type { AssistLevel, CoachMode } from "../settings";
+import { InlayBar } from "../ui/InlayBar";
 
 const ACTION_CLASS: Record<ActionKind, string> = {
   fold: "hud-fold",
@@ -207,12 +208,12 @@ function FrequencyBar({ explanation, simple, onNumber }: { explanation: NonNulla
   const visible = explanation.freqBar.filter((segment) => segment.freq > 0.0005);
   return (
     <div className="hud-frequency" data-testid="hud-frequency">
-      <div className="hud-frequency-bar" data-testid="freq-bar">
-        {visible.map((segment) => (
-          <div key={`${segment.kind}-${segment.action.to ?? ""}`} className={`hud-frequency-segment ${ACTION_CLASS[segment.kind]}`} style={{ width: `${segment.freq * 100}%` }}>
-            {segment.freq >= 0.16 ? `${Math.round(segment.freq * 100)}%` : null}
-          </div>
-        ))}
+      <div data-testid="freq-bar">
+        <InlayBar
+          segments={visible.map((segment) => ({ label: segment.label, value: segment.freq, color: `var(--${ACTION_CLASS[segment.kind]})` }))}
+          trusted={!explanation.approx}
+          ariaLabel="GTO 行动混合频率"
+        />
       </div>
       <div className="hud-frequency-legend">
         {visible.map((segment) => <span key={`${segment.kind}-${segment.action.to ?? ""}`} className="hud-frequency-item"><i className={ACTION_CLASS[segment.kind]} /><button type="button" className="hud-number" data-testid={`freq-num-${segment.kind}`} onClick={() => onNumber?.(makeFreqNumber(segment))}>{simple ? `100 次里约 ${Math.round(segment.freq * 100)} 次${ACTION_LABEL[segment.kind]}` : `${segment.label} ${formatPercent(segment.freq)}`}</button>{!simple && segment.ev !== null ? <button type="button" className="hud-number" onClick={() => onNumber?.(makeEvNumber(segment))}>{formatEv(segment.ev)}</button> : null}</span>)}
