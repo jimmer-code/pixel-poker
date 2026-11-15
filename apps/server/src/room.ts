@@ -1,7 +1,8 @@
 // 房间：服务器权威的牌局（PLAN 9.2）。核心不变量——
 // - 每个客户端只能收到自己座位的 observe()；别人的底牌在摊牌前绝不下发；
 // - 客户端只发「意图」，服务器校验合法后才改状态；
-// - AI 补位只通过 @pp/bots 的 Bot 接口，喂给它 observe() 的深拷贝。
+// - AI 补位只通过 @pp/bots 的 Bot 接口，喂给它 observe() 的深拷贝；
+// - 随机性分流（T-41）：发牌走 dealRng，Bot 每次决策只拿到由 decideRng 派生的只读子流。
 import * as crypto from "node:crypto";
 import {
   applyAction,
@@ -21,7 +22,7 @@ import {
   type TableState,
 } from "@pp/engine";
 import type { Bot, BotDecision } from "@pp/bots";
-import type { Rng } from "@pp/evaluator";
+import { deriveRng, splitRng, type Rng } from "@pp/evaluator";
 import type {
   BotDifficulty,
   BotStyle,
@@ -128,6 +129,12 @@ export class Room {
   private readonly thinkLimitMs: number;
   /** 进程内共享的异步决策槽。 */
   private readonly thinkSlots: Semaphore;
+  /** 发牌流：只用于 startHand；Bot 永远拿不到（T-41）。 */
+  private readonly dealRng: Rng;
+  /** Bot 决策流：只用来派生每次决策的只读子流。 */
+  private readonly decideRng: Rng;
+  /** 决策序号，参与决策子流的派生 key（只影响 Bot 随机性，不影响牌）。 */
+  private decideSeq = 0;
 
   constructor(
     readonly id: string,
@@ -135,7 +142,7 @@ export class Room {
     readonly hostToken: string,
     private readonly clock: Clock,
     private readonly io: RoomIO,
-    private readonly rng: Rng,
+    rng: Rng,
     private readonly defaults: RoomDefaults,
     private readonly botFactory: BotFactory,
     private readonly onDestroyed: (room: Room) => void,
@@ -147,6 +154,9 @@ export class Room {
     });
     this.thinkLimitMs = Math.max(0, defaults.botThinkLimitMs ?? 8_000);
     this.thinkSlots = defaults.thinkSlots ?? new Semaphore(1);
+    const streams = splitRng(rng);
+    this.dealRng = streams.deal;
+    this.decideRng = streams.decide;
     // 建房后若房主一直不进来，房间也要能回收
     this.scheduleIdleDestroy();
   }
@@ -513,7 +523,7 @@ export class Room {
 
   private tryStartHand(): boolean {
     if (this.handLive() || this.participants().length < 2) return false;
-    this.state = startHand(this.state, this.rng);
+    this.state = startHand(this.state, this.dealRng);
     // 手牌开始即通知有 onHandStart 的 Bot（GTO Bot 用它预热解库/求解）。
     const h = this.state.hand;
     for (const [seat, b] of this.bots) {
@@ -589,7 +599,7 @@ export class Room {
         let action: Action | null = null;
         let think = 0;
         try {
-          const d = bot.bot.decide(obs, this.rng);
+          const d = bot.bot.decide(obs, this.decisionRng(h.id, seat));
           action = d.action;
           think = d.thinkMs;
         } catch {
@@ -625,7 +635,9 @@ export class Room {
     const decide = (b.bot as AsyncCapableBot).decideAsync!;
     let d: BotDecision;
     try {
-      d = await this.thinkSlots.run(() => decide.call(b.bot, obs, this.rng));
+      d = await this.thinkSlots.run(() =>
+        decide.call(b.bot, obs, this.decisionRng(handId, seat)),
+      );
     } catch {
       this.asyncBotFallback(b, seat, handId, key, turnTimer, obs);
       return;
@@ -656,7 +668,7 @@ export class Room {
     if (!h || h.finished || h.id !== handId || h.toAct !== seat) return;
     let action: Action | null = null;
     try {
-      action = b.bot.decide(obs, this.rng).action;
+      action = b.bot.decide(obs, this.decisionRng(handId, seat)).action;
     } catch {
       action = null;
     }
@@ -675,6 +687,11 @@ export class Room {
     const st = this.state.seats[seat];
     if (!st) return undefined;
     return [...this.players.values()].find((q) => q.playerId === st.playerId);
+  }
+
+  /** 每次 Bot 决策一条独立只读子流：按 handId/seat/决策序号派生，不碰发牌流。 */
+  private decisionRng(handId: number, seat: SeatIndex): Rng {
+    return deriveRng(this.decideRng, "hand", handId, "seat", seat, "decision", this.decideSeq++);
   }
 
   private maybeScheduleNextHand(): void {

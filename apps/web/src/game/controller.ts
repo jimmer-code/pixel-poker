@@ -1,5 +1,6 @@
 // 游戏控制器：纯 TS，不依赖 React / Pixi。异步主循环 + 可注入时钟，Node 里可单测。
 // AI 公平性（PLAN 6.4.1）：Bot 只拿到 observe() 的 Observation，控制器从不把 TableState 传出去。
+// 随机性同样分流（T-41）：发牌走 dealRng，Bot 每次决策只拿到由 decideRng 派生的只读子流。
 import {
   botView,
   createNoviceBot,
@@ -26,7 +27,7 @@ import {
 } from "@pp/engine";
 import type { Advisor, Advice } from "@pp/advisor";
 import type { DecisionReview, Explanation, ExplainMode } from "@pp/explain";
-import { describeHand, type Card, type Rng } from "@pp/evaluator";
+import { deriveRng, describeHand, splitRng, type Card, type Rng } from "@pp/evaluator";
 import { DEFAULT_ROSTER, rosterBots, seatName } from "./roster";
 import { browserGtoAdvisor } from "./gto";
 import { explainForHud, reviewForHud } from "../hud/explain";
@@ -213,7 +214,12 @@ export class GameController {
   readonly heroSeat = HERO_SEAT;
   readonly startingStack: number;
   readonly rebuyStack: number;
-  private readonly rng: Rng;
+  /** 发牌流：只用于 startHand；Bot 永远拿不到（T-41）。 */
+  private readonly dealRng: Rng;
+  /** Bot 决策流：只用来派生每次决策的只读子流。 */
+  private readonly decideRng: Rng;
+  /** 决策序号，参与决策子流的派生 key（只影响 Bot 随机性，不影响牌）。 */
+  private decideSeq = 0;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly bots = new Map<SeatIndex, Bot>();
   private readonly autoplayBot: Bot | null;
@@ -260,7 +266,9 @@ export class GameController {
   private rebuyResolve: (() => void) | null = null;
 
   constructor(opts: GameOptions) {
-    this.rng = opts.rng;
+    const streams = splitRng(opts.rng);
+    this.dealRng = streams.deal;
+    this.decideRng = streams.decide;
     this.sleep = opts.sleep ?? defaultSleep;
     this.speed = opts.speed ?? "normal";
     this.startingStack = opts.startingStack ?? 100 * (opts.bigBlind ?? 2);
@@ -490,7 +498,7 @@ export class GameController {
           this.recordError(`每手重置回调失败：${messageOf(err)}`);
         }
         try {
-          this.state = startHand(this.state, this.rng);
+          this.state = startHand(this.state, this.dealRng);
         } catch (err) {
           this.recordError(`无法开始下一手：${messageOf(err)}`);
           this.phase = "error";
@@ -568,11 +576,11 @@ export class GameController {
         const asyncBot = bot as AsyncCapableBot;
         let decision: BotDecision | null;
         if (asyncBot.decideAsync) {
-          decision = await this.decideAsyncSafely(bot, asyncBot, view);
+          decision = await this.decideAsyncSafely(bot, asyncBot, view, this.decisionRng(seat));
           // await 期间可能 stop()，或局面已被外部推进：迟到结果不得落到错误局面
           if (!this.running || this.state.hand !== hand) return false;
         } else {
-          decision = this.syncDecide(bot, view);
+          decision = this.syncDecide(bot, view, this.decisionRng(seat));
         }
         const chosenAction = decision?.action ?? fallbackAction(la);
         if (decision) {
@@ -663,17 +671,18 @@ export class GameController {
     bot: Bot,
     asyncBot: AsyncCapableBot,
     view: Observation,
+    rng: Rng,
   ): Promise<BotDecision | null> {
     let decision: BotDecision | null = null;
     const deadline = this.decideDeadline();
     try {
       decision = await Promise.race([
-        asyncBot.decideAsync!(view, this.rng),
+        asyncBot.decideAsync!(view, rng),
         deadline.promise,
       ]);
     } catch (err) {
       this.recordError(`${bot.name} 异步决策失败：${messageOf(err)}`);
-      return this.syncDecide(bot, view);
+      return this.syncDecide(bot, view, this.decisionRng(view.seat));
     } finally {
       deadline.cancel();
     }
@@ -681,19 +690,25 @@ export class GameController {
       this.recordError(
         `${bot.name} 异步决策超时（${this.asyncDecideTimeoutMs}ms），退回同步决策`,
       );
-      return this.syncDecide(bot, view);
+      return this.syncDecide(bot, view, this.decisionRng(view.seat));
     }
     return decision;
   }
 
   /** 同步决策带错误兜底：抛错记可见错误并返回 null（外层用合法动作兜底）。 */
-  private syncDecide(bot: Bot, view: Observation): BotDecision | null {
+  private syncDecide(bot: Bot, view: Observation, rng: Rng): BotDecision | null {
     try {
-      return bot.decide(view, this.rng);
+      return bot.decide(view, rng);
     } catch (err) {
       this.recordError(`${bot.name} 决策失败：${messageOf(err)}`);
       return null;
     }
+  }
+
+  /** 每次 Bot 决策一条独立只读子流：按 handId/seat/决策序号派生，不碰发牌流。 */
+  private decisionRng(seat: SeatIndex): Rng {
+    const handId = this.state.hand?.id ?? this.state.handId;
+    return deriveRng(this.decideRng, "hand", handId, "seat", seat, "decision", this.decideSeq++);
   }
 
   /** 异步决策的墙钟截止：故意不走注入的 sleep——它是安全兜底，不是动画节奏。 */
