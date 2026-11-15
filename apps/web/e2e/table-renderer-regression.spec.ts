@@ -23,7 +23,11 @@ test("Pixi 牌桌回归：牌角有墨色、底池不压牌、座位不出画布
       const panel = document.querySelector('[data-testid="result-panel"]');
       return panel !== null && Number(panel.getAttribute("data-showdown")) > 0;
     }, undefined, { timeout: 60_000 });
-    await page.waitForFunction(() => Boolean((window as Window & { __PP_TABLE_DEBUG__?: TableDebug }).__PP_TABLE_DEBUG__));
+    const expectedBaseWidth = viewport.width === 390 ? 270 : viewport.width === 884 ? 425 : 480;
+    await page.waitForFunction((width) => {
+      const debug = (window as Window & { __PP_TABLE_DEBUG__?: TableDebug }).__PP_TABLE_DEBUG__;
+      return debug?.canvas.width === width;
+    }, expectedBaseWidth);
 
     const audit = await page.locator("canvas").evaluate(async (canvas) => {
       const debug = (window as Window & { __PP_TABLE_DEBUG__?: TableDebug }).__PP_TABLE_DEBUG__;
