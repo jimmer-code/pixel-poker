@@ -6,6 +6,14 @@ import type { SeatIndex } from "@pp/engine";
 import { Card } from "./Card";
 import { fmtBb } from "./format";
 import { positionNames, type SeatAct, type SeatFrame, type TableFrame } from "./frame";
+import {
+  SEAT_STYLE_MARK,
+  effectiveSeatStyle,
+  isAnonymousSeat,
+  seatColor,
+  seatInitial,
+  type SeatStyle,
+} from "./seatStyle";
 import "./table.css";
 
 export { fmtBb };
@@ -38,6 +46,11 @@ export interface PokerTableProps {
   /** 高亮的座位。 */
   selectedSeat?: SeatIndex | null;
   testId?: string;
+  /**
+   * 快练 / 复盘 / 错题本：翻前就弃牌、之后没有动作的座位收成低对比空位小点
+   * （位置标签和庄家按钮仍然在）。自由桌实战不打开，实战要看谁还在。
+   */
+  collapseFolded?: boolean;
 }
 
 export const GRADE_TEXT: Record<Grade, string> = { best: "最佳", ok: "可接受", mistake: "失误", blunder: "大错" };
@@ -66,28 +79,44 @@ function anchorsFor(shape: TableShape, n: number): readonly (readonly [number, n
   });
 }
 
-/** 风格 → 头像颜色。座位名形如「岩石·2」。 */
-const STYLE_COLOR: [string, string][] = [
-  ["岩石", "#6f7d8c"],
-  ["疯子", "#b24a3d"],
-  ["鱼", "#3f7fb2"],
-  ["老手", "#8a6d3b"],
-  ["新手", "#5f8a4c"],
-  ["GTO", "#6b5aa6"],
-];
-export function seatColor(name: string): string {
-  return STYLE_COLOR.find(([k]) => name.startsWith(k))?.[1] ?? "#5d6b66";
-}
-/** 训练题里的座位没有真名（"BTN"、"p3"）：不显示名字，头像留空。 */
-export function isAnonymousSeat(name: string): boolean {
-  return /^(UTG(\+\d)?|LJ|HJ|CO|BTN|SB|BB|p\d+|座位 ?\d+)$/i.test(name.trim());
-}
-export function seatInitial(name: string): string {
-  if (isAnonymousSeat(name)) return "";
-  if (name.startsWith("GTO")) return "G";
-  return Array.from(name.trim())[0] ?? "?";
+interface DealerPlacement {
+  cls: string;
+  style: CSSProperties;
 }
 
+/**
+ * 庄家按钮的位置：贴在庄家姓名牌朝桌心一侧的边上，不压牌、不压下注筹码、不压位置标签。
+ * 按钮是姓名牌子元素（position: absolute），所以这里的边都是相对姓名牌自己的盒子的。
+ * - 左右两侧的座位：贴着朝桌心的那条竖边、略高于姓名牌顶边（避开右侧的动作小标签和上方的两张牌）；
+ * - 正上方 / 正下方的座位：贴在朝桌心的横边外侧（不挡住姓名牌里的筹码数字）；
+ * - hero（正下方）：自己的手牌挡住上边，按钮贴姓名牌左上侧。
+ */
+function dealerPlacement(a: readonly [number, number], shape: TableShape, isHero: boolean): DealerPlacement {
+  const above = "calc(var(--seatw) * -0.06)";
+  if (isHero) {
+    return { cls: "at-hero", style: { right: `calc(100% + var(--seatw) * 0.06)`, top: above, translate: "50% -50%" } };
+  }
+  const ux = CENTER[0] - a[0];
+  const uy = CENTER[1] - a[1];
+  // 竖向百分比按牌桌高算：换算成和横向同一尺度再比较，才知道「贴左右边」还是「贴上下边」更靠近桌心。
+  const aspect = shape === "tall" ? 1 / 0.66 : 1 / 1.6;
+  const horizontal = Math.abs(ux) >= Math.abs(uy) * aspect;
+  if (horizontal) {
+    return {
+      cls: ux > 0 ? "at-right" : "at-left",
+      style: { left: ux > 0 ? "100%" : "0", top: above, translate: "-50% -50%" },
+    };
+  }
+  return {
+    cls: "at-vert",
+    style: {
+      left: ux > 0 ? "100%" : ux < 0 ? "0" : "50%",
+      top: uy > 0 ? "100%" : "0",
+      // 贴在姓名牌外侧（朝桌心的那一边），不挡住姓名牌里的筹码数字
+      translate: uy > 0 ? "-50% 0" : "-50% -100%",
+    },
+  };
+}
 
 const CHIP_COLORS = ["#b8322a", "#2c63ad", "#257e4c", "#1d1d1d", "#6d3a93", "#c9962a"];
 
@@ -106,7 +135,7 @@ function ChipStack({ amount, bigBlind, big }: { amount: number; bigBlind: number
   );
 }
 
-export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handLabels, className = "", children, testId, onSeatClick, selectedSeat = null }: PokerTableProps) {
+export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handLabels, className = "", children, testId, onSeatClick, selectedSeat = null, collapseFolded = false }: PokerTableProps) {
   const seats = [...frame.seats].sort((a, b) => a.seat - b.seat);
   const n = Math.max(seats.length, 2);
   const anchors = anchorsFor(shape, n);
@@ -124,7 +153,7 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
     const a = at(s);
     const isHero = s.seat === frame.heroSeat;
     const posName = positions.get(s.seat);
-    // 印在台呢上的位置名
+    // 印在台呢上的位置名：座位收成空位也保留，hero 靠它判断位置
     if (!mini && posName) {
       const [px, py] = isHero ? [a[0] - (shape === "wide" ? 10 : 22), a[1] - (shape === "wide" ? 13 : 9)] : toward(a, 0.33);
       items.push(<span key={`pm${s.seat}`} className="pt-abs pt-posmark" style={pos(px, py)}>{posName}</span>);
@@ -140,15 +169,9 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
         </span>,
       );
     }
-    // 庄家按钮
-    if (s.seat === frame.button) {
-      const side = shape === "wide" ? 9.5 : 18;
-      const [dx, dy] = isHero
-        ? [a[0] - (shape === "wide" ? 10 : 22), a[1] - (shape === "wide" ? 5 : 3)]
-        : [a[0] + (a[0] > 55 ? -side : side), a[1] + (a[1] < 30 ? (shape === "wide" ? 9 : 6) : a[1] > 60 ? -(shape === "wide" ? 9 : 6) : 0)];
-      items.push(<span key="btn" className="pt-abs pt-dealer" style={pos(dx, dy)} aria-label="庄家按钮" data-testid="dealer-button">D</span>);
-    }
-    items.push(<Seat key={`s${s.seat}`} seat={s} isHero={isHero} mini={mini} style={pos(a[0], a[1])} acting={!mini && frame.toAct === s.seat && !frame.finished} bigBlind={frame.bigBlind} showLabel={handLabels?.get(s.seat)} onClick={onSeatClick && !isHero ? () => onSeatClick(s.seat) : undefined} selected={selectedSeat === s.seat} />);
+    const collapsed = collapseFolded && s.foldedPreflop === true && !isHero;
+    const dealer = s.seat === frame.button ? dealerPlacement(a, shape, isHero) : null;
+    items.push(<Seat key={`s${s.seat}`} seat={s} isHero={isHero} mini={mini} style={pos(a[0], a[1])} acting={!mini && !collapsed && frame.toAct === s.seat && !frame.finished} bigBlind={frame.bigBlind} showLabel={handLabels?.get(s.seat)} onClick={onSeatClick && !isHero && !collapsed ? () => onSeatClick(s.seat) : undefined} selected={selectedSeat === s.seat} collapsed={collapsed} dealer={dealer} />);
     if (isHero && grade && !mini) {
       const gx = shape === "wide" ? a[0] + 15 : a[0] + 31;
       const gy = shape === "wide" ? a[1] - 7 : a[1] - 6;
@@ -195,34 +218,56 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
   );
 }
 
-function Seat({ seat, isHero, mini, style, acting, bigBlind, showLabel, onClick, selected }: { seat: SeatFrame; isHero: boolean; mini: boolean; style: CSSProperties; acting: boolean; bigBlind: number; showLabel?: string | undefined; onClick?: (() => void) | undefined; selected?: boolean }) {
-  const cls = ["pt-abs", "pt-seat", isHero ? "is-hero" : "", seat.folded ? "is-folded" : "", !seat.inHand ? "is-out" : "", acting ? "is-acting" : "", seat.won > 0 ? "is-winner" : "", onClick ? "is-pickable" : "", selected ? "is-selected" : ""].filter(Boolean).join(" ");
-  const showCards = seat.inHand && !seat.folded;
-  const act = !mini && seat.lastAct ? seat.lastAct : null;
+function Seat({ seat, isHero, mini, style, acting, bigBlind, showLabel, onClick, selected, collapsed, dealer }: { seat: SeatFrame; isHero: boolean; mini: boolean; style: CSSProperties; acting: boolean; bigBlind: number; showLabel?: string | undefined; onClick?: (() => void) | undefined; selected?: boolean; collapsed: boolean; dealer: DealerPlacement | null }) {
+  const styleTag = effectiveSeatStyle(seat.style, seat.name);
+  const cls = ["pt-abs", "pt-seat", isHero ? "is-hero" : "", seat.folded ? "is-folded" : "", !seat.inHand ? "is-out" : "", acting ? "is-acting" : "", seat.won > 0 ? "is-winner" : "", onClick ? "is-pickable" : "", selected ? "is-selected" : "", collapsed ? "is-collapsed" : ""].filter(Boolean).join(" ");
+  const showCards = !collapsed && seat.inHand && !seat.folded;
+  const act = !mini && !collapsed && seat.lastAct ? seat.lastAct : null;
+  const showName = !mini && !isHero && !isAnonymousSeat(seat.name);
+  const showMark = showName && styleTag !== null;
+  const dealerNode = dealer ? (
+    <span className={`pt-dealer ${dealer.cls}`} style={dealer.style} aria-label="庄家按钮" data-testid="dealer-button">D</span>
+  ) : null;
   return (
     <div
       className={cls}
       style={style}
       data-seat={seat.seat}
-      data-testid={isHero ? "hero-seat" : onClick ? `pick-seat-${seat.seat}` : undefined}
       data-name={seat.name}
+      data-style={styleTag ?? undefined}
+      data-collapsed={collapsed ? "true" : undefined}
+      data-testid={isHero ? "hero-seat" : onClick ? `pick-seat-${seat.seat}` : undefined}
       {...(onClick ? { role: "button", tabIndex: 0, onClick, onKeyDown: (e: ReactKeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } } : {})}
     >
-      <div className="pt-hole">
-        {showCards ? (seat.cards ? seat.cards.map((c) => <Card key={c} card={c} />) : [<Card key="b1" card={null} />, <Card key="b2" card={null} />]) : null}
-      </div>
+      {collapsed ? null : (
+        <div className="pt-hole">
+          {showCards ? (seat.cards ? seat.cards.map((c) => <Card key={c} card={c} />) : [<Card key="b1" card={null} />, <Card key="b2" card={null} />]) : null}
+        </div>
+      )}
       <div className="pt-plate">
-        {act ? <span className={`pt-act a-${act}`}>{ACT_TEXT[act]}</span> : null}
-        <span className="pt-ava" style={{ background: isHero ? "var(--brass)" : seatColor(seat.name) }}>{isHero ? "你" : seatInitial(seat.name)}</span>
-        <span className="pt-who">
-          {!mini && !isHero && !isAnonymousSeat(seat.name) ? <span className="pt-name">{seat.name}</span> : null}
-          <span className="pt-stk">{seat.allIn && seat.stack === 0 ? "全下" : fmtBb(seat.stack, bigBlind)}</span>
-        </span>
-        {acting ? <span className="pt-timer" /> : null}
-        {seat.thinking && !mini ? <span className="pt-think" aria-label="思考中"><i /><i /><i /></span> : null}
+        {dealerNode}
+        {collapsed ? (
+          <span className="pt-dot" aria-hidden="true" />
+        ) : (
+          <>
+            {act ? <span className={`pt-act a-${act}`}>{ACT_TEXT[act]}</span> : null}
+            <span className="pt-ava" style={{ background: isHero ? "var(--brass)" : seatColor(styleTag ?? seat.name) }}>{isHero ? "你" : seatInitial(seat.name)}</span>
+            <span className="pt-who">
+              {showName ? (
+                <span className="pt-namerow">
+                  <span className="pt-name">{seat.name}</span>
+                  {showMark ? <span className="pt-stylemark" style={{ background: seatColor(styleTag) }}>{SEAT_STYLE_MARK[styleTag]}</span> : null}
+                </span>
+              ) : null}
+              <span className="pt-stk">{seat.allIn && seat.stack === 0 ? "全下" : fmtBb(seat.stack, bigBlind)}</span>
+            </span>
+            {acting ? <span className="pt-timer" /> : null}
+            {seat.thinking && !mini ? <span className="pt-think" aria-label="思考中"><i /><i /><i /></span> : null}
+          </>
+        )}
       </div>
-      {seat.won > 0 && !mini ? <span className="pt-won">+{fmtBb(seat.won, bigBlind)}</span> : null}
-      {showLabel && !mini ? <span className="pt-handlabel">{showLabel}</span> : null}
+      {!collapsed && seat.won > 0 && !mini ? <span className="pt-won">+{fmtBb(seat.won, bigBlind)}</span> : null}
+      {!collapsed && showLabel && !mini ? <span className="pt-handlabel">{showLabel}</span> : null}
     </div>
   );
 }

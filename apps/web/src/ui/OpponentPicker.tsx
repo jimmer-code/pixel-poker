@@ -12,7 +12,8 @@ import {
   type RosterStyle,
   type TableRoster,
 } from "../game/roster";
-import { PokerTable, seatColor } from "../table/PokerTable";
+import { PokerTable } from "../table/PokerTable";
+import { seatColor, type SeatStyle } from "../table/seatStyle";
 import type { TableFrame } from "../table/frame";
 import { useLayoutMode } from "./useLayoutMode";
 import "./picker.css";
@@ -36,10 +37,12 @@ const STYLE_HINT: Record<RosterStyle, string> = {
 };
 
 function rosterFrame(roster: TableRoster): TableFrame {
+  const styles = seatsOf(roster);
   const names = opponentNames(roster);
-  const seat = (i: number, name: string) => ({
+  const seat = (i: number, name: string, style?: SeatStyle) => ({
     seat: i,
     name,
+    style,
     stack: 200,
     bet: 0,
     folded: false,
@@ -52,7 +55,7 @@ function rosterFrame(roster: TableRoster): TableFrame {
     thinking: false,
   });
   return {
-    seats: [seat(0, "你"), ...names.map((n, i) => seat(i + 1, n))],
+    seats: [seat(0, "你"), ...names.map((n, i) => seat(i + 1, n, styles[i]))],
     button: 0,
     heroSeat: 0,
     board: [],
@@ -132,7 +135,7 @@ export function OpponentPicker({ roster, onChange, resetStacksEachHand, onResetS
                     aria-pressed={pickedStyle === style}
                     onClick={() => setStyle(style)}
                   >
-                    <i style={{ background: seatColor(`${ROSTER_STYLE_LABELS[style]}·`) }}>{ROSTER_STYLE_LABELS[style].slice(0, 1)}</i>
+                    <i style={{ background: seatColor(style) }}>{ROSTER_STYLE_LABELS[style].slice(0, 1)}</i>
                     <b>{ROSTER_STYLE_LABELS[style]}</b>
                     <small>{STYLE_HINT[style]}</small>
                   </button>

@@ -47,10 +47,15 @@ test("真实浏览器 advisor：GTO 开一手不挂死、没有错误（解库�
   await page.getByTestId("roster-style-gto").click();
   await page.getByTestId("roster-start").click();
 
-  await expect(page.getByTestId("game-screen")).toHaveAttribute(
-    "data-opponents",
-    "GTO·2|新手·3|新手·4|新手·5|新手·6",
-  );
+  await expect(page.getByTestId("game-screen")).toBeVisible();
+  // 座位名是昵称（不再是「GTO·2」）：GTO 座位靠显式 data-style + 姓名牌上的 GTO 小标记识别。
+  const opp = ((await page.getByTestId("game-screen").getAttribute("data-opponents")) ?? "").split("|");
+  expect(opp).toHaveLength(5);
+  expect(new Set(opp).size).toBe(5);
+  for (const name of opp) expect(name).toMatch(/^[\u4e00-\u9fa5]{2,3}$/);
+  const gtoSeat = page.getByTestId("table").locator('.pt-seat[data-style="gto"]');
+  await expect(gtoSeat).toHaveCount(1);
+  await expect(gtoSeat.locator(".pt-stylemark")).toHaveText("GTO");
   await page.waitForSelector("[data-testid=action-bar][data-waiting=true]");
   await playUntilHand(page, 2, 120_000);
   await expect(page.getByTestId("error-banner")).toHaveCount(0);
@@ -74,10 +79,11 @@ test("自选一名 GTO：开一手看到 GTO 名牌、异步决策被调用、�
   await page.getByTestId("roster-style-gto").click();
   await page.getByTestId("roster-start").click();
 
-  await expect(page.getByTestId("game-screen")).toHaveAttribute(
-    "data-opponents",
-    "GTO·2|新手·3|新手·4|新手·5|新手·6",
-  );
+  await expect(page.getByTestId("game-screen")).toBeVisible();
+  const opp = ((await page.getByTestId("game-screen").getAttribute("data-opponents")) ?? "").split("|");
+  expect(opp).toHaveLength(5);
+  expect(new Set(opp).size).toBe(5);
+  await expect(page.getByTestId("table").locator('.pt-seat[data-style="gto"]')).toHaveCount(1);
   await page.waitForSelector("[data-testid=action-bar][data-waiting=true]");
   await playUntilHand(page, 2);
   await expect(page.getByTestId("error-banner")).toHaveCount(0);

@@ -274,7 +274,7 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
                   onClick={() => onPracticeSpots?.([spot.id])}
                 >
                   <span className="pt-stage thumb-stage">
-                    <PokerTable frame={frameFromObservation(spot.obs)} shape="wide" mini />
+                    <PokerTable frame={frameFromObservation(spot.obs)} shape="wide" mini collapseFolded />
                   </span>
                   <span className="thumb-meta">
                     {log && (log.grade === "blunder" || log.grade === "mistake") ? <span className={`badge g-${log.grade}`}>{log.grade === "blunder" ? "大错" : "失误"}</span> : null}

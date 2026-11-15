@@ -45,10 +45,11 @@ Jimmy 在三个原型里选了方向 A（原型：`designs/2026-11-15-table-firs
 ## 组件（`apps/web/src/table/`）
 
 - `frame.ts`：从公开事件重建每一帧牌桌（`framesFromEvents`），单机、联机、快练、复盘共用。hero 永远坐在下方正中。纯函数，有单测。
-- `PokerTable.tsx` + `table.css`：DOM/CSS 牌桌，尺寸全部用容器查询单位（`.pt-stage` 是 size 容器），横向 `wide`（电脑、平板）和竖向 `tall`（手机）两种形状；6 人和 9 人锚点。`mini` 用在缩略图。`onSeatClick` 让座位可点（选对手）。
+- `PokerTable.tsx` + `table.css`：DOM/CSS 牌桌，尺寸全部用容器查询单位（`.pt-stage` 是 size 容器），横向 `wide`（电脑、平板）和竖向 `tall`（手机）两种形状；6 人和 9 人锚点。`mini` 用在缩略图。`onSeatClick` 让座位可点（选对手）。庄家按钮始终贴在庄家姓名牌朝桌心一侧的边上，不压牌、筹码和位置标签；`collapseFolded` 把「本手翻前就弃牌、之后没有动作」的座位收成低对比空位小点（快练、复盘、错题本用，自由桌实战不折叠），位置标签照旧印在台呢上。
 - `Card.tsx`：四色牌（黑桃黑、红心红、方块蓝、梅花绿），色盲也能分清。
 - `ActionPad.tsx` + `pad.css`：**GTO 的答案长在按钮上**。按钮底色按频率填充，频率最高的标 ★，下面一行写「EV 最高」或「少赚 Xbb」。行动前（L3）或行动后揭晓。键盘 F / C / R / A / 1–9。
 - 评级是桌上 hero 旁边的一枚筹码（最佳 / 可接受 / 失误 / 大错），颜色 `--g-*`。
+- 座位风格是显式数据（`TableFrame.seat.style`，自由桌从 `Bot.kind` 传下来）：头像配色和姓名牌上的小号标记（岩 / 疯 / 鱼 / 老 / 新 / GTO）都读它；联机座位和旧复盘记录没有这个字段时才退回旧命名前缀。AI 昵称只是展示，Bot 行为、统计、训练记录不读名字。
 - `useReplay.ts`：快放一手（发牌 520ms、动作 240ms、盲注 90ms），尊重 reduced motion。
 
 ## 版式

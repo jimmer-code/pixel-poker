@@ -116,7 +116,7 @@ function RecordThumb({ record, index, onOpen }: { record: HandRecord; index: num
   return (
     <button type="button" className="thumb" data-testid={`review-row-${index}`} onClick={() => onOpen(index)}>
       <span className="pt-stage thumb-stage">
-        <PokerTable frame={frame} shape="wide" mini handLabels={handLabels} />
+        <PokerTable frame={frame} shape="wide" mini handLabels={handLabels} collapseFolded />
       </span>
       <span className="thumb-meta">
         <span className={`bar-num${net > 0 ? " is-up" : net < 0 ? " is-down" : ""}`}>{signed(net, bb)}<small>bb</small></span>
@@ -363,6 +363,7 @@ function ReplayView({ record, onBack, onExit }: { record: HandRecord; onBack: ()
               dealt={dealt}
               handLabels={isEnd ? hs.handLabels : undefined}
               testId="review-table"
+              collapseFolded
             />
           </div>
           <div className="play-pad rv-pad">

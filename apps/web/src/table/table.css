@@ -124,7 +124,19 @@
 }
 .pt-seat.is-hero .pt-ava { color: #1c160a; }
 .pt-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.12; }
-.pt-name { font-size: calc(var(--seatw) * 0.115); color: var(--ivory-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-namerow { display: flex; align-items: center; gap: calc(var(--seatw) * 0.04); min-width: 0; }
+.pt-name { font-size: calc(var(--seatw) * 0.115); color: var(--ivory-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* 名字旁边的小号风格标记（岩/疯/鱼/老/新/GTO），颜色沿用 seatColor 的风格配色 */
+.pt-stylemark {
+  flex: none;
+  padding: 0 calc(var(--seatw) * 0.035);
+  border-radius: calc(var(--seatw) * 0.03);
+  color: #fff;
+  font-weight: 700;
+  font-size: calc(var(--seatw) * 0.095);
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+}
 .pt-stk { font-family: var(--font-num); font-weight: 600; font-size: calc(var(--seatw) * 0.17); font-variant-numeric: tabular-nums; }
 .pt-seat.is-hero .pt-plate { border-color: var(--brass); }
 .pt-seat.is-folded .pt-plate, .pt-seat.is-out .pt-plate { opacity: 0.42; }
@@ -185,6 +197,24 @@
 .pt-seat.is-hero .pt-handlabel { top: auto; bottom: calc(var(--seatw) * -0.2); }
 .pt-seat.is-hero.is-winner .pt-handlabel { bottom: calc(var(--seatw) * -0.42); }
 
+/* 快练 / 复盘 / 错题本：本手翻前就弃牌、之后没有动作的座位收成低对比空位。
+   只留一个小圆点（位置标签印在台呢上，庄家按钮照常贴在这个姓名牌上）。 */
+.pt-seat.is-collapsed .pt-plate {
+  width: auto;
+  padding: calc(var(--seatw) * 0.04);
+  border-radius: 999px;
+  background: rgba(10, 14, 12, 0.5);
+  border-color: rgba(214, 180, 106, 0.14);
+  gap: 0;
+  opacity: 1;
+}
+.pt-dot {
+  width: calc(var(--seatw) * 0.09);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(242, 237, 223, 0.26);
+}
+
 /* ---------- 台面元素 ---------- */
 .pt-posmark {
   font-family: var(--font-num);
@@ -200,6 +230,8 @@
   z-index: 1;
 }
 .pt-dealer {
+  /* 贴在庄家姓名牌朝桌心一侧的边上（位置由 PokerTable 的内联 left/top/translate 给） */
+  position: absolute;
   width: calc(var(--cw) * 0.5);
   aspect-ratio: 1;
   border-radius: 50%;
@@ -292,8 +324,10 @@
 
 /* 可读字号下限：正常尺寸的牌桌上所有文字不小于 12px（迷你缩略图除外）。 */
 .pt-table:not(.pt-mini) .pt-name,
+.pt-table:not(.pt-mini) .pt-stylemark,
 .pt-table:not(.pt-mini) .pt-act,
 .pt-table:not(.pt-mini) .pt-handlabel { font-size: max(12px, calc(var(--seatw) * 0.115)); }
+.pt-table:not(.pt-mini) .pt-stylemark { font-size: max(12px, calc(var(--seatw) * 0.095)); }
 .pt-table:not(.pt-mini) .pt-ava { font-size: max(12px, calc(var(--seatw) * 0.13)); }
 .pt-table:not(.pt-mini) .pt-posmark { font-size: max(12px, calc(var(--cw) * 0.36)); }
 .pt-table:not(.pt-mini) .pt-dealer { font-size: max(12px, calc(var(--cw) * 0.3)); }
