@@ -17,6 +17,14 @@ import type { Bot, BotDecision } from "./types";
 
 export type Tier = "premium" | "strong" | "playable" | "marginal" | "trash";
 type Strength = "monster" | "strong" | "medium" | "weak" | "air";
+/** tell 尺度的反尺度映射：强牌小注、诈唬大注（中等牌保持原尺度） */
+const REVERSE_SIZING: Record<Strength, Strength> = {
+  monster: "air",
+  strong: "weak",
+  medium: "medium",
+  weak: "strong",
+  air: "monster",
+};
 
 interface TierProbs {
   raise: number;
@@ -44,6 +52,11 @@ export interface NoviceConfig {
   postflop: {
     /** 没人下注时各强度主动下注概率（否则过牌） */
     betProb: Record<Strength, number>;
+    /**
+     * 翻牌圈 c-bet 加成：自己是翻前最后加注者、前面没人下注时，各强度下注概率额外加这么多。
+     * 被动角色照样会持续下注，只是比老手低（T-40：新手 c-bet 30–45%）。
+     */
+    cbetBoost: number;
     /** 面对下注时各强度的 raise/call 概率（fold 为剩余） */
     facingBet: Record<Strength, TierProbs>;
     /** 本街先过过牌、又面对下注时 raise 概率的上限：新手几乎不做过牌加注 */
@@ -55,6 +68,15 @@ export interface NoviceConfig {
     drawCallBonus: number;
     /** 下注尺度破绽：下注额 = 底池 × 倍率，强牌大注、弱牌小注 */
     sizing: Record<Strength, number>;
+    /** 反尺度概率：约这么多比例的注故意反着打（强牌小注、诈唬大注），把破绽打散 */
+    reverseSizingProb: number;
+    /** 河牌纯空气跟注上限：新手再爱跟也不会拿空气抓大注（T-40：≤8%） */
+    riverAirCallCap: number;
+    /**
+     * 河牌价值下注系数：新手怕被反超，河牌拿着强牌也经常过牌（错过价值）。
+     * 这是「新手漏洞要付钱」的一部分：少拿价值就是输。
+     */
+    riverBetFactor: number;
     /** 加注尺度 = 当前最高下注 × 倍数 */
     raiseMult: number;
   };
@@ -88,10 +110,11 @@ export const DEFAULT_NOVICE_CONFIG: NoviceConfig = {
     },
     vs3bet: {
       premium: { raise: 0.55, call: 0.45 },
-      strong: { raise: 0.05, call: 0.4 },
-      playable: { raise: 0.0, call: 0.12 },
-      marginal: { raise: 0.0, call: 0.03 },
-      trash: { raise: 0.0, call: 0.01 },
+      // 新手漏洞：面对 3bet 舍不得弃，宽牌也跟（T-40 问题 1：让漏洞付钱）
+      strong: { raise: 0.05, call: 0.5 },
+      playable: { raise: 0.0, call: 0.25 },
+      marginal: { raise: 0.0, call: 0.12 },
+      trash: { raise: 0.0, call: 0.04 },
     },
     limpBonusPerLimp: 0.06,
     openSizeBb: 3,
@@ -101,12 +124,14 @@ export const DEFAULT_NOVICE_CONFIG: NoviceConfig = {
   },
   postflop: {
     betProb: { monster: 0.85, strong: 0.75, medium: 0.15, weak: 0.07, air: 0.04 },
+    cbetBoost: 0.12, // 被动新手也做 c-bet，但目标只有 30–45%
     facingBet: {
       monster: { raise: 0.5, call: 0.5 },
       strong: { raise: 0.08, call: 0.85 },
-      medium: { raise: 0.03, call: 0.72 },
-      weak: { raise: 0.02, call: 0.36 },
-      air: { raise: 0.03, call: 0.08 },
+      // 漏洞（T-40 问题 1）：中等/弱牌面对下注都舍不得弃，跟到底 → 支付对手的价值下注
+      medium: { raise: 0.03, call: 0.9 },
+      weak: { raise: 0.02, call: 0.85 },
+      air: { raise: 0.03, call: 0.35 },
     },
     checkRaiseFactor: 0.03,
     bigBetPot: 0.9,
@@ -114,6 +139,10 @@ export const DEFAULT_NOVICE_CONFIG: NoviceConfig = {
     bigBetCallFactor: 0.62,
     drawCallBonus: 0.18,
     sizing: { monster: 0.95, strong: 0.65, medium: 0.45, weak: 0.3, air: 0.25 },
+    reverseSizingProb: 0.2,
+    riverAirCallCap: 0.03,
+    // 漏洞（T-40 问题 1）：河牌怕被反超，错过大半价值下注
+    riverBetFactor: 0.5,
     raiseMult: 2.5,
   },
   think: { fastMs: 400, baseMs: 1100, slowMs: 2300, jitterMs: 350 },
@@ -319,17 +348,22 @@ interface Ctx {
   checkedEarlier: boolean;
   pot: number;
   bb: number;
+  /** 自己是否是翻前最后加注者（c-bet 机会判断，纯公开信息） */
+  isPfr: boolean;
 }
 
 function makeCtx(obs: Observation): Ctx {
   let preflopRaises = 0;
   let limpers = 0;
   let checkedEarlier = false;
+  let preflopAggressor = -1;
   for (const e of obs.events) {
     if (e.type !== "action") continue;
     if (e.street === "preflop") {
-      if (e.action.type === "raise" || e.action.type === "bet") preflopRaises++;
-      else if (e.action.type === "call" && e.seat !== obs.seat && preflopRaises === 0) limpers++;
+      if (e.action.type === "raise" || e.action.type === "bet") {
+        preflopRaises++;
+        preflopAggressor = e.seat;
+      } else if (e.action.type === "call" && e.seat !== obs.seat && preflopRaises === 0) limpers++;
     } else if (e.street === obs.street && e.seat === obs.seat && e.action.type === "check") {
       checkedEarlier = true;
     }
@@ -345,6 +379,7 @@ function makeCtx(obs: Observation): Ctx {
     checkedEarlier,
     pot: obs.pot,
     bb: obs.bigBlind,
+    isPfr: preflopAggressor === obs.seat,
   };
 }
 
@@ -398,11 +433,17 @@ function chooseAction(
   // 听牌加成：新手爱追听牌
   // 河牌没有后续牌，不再有听牌加成（否则高牌会因「幽灵听牌」大量抓诈）
   if (pf.draw > 0 && strength !== "monster" && obs.street !== "river") call = Math.min(0.95, call + cfg.postflop.drawCallBonus * pf.draw);
+  // 河牌纯空气跟注上限：再爱跟也不能拿空气抓大注（T-40 问题 3）
+  if (obs.street === "river" && strength === "air") call = Math.min(call, cfg.postflop.riverAirCallCap);
   // 过牌加注破绽：本街先过过牌再面对下注时几乎不加注
   if (ctx.checkedEarlier) raise *= cfg.postflop.checkRaiseFactor;
 
   if (!ctx.facingBet) {
-    const betProb = cfg.postflop.betProb[strength];
+    // 翻牌圈 c-bet：翻前最后加注者、前面没人下注时更愿意持续下注
+    let betProb = cfg.postflop.betProb[strength];
+    if (obs.street === "flop" && ctx.isPfr) betProb = Math.min(1, betProb + cfg.postflop.cbetBoost);
+    // 河牌价值下注系数：新手河牌容易「怕被反超」而过牌
+    if (obs.street === "river") betProb = Math.min(1, betProb * cfg.postflop.riverBetFactor);
     const kind = pick(rng, [
       ["bet", betProb],
       ["check", 1 - betProb],
@@ -441,7 +482,12 @@ function decide(obs: Observation, cfg: NoviceConfig, rng: Rng): BotDecision {
     }
     case "bet": {
       if (la.betRange) {
-        const want = ctx.pot * cfg.postflop.sizing[strength as Strength];
+        // 尺度破绽按牌力给；约 reverseSizingProb 的注反着打（强牌小注 / 诈唬大注）
+        let sizeKey = strength as Strength;
+        if (cfg.postflop.reverseSizingProb > 0 && rng.next() < cfg.postflop.reverseSizingProb) {
+          sizeKey = REVERSE_SIZING[sizeKey];
+        }
+        const want = ctx.pot * cfg.postflop.sizing[sizeKey];
         action = { type: la.betRange.kind, to: toAmount(la, want) };
       } else {
         action = la.canCheck ? { type: "check" } : la.callAmount > 0 ? { type: "call" } : { type: "fold" };
@@ -457,7 +503,7 @@ function decide(obs: Observation, cfg: NoviceConfig, rng: Rng): BotDecision {
     default:
       action = la.canCheck ? { type: "check" } : { type: "fold" };
   }
-  // 思考时间破绽：边缘决策慢、轻松决定快（PLAN 6.4.1）
+  // 思考时间破绽：边缘决策慢、轻松决定快（PLAN 6.4.1）；保持在 0.5–4s 内
   const easy =
     action.type === "fold" || (strength === "monster" && action.type !== "check") ||
     (obs.street === "preflop" && (strength === "trash" || strength === "premium"));
@@ -466,7 +512,10 @@ function decide(obs: Observation, cfg: NoviceConfig, rng: Rng): BotDecision {
     : easy
       ? cfg.think.fastMs
       : cfg.think.baseMs;
-  return { action, thinkMs: thinkMs + Math.floor(rng.next() * cfg.think.jitterMs) };
+  return {
+    action,
+    thinkMs: Math.round(Math.max(500, Math.min(4000, thinkMs + Math.floor(rng.next() * cfg.think.jitterMs)))),
+  };
 }
 
 export function createNoviceBot(opts?: {
