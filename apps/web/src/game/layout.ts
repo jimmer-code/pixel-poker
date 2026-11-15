@@ -45,6 +45,10 @@ export function displayScale(
   availableWidth: number,
   availableHeight: number,
 ): number {
+  if (mode === "tablet") {
+    // 折叠屏横向空间足够时优先放大牌桌；底部教练抽屉独立滚动，不再让窄高 host 把画布锁死在 1×。
+    return Math.max(1, Math.min(availableWidth / BASE_SIZE.tablet.width, 2));
+  }
   if (mode !== "pc") return integerScale(mode, availableWidth, availableHeight);
   const base = BASE_SIZE[mode];
   const fit = Math.min(availableWidth / base.width, availableHeight / base.height);

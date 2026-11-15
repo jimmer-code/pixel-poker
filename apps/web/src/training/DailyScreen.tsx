@@ -250,7 +250,7 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
           <DailyPlaceholder
             title="先把旧错题复习一遍"
             detail={stepMessage ?? "正在读取今天到期的错题…"}
-            marker="今天没有到期错题，可以继续下一步。"
+            marker={stepSpots === null ? "" : "今天没有到期错题，可以继续下一步。"}
             onNext={() => updateProgress({ ...progress, step: "leaks" })}
             testId="daily-wrongbook"
           />
@@ -272,7 +272,7 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
           <DailyPlaceholder
             title="然后练最明显的漏洞"
             detail={stepMessage ?? "正在整理漏洞并生成 20 题…"}
-            marker="没有数据时会先做一组摸底题。"
+            marker={stepSpots === null ? "" : "没有数据时会先做一组摸底题。"}
             onBack={() => updateProgress({ ...progress, step: "wrongbook" })}
             onNext={() => updateProgress({ ...progress, step: "hands" })}
             testId="daily-leaks"
@@ -280,7 +280,6 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
         ) : null}
         {progress.step === "hands" ? (
           <section className="daily-card daily-hands-card" data-testid="daily-hands">
-            <span className="daily-kicker">第 3 步 · 实战</span>
             <h1>打 {targetHands} 手，把刚练的概念用出来</h1>
             <p>每个决策都会写入训练日志；中途退出后，今天的手数会保存在本机。</p>
             <div className="daily-hands-count"><b>{progress.hands}</b><span>/ {targetHands} 手已完成</span></div>
@@ -313,10 +312,9 @@ function DailyPlaceholder({
 }): ReactNode {
   return (
     <section className="daily-card daily-placeholder-card" data-testid={testId}>
-      <span className="daily-kicker">可以跳过</span>
       <h1>{title}</h1>
       <p>{detail}</p>
-      <div className="daily-integration-note">{marker}</div>
+      {marker ? <div className="daily-integration-note">{marker}</div> : null}
       <div className="daily-card-actions">
         {onBack ? <button type="button" className="btn" data-testid="daily-back" onClick={onBack}>上一步</button> : null}
         <button type="button" className="btn btn-primary" data-testid="daily-skip" onClick={onNext}>跳过并继续</button>
@@ -364,7 +362,6 @@ function DailySummary({ onExit, profitBb }: { onExit: () => void; profitBb: numb
   const value = metrics ?? { decisions: 0, loss: 0, avg: 0, comparison: "正在汇总…", leak: "正在汇总…", due: 0 };
   return (
     <section className="daily-card daily-summary" data-testid="daily-summary">
-      <span className="daily-kicker">今天完成</span>
       <h1>训练小结</h1>
       <p>这一轮的统计会从决策日志中自动汇总。</p>
       <dl className="daily-summary-grid">

@@ -8,17 +8,17 @@ import { BASE_SIZE, type LayoutMode } from "../game/layout";
 const FONT = "Josefin Sans, PingFang SC, Hiragino Sans GB, sans-serif";
 
 const COLORS = {
-  paper: 0x0b1513,
+  paper: 0x0e1713,
   surface: 0x14221f,
   ink: 0xf5f0e2,
   ink2: 0xc8d0c3,
   ink3: 0x93a49a,
   cream: 0xf5f0e2,
-  accent: 0xc68b3c,
-  gold: 0xd6a85b,
-  felt: 0x1f5a48,
-  feltDark: 0x174636,
-  feltEdge: 0x0a2c24,
+  accent: 0xc6a66b,
+  gold: 0xd6b875,
+  felt: 0x174936,
+  feltDark: 0x0d2a20,
+  feltEdge: 0x071a14,
   red: 0xd15a48,
   blue: 0x69a9c7,
   green: 0x6da37f,
@@ -77,7 +77,7 @@ const PC_LAYOUT: RenderLayout = {
     4: { x: 416, y: 74 },
     5: { x: 422, y: 196 },
   },
-  board: { cx: 240, cy: 133, w: 32, h: 46, gap: 5 },
+  board: { cx: 240, cy: 133, w: 45, h: 64, gap: 7 },
   pot: { x: 240, y: 96 },
   seatOrder: [3, 2, 4, 1, 5, 0],
 };
@@ -96,7 +96,7 @@ const TABLET_LAYOUT: RenderLayout = {
     4: { x: 367, y: 96 },
     5: { x: 367, y: 256 },
   },
-  board: { cx: 212, cy: 166, w: 31, h: 45, gap: 5 },
+  board: { cx: 212, cy: 166, w: 43, h: 62, gap: 6 },
   pot: { x: 212, y: 122 },
   seatOrder: [3, 2, 4, 1, 5, 0],
 };
@@ -115,7 +115,7 @@ const MOBILE_LAYOUT: RenderLayout = {
     4: { x: 213, y: 126 },
     5: { x: 213, y: 350 },
   },
-  board: { cx: 135, cy: 234, w: 27, h: 40, gap: 4 },
+  board: { cx: 135, cy: 234, w: 36, h: 54, gap: 5 },
   pot: { x: 135, y: 187 },
   seatOrder: [3, 2, 4, 1, 5, 0],
 };
@@ -175,22 +175,22 @@ function makeCard(card: Card, w: number, h: number): Container {
   const shadow = new Graphics().roundRect(2, 3, w, h, Math.max(2, w * 0.08)).fill({ color: 0x000000, alpha: 0.38 });
   const face = new Graphics()
     .roundRect(0, 0, w, h, Math.max(2, w * 0.08))
-    .fill(0xf5f0e2)
+    .fill(0xf4eee0)
     .stroke({ width: 1, color: COLORS.accent });
   box.addChild(shadow, face);
 
   // 角落 rank 只放一个字符（10 用 T），牌面保持清晰的几何字阶。
-  const rankSize = Math.max(11, Math.round(h * 0.32));
+  const rankSize = Math.max(12, Math.round(h * 0.3));
   const rank = makeText(card.slice(0, 1), color, rankSize, "left", "700");
   rank.position.set(3, 2);
   box.addChild(rank);
 
-  const cornerSuit = suitGlyph(suit, w >= 28 ? 0.38 : 0.3);
-  cornerSuit.position.set(3, Math.max(12, rankSize + 2));
+  const cornerSuit = suitGlyph(suit, w >= 28 ? 0.42 : 0.34);
+  cornerSuit.position.set(3, Math.max(14, rankSize + 2));
   box.addChild(cornerSuit);
-  const glyphScale = w >= 28 ? 1.2 : 0.9;
+  const glyphScale = w >= 34 ? 1.48 : w >= 28 ? 1.2 : 0.9;
   const glyph = suitGlyph(suit, glyphScale);
-  glyph.position.set(w / 2 - (w >= 28 ? 8.5 : 6), h / 2 - (w >= 28 ? 9 : 7));
+  glyph.position.set(w / 2 - (w >= 34 ? 10 : w >= 28 ? 8.5 : 6), h / 2 - (w >= 34 ? 12 : w >= 28 ? 9 : 7));
   box.addChild(glyph);
   return box;
 }
@@ -313,16 +313,24 @@ export class TableRenderer {
     const { width, height, table } = this.layout;
     const bg = new Graphics();
     bg.rect(0, 0, width, height).fill(COLORS.paper);
-    bg.ellipse(table.cx + 4, table.cy + 5, table.rx + 7, table.ry + 7).fill({
-      color: COLORS.ink,
-      alpha: 0.28,
-    });
-    bg.ellipse(table.cx, table.cy, table.rx + 7, table.ry + 7).fill(COLORS.feltEdge);
-    bg.ellipse(table.cx, table.cy, table.rx, table.ry).fill(COLORS.felt);
-    bg.ellipse(table.cx - table.rx * 0.08, table.cy - table.ry * 0.1, table.rx * 0.82, table.ry * 0.78).fill({ color: COLORS.feltDark, alpha: 0.18 });
-    bg.ellipse(table.cx, table.cy, table.rx + 1, table.ry + 1).stroke({ width: 1, color: COLORS.accent, alpha: 0.9 });
-    bg.ellipse(table.cx, table.cy, table.rx - 4, table.ry - 4).stroke({ width: 1, color: COLORS.accent, alpha: 0.9 });
-    this.app.stage.addChild(bg);
+    // 多层椭圆模拟一盏暖灯：中心高光、深色台呢、边缘暗角与漆面 rail。
+    bg.ellipse(table.cx, table.cy + 4, table.rx + 10, table.ry + 9).fill({ color: 0x000000, alpha: 0.36 });
+    bg.ellipse(table.cx, table.cy, table.rx + 9, table.ry + 8).fill(COLORS.feltEdge);
+    bg.ellipse(table.cx, table.cy, table.rx + 4, table.ry + 3).fill({ color: COLORS.accent, alpha: 0.24 });
+    bg.ellipse(table.cx, table.cy, table.rx, table.ry).fill(COLORS.feltDark);
+    bg.ellipse(table.cx - table.rx * 0.08, table.cy - table.ry * 0.12, table.rx * 0.84, table.ry * 0.78).fill({ color: 0x2a7354, alpha: 0.26 });
+    bg.ellipse(table.cx - table.rx * 0.12, table.cy - table.ry * 0.2, table.rx * 0.55, table.ry * 0.46).fill({ color: 0xb8844f, alpha: 0.09 });
+    bg.ellipse(table.cx, table.cy, table.rx - 5, table.ry - 5).stroke({ width: 1, color: COLORS.accent, alpha: 0.95 });
+    bg.ellipse(table.cx, table.cy, table.rx - 10, table.ry - 10).stroke({ width: 1, color: COLORS.accent, alpha: 0.26 });
+    const rail = new Graphics();
+    const x = table.cx - table.rx + 13;
+    const y = table.cy - table.ry + 13;
+    const w = (table.rx - 13) * 2;
+    const h = (table.ry - 13) * 2;
+    for (const [dx, dy] of [[0, 0], [w - 16, 0], [0, h - 16], [w - 16, h - 16]] as const) {
+      rail.moveTo(x + dx, y + dy + 8).lineTo(x + dx + 8, y + dy).lineTo(x + dx + 16, y + dy).stroke({ width: 2, color: COLORS.accent, alpha: 0.72 });
+    }
+    this.app.stage.addChild(bg, rail);
   }
 
   // ---------- 每帧状态重建 ----------
@@ -333,7 +341,8 @@ export class TableRenderer {
     this.prev = view;
     if (!prev || prev.handId !== view.handId) this.clearFx();
     this.clearContent();
-    const anim = SPEED_ANIM[this.speed] > 0;
+    const reducedMotion = typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const anim = SPEED_ANIM[this.speed] > 0 && !reducedMotion;
 
     this.drawBoard(view, prev, anim);
     this.drawPot(view);
@@ -392,7 +401,7 @@ export class TableRenderer {
           deck.y - board.h / 2,
           x,
           y,
-          200,
+          140,
           1,
           true,
         );
@@ -406,10 +415,12 @@ export class TableRenderer {
     const boardTop = board.cy - board.h / 2;
     const street = makeText(`${STREET_LABEL[view.street] ?? ""}`, COLORS.ink3, 9, "center");
     street.position.set(board.cx, boardTop - 31);
-    const text = makeText(`${view.pot}bb`, COLORS.cream, this.mode === "mobile" ? 15 : 18, "center", "700");
-    text.position.set(board.cx, boardTop - 20);
-    this.content.addChild(street);
-    this.content.addChild(text);
+    const potSize = this.mode === "mobile" ? 17 : 22;
+    const text = makeText(`${view.pot}`, COLORS.cream, potSize, "right", "700");
+    text.position.set(board.cx - 2, boardTop - 22);
+    const unit = makeText("bb", COLORS.gold, this.mode === "mobile" ? 10 : 12, "left", "600");
+    unit.position.set(board.cx + 3, boardTop - 17);
+    this.content.addChild(street, text, unit);
   }
 
   /**
@@ -452,9 +463,9 @@ export class TableRenderer {
     plate.alpha = seat.folded ? 0.48 : 1;
 
     const g = new Graphics();
-    g.roundRect(2, 3, plateW, plateH, 4).fill({ color: 0x000000, alpha: 0.35 });
+    g.roundRect(1, 2, plateW, plateH, 4).fill({ color: 0x000000, alpha: 0.28 });
     g.roundRect(0, 0, plateW, plateH, 4)
-      .fill(seat.folded ? 0x26332e : COLORS.surface)
+      .fill(seat.folded ? 0x18221f : 0x101b17)
       .stroke({ width: 1, color: seat.folded ? COLORS.ink3 : COLORS.accent });
     if (seat.isHero) {
       g.rect(3, 3, plateW - 6, plateH - 6).stroke({ width: 1, color: COLORS.accent, alpha: 0.6 });
@@ -462,7 +473,7 @@ export class TableRenderer {
     if (seat.winnerAmount > 0) {
       g.rect(-3, -3, plateW + 6, plateH + 6).stroke({ width: 2, color: COLORS.gold });
     } else if (view.toAct === seat.seat) {
-      g.rect(-2, -2, plateW + 4, plateH + 4).stroke({ width: 2, color: COLORS.accent });
+      g.rect(-2, -2, plateW + 4, plateH + 4).stroke({ width: 1, color: COLORS.gold });
     }
     plate.addChild(g);
 
@@ -470,11 +481,11 @@ export class TableRenderer {
     name.position.set(9, 5);
     plate.addChild(name);
 
-    const stack = makeText(`${seat.stack}`, seat.folded ? COLORS.ink3 : COLORS.ink2, 16);
+    const stack = makeText(`${seat.stack}`, seat.folded ? COLORS.ink3 : COLORS.ink2, 15, "left", "700");
     stack.position.set(9, 20);
     plate.addChild(stack);
-    const bb = makeText("bb", seat.folded ? COLORS.ink3 : COLORS.ink2, 8);
-    bb.position.set(9 + Math.max(23, String(seat.stack).length * 9), 25);
+    const bb = makeText("bb", seat.folded ? COLORS.ink3 : COLORS.ink2, 9, "left", "600");
+    bb.position.set(9 + stack.width + 5, 25);
     plate.addChild(bb);
 
     if (seat.blind) {
@@ -553,9 +564,9 @@ export class TableRenderer {
     // 底牌：自己看自己的；摊牌时对手亮牌；其余对手只画牌背。
     if (seat.holeCards) {
       const hero = seat.isHero;
-      const w = hero ? (this.mode === "mobile" ? 33 : 30) : 22;
-      const h = hero ? (this.mode === "mobile" ? 46 : 42) : 32;
-      const gap = hero ? 3 : 2;
+      const w = hero ? (this.mode === "mobile" ? 39 : 42) : 28;
+      const h = hero ? (this.mode === "mobile" ? 58 : 60) : 40;
+      const gap = hero ? 4 : 3;
       const spot = this.cardSpot(seat, slot);
       const startX = spot.x - (w * 2 + gap) / 2;
       for (let i = 0; i < 2; i++) {
@@ -566,8 +577,8 @@ export class TableRenderer {
     } else if (seat.hasHoleCards && !seat.isHero) {
       const spot = this.cardSpot(seat, slot);
       for (let i = 0; i < 2; i++) {
-        const back = makeCardBack(18, 27);
-        back.position.set(spot.x - 19 + i * 20, spot.y - 13.5);
+        const back = makeCardBack(24, 36);
+        back.position.set(spot.x - 25 + i * 26, spot.y - 18);
         this.content.addChild(back);
       }
     }
@@ -578,7 +589,7 @@ export class TableRenderer {
       // 改为在牌堆位置画一份替身再淡出，视觉上就是发牌。
       const deck = { x: this.layout.table.cx, y: this.layout.table.cy + this.layout.table.ry - 18 };
       for (let i = 0; i < 2; i++) {
-        const flying = makeCard(seat.holeCards[i]!, 30, 42);
+        const flying = makeCard(seat.holeCards[i]!, 42, 60);
         flying.position.set(deck.x - 11, deck.y - 15);
         this.fx?.addChild(flying);
         const spot = this.cardSpot(seat, slot);
@@ -586,9 +597,9 @@ export class TableRenderer {
           flying,
           deck.x - 11,
           deck.y - 15,
-          spot.x - 33 + i * 36,
-          spot.y - 21,
-          220,
+          spot.x - 46 + i * 46,
+          spot.y - 30,
+          140,
           0,
           true,
         );
@@ -610,10 +621,12 @@ export class TableRenderer {
     const bx = slot.x + dir.x * 74;
     const by = slot.y + dir.y * 74;
     const bet = new Container();
-    const amount = makeText(`${seat.committedThisStreet}bb`, COLORS.cream, 11, "center");
-    amount.position.set(0, 0);
-    bet.addChild(amount);
-    bet.position.set(bx - 14, by - 6);
+    const amount = makeText(`${seat.committedThisStreet}`, COLORS.cream, 13, "right", "700");
+    const unit = makeText("bb", COLORS.gold, 9, "left", "600");
+    amount.position.set(-2, -7);
+    unit.position.set(2, -4);
+    bet.addChild(amount, unit);
+    bet.position.set(bx, by);
     this.content.addChild(bet);
     void view;
     void prev;
@@ -630,8 +643,8 @@ export class TableRenderer {
     const seats = view.seats.map((seat) => {
       const slot = this.layout.seats[seat.seat]!;
       const spot = this.cardSpot(seat, slot);
-      const cardW = seat.isHero ? (this.mode === "mobile" ? 33 : 30) : 22;
-      const cardH = seat.isHero ? (this.mode === "mobile" ? 46 : 42) : 32;
+      const cardW = seat.isHero ? (this.mode === "mobile" ? 39 : 42) : 28;
+      const cardH = seat.isHero ? (this.mode === "mobile" ? 58 : 60) : 40;
       return {
         seat: seat.seat,
         plate: { x: slot.x - plateW / 2, y: slot.y - plateH / 2, width: plateW, height: plateH },
