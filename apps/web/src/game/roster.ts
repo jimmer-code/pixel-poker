@@ -1,5 +1,6 @@
 // 自由桌的对手阵容：新手桌 / 混合桌 / 自选。纯数据 + Bot 工厂，不依赖 React。
-// 选择由 settings.ts 存进 localStorage；座位名和联机一致：「岩石·2」（风格 + 座位号）。
+// 选择由 settings.ts 存进 localStorage；座位名是各风格的中文昵称（例如岩石「老周」），
+// 风格本身走显式字段（Bot.kind → controller 的 seat view），不再靠名字前缀判断。
 import {
   createGtoBot,
   createNoviceBot,
@@ -106,9 +107,26 @@ export function difficultyOf(roster: TableRoster): Difficulty {
   return roster.mode === "custom" ? roster.difficulty : "normal";
 }
 
-/** 座位名：风格 + 1 基座位号，和联机服务器 `岩石·2` 的命名一致。 */
-export function seatName(style: RosterStyle, seat: number): string {
-  return `${ROSTER_STYLE_LABELS[style]}·${seat + 1}`;
+/**
+ * 每个风格一组固定中文昵称（2–3 字的口语外号，不用名人名），每种 ≥ 6 个。
+ * 池之间不重名，名字只做展示，Bot 行为/统计/训练记录都不读名字。
+ */
+export const NICKNAME_POOLS: Record<RosterStyle, readonly string[]> = {
+  novice: ["小胖", "阿新", "菜鸟", "萌新", "阿文", "小虎"],
+  rock: ["老周", "稳哥", "石叔", "阿岩", "铁蛋", "闷三"],
+  maniac: ["疯哥", "阿飙", "猛子", "大炮", "狂刀", "热手"],
+  fish: ["阿鱼", "小鱼", "鱼哥", "咸鱼", "老送", "跟哥"],
+  reg: ["老陈", "师傅", "老练", "阿稳", "棋哥", "老猫"],
+  gto: ["阿算", "零号", "冷机", "硅基", "算法哥", "阿零"],
+};
+
+/**
+ * 座位昵称：按座位号从该风格的池里取。同桌的座位号互不相同、池 ≥ 6 个，
+ * 因此 5 个对手座位不会重名（同一风格坐多个座位也不会）。
+ */
+export function seatNickname(style: RosterStyle, seat: number): string {
+  const pool = NICKNAME_POOLS[style];
+  return pool[seat % pool.length] ?? pool[0]!;
 }
 
 export interface RosterBotsOptions {
@@ -127,7 +145,7 @@ export function rosterBots(roster: TableRoster, opts?: RosterBotsOptions): Bot[]
   let advisor: AdvisorLike | null = null;
   return seats.map((style, index) => {
     const seat = index + 1;
-    const name = seatName(style, seat);
+    const name = seatNickname(style, seat);
     if (style === "gto") {
       advisor ??= advisorFor();
       return createGtoBot({ advisor, name });
@@ -138,7 +156,7 @@ export function rosterBots(roster: TableRoster, opts?: RosterBotsOptions): Bot[]
   });
 }
 
-/** 选对手界面 / 测试用的对手名列表。 */
+/** 选对手界面 / 测试用的对手名列表（和开桌后 rosterBots 的命名完全一致）。 */
 export function opponentNames(roster: TableRoster): string[] {
-  return seatsOf(roster).map((style, index) => seatName(style, index + 1));
+  return seatsOf(roster).map((style, index) => seatNickname(style, index + 1));
 }

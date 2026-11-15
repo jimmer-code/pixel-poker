@@ -18,7 +18,8 @@ import {
   normalizeRoster,
   opponentNames,
   rosterBots,
-  seatName,
+  seatNickname,
+  NICKNAME_POOLS,
   type TableRoster,
 } from "../src/game/roster";
 
@@ -81,13 +82,17 @@ describe("GTO 阵容", () => {
     };
     expect(isTableRoster(roster)).toBe(true);
     expect(normalizeRoster(roster)).toEqual(roster);
-    expect(seatName("gto", 1)).toBe("GTO·2");
-    expect(opponentNames(roster)).toEqual([
-      "GTO·2",
-      "岩石·3",
-      "GTO·4",
-      "新手·5",
-      "老手·6",
+    // 座位名现在是各风格昵称池里按座位号取的昵称（不再有「风格·座位号」）。
+    expect(seatNickname("gto", 1)).toBe(NICKNAME_POOLS.gto[1]);
+    const names = opponentNames(roster);
+    expect(names).toHaveLength(5);
+    expect(new Set(names).size).toBe(5);
+    expect(names).toEqual([
+      seatNickname("gto", 1),
+      seatNickname("rock", 2),
+      seatNickname("gto", 3),
+      seatNickname("novice", 4),
+      seatNickname("reg", 5),
     ]);
 
     // 坏数据：未知风格 / 座位数不对 / 非对象 → 全部回落新手桌
@@ -118,8 +123,8 @@ describe("GTO 阵容", () => {
     );
     expect(created).toBe(1);
     expect(bots.map((b) => b.kind)).toEqual(["gto", "style:rock", "gto", "novice", "style:reg"]);
-    expect(bots[0]!.name).toBe("GTO·2");
-    expect(bots[2]!.name).toBe("GTO·4");
+    expect(bots[0]!.name).toBe(seatNickname("gto", 1));
+    expect(bots[2]!.name).toBe(seatNickname("gto", 3));
   });
 });
 

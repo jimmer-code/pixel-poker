@@ -27,10 +27,11 @@ import {
 import type { Advisor, Advice } from "@pp/advisor";
 import type { DecisionReview, Explanation, ExplainMode } from "@pp/explain";
 import { describeHand, type Card, type Rng } from "@pp/evaluator";
-import { DEFAULT_ROSTER, rosterBots, seatName } from "./roster";
+import { DEFAULT_ROSTER, rosterBots, seatNickname } from "./roster";
 import { browserGtoAdvisor } from "./gto";
 import { explainForHud, reviewForHud } from "../hud/explain";
 import { saveHandRecord, type DecisionRecord } from "../review/record";
+import type { SeatStyle } from "../table/seatStyle";
 import { makeSpotFromObs, noteTrainingDrop, recordDecision } from "../training/store";
 import { autoAssistForDecision } from "../training/assist";
 import type { AssistLevel } from "../settings";
@@ -64,6 +65,11 @@ const ASYNC_DECIDE_TIMEOUT_MS = 10_000;
 export interface SeatView {
   seat: SeatIndex;
   name: string;
+  /**
+   * 显式风格：本地自由桌由 Bot.kind（"novice" / "gto" / "style:rock"）解析而来；
+   * 联机座位或旧复盘记录没有这个字段，界面退回按名字判断风格。
+   */
+  style?: SeatStyle;
   playerId: string;
   stack: number;
   committedThisStreet: number;
@@ -200,13 +206,20 @@ const messageOf = (err: unknown): string => (err instanceof Error ? err.message 
  * 自由桌的真实阵容由 roster.ts 的 rosterBots() 按玩家选择创建。
  */
 export function createSeatBot(seat: SeatIndex): Bot {
-  const name = seat === HERO_SEAT ? "自动玩家" : seatName("novice", seat);
+  const name = seat === HERO_SEAT ? "自动玩家" : seatNickname("novice", seat);
   return createNoviceBot({ name });
 }
 
 /** 没传 bots 时的默认自由桌：新手桌。 */
 export function defaultBots(): Bot[] {
   return rosterBots(DEFAULT_ROSTER);
+}
+
+/** Bot.kind → 显式座位风格（自由桌传给牌桌做头像/标记）；认不出（测试注入的 Bot 等）返回 null。 */
+export function seatStyleOfBot(bot: Bot): SeatStyle | null {
+  if (bot.kind === "novice" || bot.kind === "gto") return bot.kind;
+  const persona = bot.kind.startsWith("style:") ? bot.kind.slice("style:".length) : "";
+  return persona === "rock" || persona === "maniac" || persona === "fish" || persona === "reg" ? persona : null;
 }
 
 export class GameController {
@@ -216,6 +229,8 @@ export class GameController {
   private readonly rng: Rng;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly bots = new Map<SeatIndex, Bot>();
+  /** 座位 → 显式风格（只为牌桌展示，Bot 行为不读它）。 */
+  private readonly seatStyles = new Map<SeatIndex, SeatStyle>();
   private readonly autoplayBot: Bot | null;
   private readonly autoplayHands: number | null;
   private readonly autoRebuyBots: boolean;
@@ -312,6 +327,8 @@ export class GameController {
       const bot = bots[i] ?? createSeatBot((i + 1) as SeatIndex);
       const seat = (i + 1) as SeatIndex;
       this.bots.set(seat, bot);
+      const style = seatStyleOfBot(bot);
+      if (style) this.seatStyles.set(seat, style);
       table = sitDown(table, seat, {
         playerId: `bot-${i + 1}`,
         name: bot.name,
@@ -1004,6 +1021,7 @@ export class GameController {
         seats.push({
           seat: s.seat,
           name: s.name,
+          style: this.seatStyles.get(s.seat),
           playerId: s.playerId,
           stack: s.stack,
           committedThisStreet: s.committedThisStreet,
@@ -1025,6 +1043,7 @@ export class GameController {
         seats.push({
           seat: st.seat,
           name: st.name,
+          style: this.seatStyles.get(st.seat),
           playerId: st.playerId,
           stack: st.stack,
           committedThisStreet: 0,

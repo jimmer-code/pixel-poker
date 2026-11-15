@@ -4,6 +4,7 @@
 import type { Card } from "@pp/evaluator";
 import type { Observation, PublicEvent, SeatIndex, Street } from "@pp/engine";
 import type { GameView } from "../game/controller";
+import type { SeatStyle } from "./seatStyle";
 
 /** 座位本街最后一个动作（牌桌上的小标签 + 颜色）。 */
 export type SeatAct = "fold" | "check" | "call" | "bet" | "raise" | "allin";
@@ -11,6 +12,10 @@ export type SeatAct = "fold" | "check" | "call" | "bet" | "raise" | "allin";
 export interface SeatFrame {
   seat: SeatIndex;
   name: string;
+  /** 显式风格（自由桌座位）；联机座位和旧复盘记录没有，界面按名字兜底。 */
+  style?: SeatStyle;
+  /** 本手翻前就弃牌、之后再没有动作：快练 / 复盘 / 错题本里收成空位小点。 */
+  foldedPreflop?: boolean;
   /** 桌上剩余筹码（不含面前的下注）。 */
   stack: number;
   /** 本街已推到面前、还没收进底池的筹码。 */
@@ -45,6 +50,8 @@ export interface TableFrame {
 export interface SeatMeta {
   seat: SeatIndex;
   name: string;
+  /** 可选的显式风格（选对手预览用；实战由 controller 的 seat view 带）。 */
+  style?: SeatStyle;
 }
 
 export interface EventsInput {
@@ -97,13 +104,15 @@ function actOf(event: Extract<PublicEvent, { type: "action" }>): SeatAct {
  */
 export function framesFromEvents(input: EventsInput): TableFrame[] {
   const { events, heroSeat, heroCards, bigBlind } = input;
-  const names = new Map(input.seats.map((s) => [s.seat, s.name] as const));
+  const metas = new Map(input.seats.map((s) => [s.seat, s] as const));
   let seats: SeatFrame[] = input.seats.map((s) => ({
     seat: s.seat,
     name: s.name,
+    style: s.style,
     stack: input.startingStacks?.[s.seat] ?? 0,
     bet: 0,
     folded: false,
+    foldedPreflop: false,
     allIn: false,
     inHand: false,
     isHero: s.seat === heroSeat,
@@ -127,7 +136,8 @@ export function framesFromEvents(input: EventsInput): TableFrame[] {
   const seatOf = (seat: SeatIndex): SeatFrame => {
     let found = frame.seats.find((s) => s.seat === seat);
     if (!found) {
-      found = { seat, name: names.get(seat) ?? `座位 ${seat + 1}`, stack: 0, bet: 0, folded: false, allIn: false, inHand: false, isHero: seat === heroSeat, cards: null, lastAct: null, won: 0, thinking: false };
+      const meta = metas.get(seat);
+      found = { seat, name: meta?.name ?? `座位 ${seat + 1}`, style: meta?.style, stack: 0, bet: 0, folded: false, foldedPreflop: false, allIn: false, inHand: false, isHero: seat === heroSeat, cards: null, lastAct: null, won: 0, thinking: false };
       frame.seats.push(found);
       frame.seats.sort((a, b) => a.seat - b.seat);
     }
@@ -156,6 +166,7 @@ export function framesFromEvents(input: EventsInput): TableFrame[] {
           seat.stack = s.stack;
           seat.inHand = true;
           seat.folded = false;
+          seat.foldedPreflop = false;
           seat.allIn = false;
           seat.bet = 0;
           seat.lastAct = null;
@@ -172,12 +183,16 @@ export function framesFromEvents(input: EventsInput): TableFrame[] {
       }
       case "action": {
         const seat = seatOf(event.seat);
-        if (event.action.type === "fold") seat.folded = true;
-        else {
+        if (event.action.type === "fold") {
+          seat.folded = true;
+          // 翻前就弃牌、之后没有动作的座位：快练/复盘里收成空位
+          seat.foldedPreflop = event.street === "preflop";
+        } else {
           const add = event.committed - seat.bet;
           seat.stack -= add;
           seat.bet = event.committed;
           if (event.allIn) seat.allIn = true;
+          seat.foldedPreflop = false;
         }
         seat.lastAct = actOf(event);
         break;
@@ -241,6 +256,7 @@ export function framesFromObservation(obs: Observation): TableFrame[] {
 /** 观测 → 当前牌桌（不需要回放时用，结果以观测里的筹码为准）。 */
 export function frameFromObservation(obs: Observation): TableFrame {
   const last = lastActs(obs.events);
+  const foldedPreflop = foldedPreflopSeats(obs.events);
   const bets = obs.seats.reduce((sum, s) => sum + s.committedThisStreet, 0);
   return {
     seats: obs.seats.map((s) => ({
@@ -249,6 +265,7 @@ export function frameFromObservation(obs: Observation): TableFrame {
       stack: s.stack,
       bet: s.committedThisStreet,
       folded: s.folded,
+      foldedPreflop: foldedPreflop.has(s.seat),
       allIn: s.allIn,
       inHand: s.inHand,
       isHero: s.seat === obs.seat,
@@ -271,15 +288,18 @@ export function frameFromObservation(obs: Observation): TableFrame {
 /** 实战控制器的视图 → 当前牌桌。 */
 export function frameFromGameView(view: GameView): TableFrame {
   const last = lastActs(view.events ?? []);
+  const foldedPreflop = foldedPreflopSeats(view.events ?? []);
   const bets = view.seats.reduce((sum, s) => sum + s.committedThisStreet, 0);
   const finished = view.phase === "hand-end" && view.result !== null;
   return {
     seats: view.seats.map((s) => ({
       seat: s.seat,
       name: s.name,
+      style: s.style,
       stack: s.stack,
       bet: s.committedThisStreet,
       folded: s.folded,
+      foldedPreflop: foldedPreflop.has(s.seat),
       allIn: s.allIn,
       inHand: s.inHand && s.hasHoleCards,
       isHero: s.isHero,
@@ -307,6 +327,20 @@ export function lastActs(events: readonly PublicEvent[]): Map<SeatIndex, SeatAct
       for (const [seat, act] of out) if (act !== "fold" && act !== "allin") out.delete(seat);
     } else if (event.type === "action") {
       out.set(event.seat, actOf(event));
+    }
+  }
+  return out;
+}
+
+/** 本手翻前就弃牌、之后没有动作的座位（快练/复盘/错题本里收成空位小点）。 */
+export function foldedPreflopSeats(events: readonly PublicEvent[]): Set<SeatIndex> {
+  const out = new Set<SeatIndex>();
+  for (const event of events) {
+    if (event.type !== "action") continue;
+    if (event.action.type === "fold") {
+      if (event.street === "preflop") out.add(event.seat);
+    } else {
+      out.delete(event.seat);
     }
   }
   return out;

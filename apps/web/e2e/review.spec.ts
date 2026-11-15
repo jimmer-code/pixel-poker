@@ -84,6 +84,35 @@ test.describe("复盘页", () => {
     await expect(page.getByTestId("pro-overlay")).toHaveCount(0);
   });
 
+  test("旧格式复盘记录照常显示：旧座位名/前缀配色；翻前弃牌座位在复盘里收成空位", async ({ page }) => {
+    // e2e/fixtures/hand-records.json 是旧格式记录（座位名「新手·A」，没有显式 style 字段）。
+    await seed(page);
+    await openReview(page);
+    // 列表缩略图：翻前就弃牌的座位已经收成空位小点
+    await expect(page.locator(".thumb [data-collapsed='true']").first()).toBeVisible();
+
+    await page.getByTestId("review-row-1").click();
+    const table = page.getByTestId("review-table");
+    // 旧名字原样显示；没有显式 style 时退回前缀判断：data-style=novice。
+    await expect(table.locator('.pt-seat[data-seat="0"]')).toHaveAttribute("data-name", "新手·A");
+    await expect(table.locator('.pt-seat[data-seat="0"]')).toHaveAttribute("data-style", "novice");
+    // 没弃牌的座位：名字旁边有小号风格标记，头像用新手的绿色。
+    await expect(table.locator('.pt-seat[data-seat="1"]')).toHaveAttribute("data-name", "新手·B");
+    await expect(table.locator('.pt-seat[data-seat="1"] .pt-stylemark')).toHaveText("新");
+    const avatar = await table.locator('.pt-seat[data-seat="1"] .pt-ava').evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(avatar).toBe("rgb(95, 138, 76)");
+
+    // 走到最后一帧：座位 0 翻前弃牌 → 空位小点，不显示筹码；位置标签还在。
+    await page.getByTestId("review-step-end").click();
+    const folded = table.locator('.pt-seat[data-seat="0"]');
+    await expect(folded).toHaveAttribute("data-collapsed", "true");
+    await expect(folded.locator(".pt-dot")).toHaveCount(1);
+    await expect(folded.locator(".pt-stk")).toHaveCount(0);
+    await expect(table.locator(".pt-posmark")).toHaveCount(3);
+    // 没弃牌的座位照常显示名字和筹码
+    await expect(table.locator('.pt-seat[data-seat="2"]')).not.toHaveAttribute("data-collapsed", "true");
+  });
+
   test("反事实滑条：拖动对手下注额，结论在临界点翻转", async ({ page }) => {
     await seed(page);
     await openReview(page);

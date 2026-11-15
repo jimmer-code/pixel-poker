@@ -10,8 +10,28 @@ const ABOUT_SHOTS = path.resolve("e2e/screenshots/about");
 fs.mkdirSync(SHOTS, { recursive: true });
 fs.mkdirSync(ABOUT_SHOTS, { recursive: true });
 
-const MIXED_NAMES = "岩石·2|疯子·3|鱼·4|老手·5|新手·6";
-const GTO_FIRST_NAMES = "GTO·2|疯子·3|鱼·4|老手·5|新手·6";
+const MIXED_STYLES = ["rock", "maniac", "fish", "reg", "novice"] as const;
+const STYLE_MARK: Record<string, string> = { rock: "岩", maniac: "疯", fish: "鱼", reg: "老", novice: "新", gto: "GTO" };
+const NICKNAME = /^[\u4e00-\u9fa5]{2,3}$/;
+
+/** 选对手牌桌上 5 个对手座位的昵称（按座位号）。 */
+async function rosterNames(page: Page): Promise<string[]> {
+  return page.getByTestId("roster-table").locator(".pt-seat[data-seat]").evaluateAll((seats) =>
+    seats
+      .filter((el) => Number(el.getAttribute("data-seat")) !== 0)
+      .sort((a, b) => Number(a.getAttribute("data-seat")) - Number(b.getAttribute("data-seat")))
+      .map((el) => el.getAttribute("data-name") ?? ""),
+  );
+}
+
+/** 对手座位名是昵称：2–3 个汉字、同桌不重名，风格靠显式 data-style / 小标记区分。 */
+async function expectNicknames(page: Page): Promise<string[]> {
+  const names = await rosterNames(page);
+  expect(names).toHaveLength(5);
+  expect(new Set(names).size).toBe(5);
+  for (const name of names) expect(name).toMatch(NICKNAME);
+  return names;
+}
 
 async function openPicker(page: Page): Promise<void> {
   await page.getByTestId("start-game").click();
@@ -46,7 +66,7 @@ async function checkFits(page: Page): Promise<void> {
   expect(size.height).toBeLessThanOrEqual(size.innerHeight);
 }
 
-test("混合桌：5 个对手名牌按风格命名，开一手无错误", async ({ page }) => {
+test("混合桌：5 个对手是不同昵称 + 小号风格标记，开一手无错误", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
   page.on("console", (message) => {
@@ -57,17 +77,32 @@ test("混合桌：5 个对手名牌按风格命名，开一手无错误", async 
   await openPicker(page);
   await expect(page.getByTestId("reset-stacks-toggle").locator("input")).toBeChecked();
   await page.getByTestId("roster-mode-mixed").click();
-  await expect(page.getByTestId("roster-table").locator('[data-name="岩石·2"]')).toBeVisible();
-  await expect(page.getByTestId("roster-table").locator('[data-name="新手·6"]')).toBeVisible();
+
+  // 显式风格 + 昵称：座位上有 data-style，名字旁边有「岩/疯/鱼/老/新」小标记。
+  const table = page.getByTestId("roster-table");
+  await expect(table.locator(".pt-seat[data-seat] .pt-stylemark")).toHaveCount(5);
+  for (const style of MIXED_STYLES) {
+    await expect(table.locator(`.pt-seat[data-style="${style}"]`)).toHaveCount(1);
+    await expect(table.locator(`.pt-seat[data-style="${style}"] .pt-stylemark`)).toHaveText(STYLE_MARK[style]!);
+  }
+  const names = await expectNicknames(page);
 
   await page.getByTestId("roster-start").click();
-  await expect(page.getByTestId("game-screen")).toHaveAttribute("data-opponents", MIXED_NAMES);
+  await expect(page.getByTestId("game-screen")).toBeVisible();
+  // game-screen 的 data-opponents 就是这 5 个昵称（顺序按座位）。
+  await expect(page.getByTestId("game-screen")).toHaveAttribute("data-opponents", names.join("|"));
   await page.waitForSelector("[data-testid=action-bar][data-waiting=true]");
+  // 实战牌桌也带同样的显式风格
+  for (const style of MIXED_STYLES) {
+    await expect(page.getByTestId("table").locator(`.pt-seat[data-style="${style}"]`)).toHaveCount(1);
+  }
   await playUntilHand(page, 2);
   await expect(page.getByTestId("error-banner")).toHaveCount(0);
+  // 自由桌实战不折叠弃牌座位（要看谁还在）
+  await expect(page.getByTestId("table").locator('[data-collapsed="true"]')).toHaveCount(0);
 
   const opponentNames = await page.getByTestId("game-screen").getAttribute("data-opponents");
-  expect(opponentNames).toBe(MIXED_NAMES);
+  expect(opponentNames).toBe(names.join("|"));
   expect(errors).toEqual([]);
 });
 
@@ -79,8 +114,8 @@ test("自选：GTO 可选，刷新后记住 5 个座位和难度", async ({ page
   await page.getByTestId("roster-mode-custom").click();
 
   // 点座位 → 选风格。座位 1–5 是对手（0 是你）。
-  const styles = ["gto", "maniac", "fish", "reg", "novice"] as const;
-  for (const [i, style] of styles.entries()) {
+  const lineup = ["gto", "maniac", "fish", "reg", "novice"] as const;
+  for (const [i, style] of lineup.entries()) {
     await page.getByTestId(`pick-seat-${i + 1}`).click();
     await expect(page.getByTestId("roster-style-gto")).toBeEnabled();
     await page.getByTestId(`roster-style-${style}`).click();
@@ -94,13 +129,24 @@ test("自选：GTO 可选，刷新后记住 5 个座位和难度", async ({ page
   await page.reload();
   await openPicker(page);
   await expect(page.getByTestId("roster-mode-custom")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("roster-table").locator('[data-name="GTO·2"]')).toBeVisible();
-  await expect(page.getByTestId("roster-table").locator('[data-name="老手·5"]')).toBeVisible();
+  await expect(page.getByTestId("roster-table").locator('.pt-seat[data-style="gto"]')).toHaveCount(1);
+  await expect(page.getByTestId("roster-table").locator('.pt-seat[data-style="reg"]')).toHaveCount(1);
+  await expect(page.getByTestId("roster-table").locator('.pt-seat[data-style="gto"] .pt-stylemark')).toHaveText("GTO");
   await expect(page.getByTestId("roster-difficulty-hard")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("reset-stacks-toggle").locator("input")).not.toBeChecked();
+  const names = await expectNicknames(page);
 
   await page.getByTestId("roster-start").click();
-  await expect(page.getByTestId("game-screen")).toHaveAttribute("data-opponents", GTO_FIRST_NAMES);
+  await expect(page.getByTestId("game-screen")).toBeVisible();
+  await expect(page.getByTestId("game-screen")).toHaveAttribute("data-opponents", names.join("|"));
+  // 自选阵容：座位风格和选的时候一致（GTO 在最左的座位 1）
+  const seatStyles = await page.getByTestId("table").locator(".pt-seat[data-style]").evaluateAll((seats) =>
+    seats
+      .filter((el) => Number(el.getAttribute("data-seat")) !== 0)
+      .sort((a, b) => Number(a.getAttribute("data-seat")) - Number(b.getAttribute("data-seat")))
+      .map((el) => el.getAttribute("data-style")),
+  );
+  expect(seatStyles).toEqual(["gto", "maniac", "fish", "reg", "novice"]);
 });
 
 test("关于页：主菜单打开，含 Leakproof / CC BY 4.0 / AGPL，能返回", async ({ page }) => {

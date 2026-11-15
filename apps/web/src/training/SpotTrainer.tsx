@@ -305,7 +305,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
         <div className="play-main has-top">
           <div className="play-top"><ChipProgress total={spots.length} results={grades} current={index} /></div>
           <div className="pt-stage play-stage">
-            <PokerTable frame={frame} shape={mode === "mobile" ? "tall" : "wide"} grade={grade} dealt={play.dealt} testId="spot-table" />
+            <PokerTable frame={frame} shape={mode === "mobile" ? "tall" : "wide"} grade={grade} dealt={play.dealt} testId="spot-table" collapseFolded />
             <button type="button" className="stage-btn" data-testid="replay" onClick={play.replay} disabled={play.playing}>↺ 重看</button>
           </div>
           <div className="play-pad" data-testid="spot-reveal-pad" data-revealed={review !== null}>
@@ -346,7 +346,7 @@ function SummaryView({ summary, grades, onReplay }: { summary: SpotSummary; grad
           <div className="thumbs">
             {summary.worst.map((item) => (
               <button type="button" key={item.spot.id} className="thumb" onClick={() => onReplay(item.spot.id)}>
-                <span className="pt-stage thumb-stage"><PokerTable frame={frameFromObservation(item.spot.obs)} shape="wide" mini /></span>
+                <span className="pt-stage thumb-stage"><PokerTable frame={frameFromObservation(item.spot.obs)} shape="wide" mini collapseFolded /></span>
                 <span className="thumb-meta">
                   <span className={`badge g-${item.grade}`}>{({ best: "最佳", ok: "可接受", mistake: "失误", blunder: "大错" } as const)[item.grade]}</span>
                   {item.evLossBb !== null && item.evLossBb > 0 ? <span className="thumb-loss">−{item.evLossBb.toFixed(2)}bb</span> : null}

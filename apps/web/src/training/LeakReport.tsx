@@ -62,7 +62,7 @@ export function LeakReport({ onPractice, logs: given, top = 3, title = "亏得�
             return (
               <button type="button" key={leak.conceptId} className="thumb" data-testid={`leak-${leak.conceptId}`} onClick={() => onPractice(leak.conceptIds ?? [leak.conceptId])}>
                 <span className="pt-stage thumb-stage">
-                  {spot ? <PokerTable frame={frameFromObservation(spot.obs)} shape="wide" mini /> : <span className="hm-thumb-felt" />}
+                  {spot ? <PokerTable frame={frameFromObservation(spot.obs)} shape="wide" mini collapseFolded /> : <span className="hm-thumb-felt" />}
                 </span>
                 <span className="thumb-meta hm-leak-meta">
                   <span className="hm-leak-title"><span className="thumb-name">{leak.name}</span><span className="hm-leak-go">练这个 →</span></span>

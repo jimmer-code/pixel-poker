@@ -94,3 +94,57 @@ test("review6 牌桌文字与牌面通用间距回归", async ({ page }) => {
     }
   }
 });
+
+/** 庄家按钮的几何：中心到庄家姓名牌最近边的距离、以及和牌/筹码/位置标签的相交。 */
+async function dealerAudit(page: Page): Promise<{ seat: number; plateHeight: number; distance: number; collisions: string[] } | null> {
+  return page.evaluate(() => {
+    type Box = { x: number; y: number; width: number; height: number };
+    const box = (el: Element): Box => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left, y: r.top, width: r.width, height: r.height };
+    };
+    // 贴边时允许 0.5px 的浮点误差，只有真正重叠才算「压住」。
+    const overlaps = (a: Box, b: Box): boolean =>
+      a.x < b.x + b.width - 0.5 && a.x + a.width - 0.5 > b.x && a.y < b.y + b.height - 0.5 && a.y + a.height - 0.5 > b.y;
+    const dealer = document.querySelector("[data-testid=dealer-button]");
+    const seat = dealer?.closest(".pt-seat");
+    const plate = seat?.querySelector(".pt-plate");
+    if (!dealer || !seat || !plate) return null;
+    const d = box(dealer);
+    const p = box(plate);
+    const cx = d.x + d.width / 2;
+    const cy = d.y + d.height / 2;
+    const dx = Math.max(p.x - cx, cx - (p.x + p.width), 0);
+    const dy = Math.max(p.y - cy, cy - (p.y + p.height), 0);
+    const collisions: string[] = [];
+    for (const selector of [".pt-card:not(.is-slot)", ".pt-chips", ".pt-posmark"]) {
+      document.querySelectorAll(selector).forEach((el, i) => {
+        if (el === dealer || el.contains(dealer)) return;
+        if (overlaps(d, box(el))) collisions.push(`${selector}[${i}]`);
+      });
+    }
+    return { seat: Number(seat.getAttribute("data-seat")), plateHeight: p.height, distance: Math.hypot(dx, dy), collisions };
+  });
+}
+
+// 6 人桌两种形状、6 个座位当庄：庄家按钮始终贴在庄家姓名牌朝桌心一侧的边上，
+// 不压牌、不压下注筹码、不压位置标签。用 autoplay=k 把第 k 手的按钮转到座位 k-1。
+test("review6 庄家按钮贴座位：6 人桌 wide/tall × 6 个座位当庄", async ({ page }) => {
+  await installHudStub(page);
+  for (const viewport of [{ width: 390, height: 844, label: "tall" }, { width: 1280, height: 800, label: "wide" }] as const) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    const seen: number[] = [];
+    for (let hands = 1; hands <= 6; hands++) {
+      await page.goto(`/?autoplay=${hands}&speed=max&seed=5`);
+      await page.waitForSelector("[data-testid=done-banner]", { timeout: 90_000 });
+      await page.waitForTimeout(250);
+      const audit = await dealerAudit(page);
+      const tag = `${viewport.label} ${viewport.width}x${viewport.height} 第 ${hands} 手`;
+      expect(audit, `${tag} 没有庄家按钮`).not.toBeNull();
+      expect(audit!.distance, `${tag} D 中心到姓名牌最近边 ${audit!.distance.toFixed(2)}px > 牌高 ${audit!.plateHeight.toFixed(2)}px`).toBeLessThanOrEqual(audit!.plateHeight);
+      expect(audit!.collisions, `${tag} D 压住 ${audit!.collisions.join(", ")}`).toEqual([]);
+      seen.push(audit!.seat);
+    }
+    expect([...seen].sort((a, b) => a - b), `${viewport.label} 六手应该覆盖 6 个座位当庄`).toEqual([0, 1, 2, 3, 4, 5]);
+  }
+});
