@@ -1,4 +1,4 @@
-// 像素扑克牌。花色四色：♠ 墨黑 / ♥ 红 / ♦ 蓝 / ♣ 绿（与 HUD 效果图 v2 一致）。
+// 矢量扑克牌。花色四色：♠ 墨黑 / ♥ 红 / ♦ 蓝 / ♣ 绿（与 HUD 效果图 v2 一致）。
 import { SUIT_CLASS, SUIT_SYMBOL } from "../data";
 
 export function PlayingCard({

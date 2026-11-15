@@ -17,7 +17,7 @@ export function layoutFor(width: number, height: number): LayoutMode {
   return aspect >= 0.8 && width >= 640 ? "pc" : "mobile";
 }
 
-/** 像素画布的基础分辨率。 */
+/** 牌桌画布的基础布局尺寸。 */
 export const BASE_SIZE: Record<LayoutMode, { width: number; height: number }> = {
   pc: { width: 480, height: 270 },
   tablet: { width: 425, height: 340 },
@@ -38,13 +38,19 @@ export function integerScale(
 /**
  * 牌桌在不同上下文的显示缩放：手机/平板坚持整数倍，PC 用可用宽高的最大等比尺寸。
  * PC 左侧区域在 1280px 宽时只有约 800px，整数倍会退回 1×，导致牌桌明显偏小；
- * 最近邻采样仍由 Pixi 画布保持，手机的像素字体和牌桌则不经过非整数缩放。
+ * 画布按设备像素比输出，手机牌桌也保持清晰。
  */
 export function displayScale(
   mode: LayoutMode,
   availableWidth: number,
   availableHeight: number,
 ): number {
+  if (mode === "tablet") {
+    // Keep the logical canvas inside both the table stage and its width. The
+    // coach drawer reduces the available height, so width-only scaling would
+    // make CSS max-height squeeze the canvas and distort the table.
+    return Math.max(1, Math.min(availableWidth / BASE_SIZE.tablet.width, availableHeight / BASE_SIZE.tablet.height, 2));
+  }
   if (mode !== "pc") return integerScale(mode, availableWidth, availableHeight);
   const base = BASE_SIZE[mode];
   const fit = Math.min(availableWidth / base.width, availableHeight / base.height);

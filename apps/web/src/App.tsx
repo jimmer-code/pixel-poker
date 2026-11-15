@@ -106,6 +106,7 @@ export function App() {
           key={controller.startingStack}
           controller={controller}
           speed={speed}
+          onSpeedChange={changeSpeed}
           onExit={exitToMenu}
           onOpenSettings={() => setSettingsOpen(true)}
         />

@@ -40,11 +40,12 @@ function useLayoutMode(): LayoutMode {
 interface Props {
   controller: GameController;
   speed: Speed;
+  onSpeedChange?: (speed: Speed) => void;
   onExit: () => void;
   onOpenSettings: () => void;
 }
 
-export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props) {
+export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSettings }: Props) {
   const view = useSyncExternalStore(
     controller.subscribe,
     controller.getSnapshot,
@@ -79,10 +80,6 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
       window.removeEventListener("pixel-poker:coach-mode", onModeEvent);
     };
   }, []);
-
-  useEffect(() => {
-    if (view.decisionReview && mode !== "pc") setDrawerExpanded(true);
-  }, [mode, view.decisionReview]);
 
   const chooseCoachMode = (next: CoachMode): void => {
     setCoachMode(next);
@@ -134,9 +131,19 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
           <span className="hand-count" data-testid="hand-count">
             第 {view.handId} 手
           </span>
-          <span className="speed-chip" data-testid="speed-chip">
+          <button
+            type="button"
+            className="speed-chip"
+            data-testid="speed-chip"
+            data-speed={speed}
+            aria-label="切换动画速度"
+            onClick={() => {
+              const next: Speed = speed === "slow" ? "normal" : speed === "normal" ? "fast" : speed === "fast" ? "max" : "slow";
+              onSpeedChange?.(next);
+            }}
+          >
             {SPEED_LABELS[speed]}
-          </span>
+          </button>
           <button type="button" className="btn btn-ghost" onClick={onOpenSettings}>
             设置
           </button>
@@ -149,10 +156,10 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
         </div>
 
         {mode === "pc" && (
-          <aside className="coach-panel" data-testid="coach-panel">
+          <aside className={`coach-panel${result ? " has-result" : ""}`} data-testid="coach-panel">
             {!familiarityAsked ? <FamiliarityPrompt onChoose={chooseCoachMode} /> : null}
-            <CoachPanel view={view} mode={coachMode} assist={assist} onMode={chooseCoachMode} onAssist={chooseAssist} onOpenPro={() => setProOpen(true)} />
             {result ? <ResultPanel variant="sidebar" result={result} seats={view.seats} heroSeat={view.heroSeat} /> : null}
+            {!result ? <CoachPanel view={view} mode={coachMode} assist={assist} onMode={chooseCoachMode} onAssist={chooseAssist} onOpenPro={() => setProOpen(true)} /> : null}
           </aside>
         )}
       </main>
@@ -178,7 +185,7 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
             onAssist={chooseAssist}
             onOpenPro={() => setProOpen(true)}
           />
-          {result ? <ResultPanel variant="drawer" result={result} seats={view.seats} heroSeat={view.heroSeat} /> : null}
+          {result && drawerExpanded ? <ResultPanel variant="drawer" result={result} seats={view.seats} heroSeat={view.heroSeat} /> : null}
         </div>
       )}
 

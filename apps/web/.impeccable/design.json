@@ -1,0 +1,619 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-15T06:36:46+00:00",
+  "title": "Design System: pixel-poker",
+  "extensions": {
+    "colorMeta": {
+      "lacquer-deep": {
+        "role": "neutral",
+        "displayName": "Lacquer Deep",
+        "canonical": "oklch(15.6% 0.011 172.9)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#232625",
+          "#3e4341",
+          "#5c6361",
+          "#7d8482",
+          "#a1a7a4",
+          "#c6cac9",
+          "#edefee"
+        ]
+      },
+      "lacquer": {
+        "role": "neutral",
+        "displayName": "Lacquer",
+        "canonical": "oklch(19.4% 0.016 165.6)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#222624",
+          "#3d4441",
+          "#5a645f",
+          "#7b8580",
+          "#9fa7a3",
+          "#c5cbc8",
+          "#ecefee"
+        ]
+      },
+      "lacquer-raised": {
+        "role": "neutral",
+        "displayName": "Lacquer Raised",
+        "canonical": "oklch(24.1% 0.023 160.6)",
+        "tonalRamp": [
+          "#090c0a",
+          "#212723",
+          "#3b453f",
+          "#58655d",
+          "#78867e",
+          "#9da8a2",
+          "#c3cbc7",
+          "#ebf0ed"
+        ]
+      },
+      "lacquer-hover": {
+        "role": "neutral",
+        "displayName": "Lacquer Hover",
+        "canonical": "oklch(28.3% 0.028 160.8)",
+        "tonalRamp": [
+          "#080c0a",
+          "#1f2723",
+          "#39453f",
+          "#55665d",
+          "#76877d",
+          "#9ba9a1",
+          "#c2ccc6",
+          "#eaf0ed"
+        ]
+      },
+      "felt": {
+        "role": "tertiary",
+        "displayName": "Jade Felt",
+        "canonical": "oklch(32.5% 0.056 165.2)",
+        "tonalRamp": [
+          "#060d0a",
+          "#182922",
+          "#2e493d",
+          "#466a5a",
+          "#668c7b",
+          "#8fad9f",
+          "#bacfc5",
+          "#e6f2ec"
+        ]
+      },
+      "felt-light": {
+        "role": "tertiary",
+        "displayName": "Lamp-lit Felt",
+        "canonical": "oklch(36.9% 0.065 163.9)",
+        "tonalRamp": [
+          "#050e09",
+          "#162a21",
+          "#2a4a3c",
+          "#416c58",
+          "#618e79",
+          "#8cae9e",
+          "#b8d0c4",
+          "#e4f2eb"
+        ]
+      },
+      "felt-edge": {
+        "role": "tertiary",
+        "displayName": "Felt Edge",
+        "canonical": "oklch(44.6% 0.075 164.3)",
+        "tonalRamp": [
+          "#040e09",
+          "#132b20",
+          "#254b3b",
+          "#396d57",
+          "#5b8f78",
+          "#88b09d",
+          "#b5d1c3",
+          "#e3f3eb"
+        ]
+      },
+      "ivory": {
+        "role": "neutral",
+        "displayName": "Ivory",
+        "canonical": "oklch(94.6% 0.019 90.5)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#272520",
+          "#45423a",
+          "#656156",
+          "#868277",
+          "#a8a59c",
+          "#cbc9c2",
+          "#f0eeea"
+        ]
+      },
+      "ivory-2": {
+        "role": "neutral",
+        "displayName": "Ivory 2",
+        "canonical": "oklch(84.1% 0.024 84.6)",
+        "tonalRamp": [
+          "#0c0b08",
+          "#28251f",
+          "#464138",
+          "#676054",
+          "#888274",
+          "#aaa49a",
+          "#ccc9c1",
+          "#f0eeea"
+        ]
+      },
+      "ivory-3": {
+        "role": "neutral",
+        "displayName": "Ivory 3",
+        "canonical": "oklch(70.1% 0.020 86.2)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#272520",
+          "#45423a",
+          "#666156",
+          "#878277",
+          "#a9a59c",
+          "#ccc9c2",
+          "#f0eeea"
+        ]
+      },
+      "ivory-4": {
+        "role": "neutral",
+        "displayName": "Ivory 4",
+        "canonical": "oklch(56.1% 0.014 96.6)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262521",
+          "#43423c",
+          "#63615a",
+          "#84827a",
+          "#a7a59f",
+          "#cac9c4",
+          "#efeeec"
+        ]
+      },
+      "brass": {
+        "role": "primary",
+        "displayName": "Brushed Brass",
+        "canonical": "oklch(74.0% 0.086 82.0)",
+        "tonalRamp": [
+          "#100a02",
+          "#2f230b",
+          "#523f1a",
+          "#775d29",
+          "#997e4b",
+          "#b8a27b",
+          "#d7c7ac",
+          "#f6eddd"
+        ]
+      },
+      "brass-soft": {
+        "role": "primary",
+        "displayName": "Brass Soft",
+        "canonical": "oklch(57.2% 0.069 81.3)",
+        "tonalRamp": [
+          "#0f0a03",
+          "#2d2311",
+          "#4f3f23",
+          "#735e37",
+          "#957f57",
+          "#b4a383",
+          "#d4c7b1",
+          "#f5eee1"
+        ]
+      },
+      "slate": {
+        "role": "secondary",
+        "displayName": "Fold Slate",
+        "canonical": "oklch(61.5% 0.031 246.7)",
+        "tonalRamp": [
+          "#080c0f",
+          "#1f262c",
+          "#39434d",
+          "#556371",
+          "#758493",
+          "#9ba7b2",
+          "#c2cad3",
+          "#eaeff4"
+        ]
+      },
+      "slate-deep": {
+        "role": "secondary",
+        "displayName": "Fold Slate Deep",
+        "canonical": "oklch(50.0% 0.032 250.1)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20262c",
+          "#39434d",
+          "#556371",
+          "#768493",
+          "#9ba6b2",
+          "#c2cad3",
+          "#eaeff4"
+        ]
+      },
+      "jade": {
+        "role": "secondary",
+        "displayName": "Call Jade",
+        "canonical": "oklch(62.0% 0.106 164.1)",
+        "tonalRamp": [
+          "#010f08",
+          "#062d1e",
+          "#0f4e37",
+          "#1b7253",
+          "#449473",
+          "#79b499",
+          "#acd4c0",
+          "#def5e9"
+        ]
+      },
+      "vermilion": {
+        "role": "secondary",
+        "displayName": "Raise Vermilion",
+        "canonical": "oklch(57.1% 0.160 31.7)",
+        "tonalRamp": [
+          "#1a0402",
+          "#43120b",
+          "#712519",
+          "#a33928",
+          "#ca5c49",
+          "#e18a79",
+          "#f7b7aa",
+          "#ffe5dd"
+        ]
+      },
+      "oxblood": {
+        "role": "secondary",
+        "displayName": "All-in Oxblood",
+        "canonical": "oklch(41.2% 0.119 28.1)",
+        "tonalRamp": [
+          "#170604",
+          "#3c1915",
+          "#672f28",
+          "#94463e",
+          "#ba685e",
+          "#d49288",
+          "#ecbcb5",
+          "#ffe7e2"
+        ]
+      },
+      "suit-spade": {
+        "role": "suit",
+        "displayName": "Spade Ink",
+        "canonical": "oklch(20.1% 0.012 167.2)",
+        "tonalRamp": [
+          "#0a0c0b",
+          "#222624",
+          "#3e4341",
+          "#5c6360",
+          "#7c8481",
+          "#a0a7a4",
+          "#c6cac8",
+          "#ecefee"
+        ]
+      },
+      "suit-heart": {
+        "role": "suit",
+        "displayName": "Heart Red",
+        "canonical": "oklch(60.5% 0.165 29.8)",
+        "tonalRamp": [
+          "#1a0302",
+          "#44110b",
+          "#72231a",
+          "#a53629",
+          "#cc5a4b",
+          "#e3897a",
+          "#f9b6ab",
+          "#ffe4dd"
+        ]
+      },
+      "suit-diamond": {
+        "role": "suit",
+        "displayName": "Diamond Blue",
+        "canonical": "oklch(67.3% 0.086 248.2)",
+        "tonalRamp": [
+          "#040c15",
+          "#142738",
+          "#274460",
+          "#3c658b",
+          "#5d86af",
+          "#88a9c9",
+          "#b5cce3",
+          "#e3f0fe"
+        ]
+      },
+      "suit-club": {
+        "role": "suit",
+        "displayName": "Club Green",
+        "canonical": "oklch(68.8% 0.095 159.8)",
+        "tonalRamp": [
+          "#030e07",
+          "#0d2c1d",
+          "#1d4d36",
+          "#2e7050",
+          "#519270",
+          "#81b297",
+          "#b0d3bf",
+          "#e0f4e8"
+        ]
+      },
+      "brass-faint": {
+        "role": "primary",
+        "displayName": "Brass Faint",
+        "canonical": "rgba(198, 166, 107, 0.34)",
+        "tonalRamp": [
+          "rgba(198, 166, 107, 0.08)",
+          "rgba(198, 166, 107, 0.12)",
+          "rgba(198, 166, 107, 0.18)",
+          "rgba(198, 166, 107, 0.24)",
+          "rgba(198, 166, 107, 0.34)",
+          "rgba(198, 166, 107, 0.5)",
+          "rgba(198, 166, 107, 0.7)",
+          "rgba(198, 166, 107, 0.9)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Home title only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Home focus card and daily-flow card headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings and the HUD verdict."
+      },
+      "title-sm": {
+        "displayName": "Title Small",
+        "purpose": "HUD title, top-bar titles, action-button labels."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default Chinese text in the system CJK stack."
+      },
+      "body-sm": {
+        "displayName": "Body Small",
+        "purpose": "HUD explanation, captions, controls."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Source chips, inlay meta, units, button hints."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Every pot, stack, bet, EV and percentage figure; tabular lining Josefin."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-sm",
+        "value": "0 2px 8px rgba(0, 0, 0, 0.28)",
+        "purpose": "Action buttons, coach panel, calc sections, learn cards."
+      },
+      {
+        "name": "shadow-md",
+        "value": "0 8px 24px rgba(0, 0, 0, 0.38)",
+        "purpose": "Home focus card and modal-level containers."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 2px #080e0c, 0 0 0 4px #c6a66b",
+        "purpose": "Every :focus-visible."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Default easing for every UI transition."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "Reserved token; on-screen movement uses ease-out."
+      },
+      {
+        "name": "duration-fast",
+        "value": "120ms",
+        "purpose": "Hover/selection feedback (inlay segment, calc tabs)."
+      },
+      {
+        "name": "duration-standard",
+        "value": "160ms",
+        "purpose": "Standard state transition."
+      },
+      {
+        "name": "duration-slow",
+        "value": "200ms",
+        "purpose": "Upper bound for any motion."
+      },
+      {
+        "name": "deal-flight",
+        "value": "140ms × speed (慢 1.4, 正常 1, 快 0.5, 极速 0)",
+        "purpose": "Pixi deal and board-card flight; off under 极速 and prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "max-width: 639px"
+      },
+      {
+        "name": "content-collapse",
+        "value": "max-width: 760px"
+      },
+      {
+        "name": "calc-two-column",
+        "value": "min-width: 900px"
+      },
+      {
+        "name": "tablet",
+        "value": "640px – 980px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Fold Button",
+      "kind": "button",
+      "refersTo": "button-action-fold",
+      "description": "Fold action in the bottom dock; slate fill, label plus key hint.",
+      "html": "<button class=\"ds-act ds-act-fold\"><span class=\"ds-act-label\">弃牌</span><span class=\"ds-act-hint\">F · fold</span></button>",
+      "css": ".ds-act { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:2px; min-width:180px; min-height:64px; padding:8px 14px; border:1px solid var(--brass-soft, #8d7447); border-radius:4px; box-shadow:0 2px 8px rgba(0,0,0,0.28); font-family:\"PingFang SC\",\"Hiragino Sans GB\",system-ui,sans-serif; cursor:pointer; transition:filter 120ms cubic-bezier(0.23,1,0.32,1); } .ds-act-label { font-size:1.25rem; line-height:1.1; } .ds-act-hint { font-size:0.75rem; opacity:.72; } .ds-act:hover { filter:brightness(1.08); } .ds-act:focus-visible { outline:none; box-shadow:0 0 0 2px #080e0c, 0 0 0 4px #c6a66b; } .ds-act-fold { background:#566575; color:#fffaf0; }"
+    },
+    {
+      "name": "Call Button",
+      "kind": "button",
+      "refersTo": "button-action-call",
+      "description": "Call / check action; jade fill with lacquer text.",
+      "html": "<button class=\"ds-act ds-act-call\"><span class=\"ds-act-label\">跟注 3bb</span><span class=\"ds-act-hint\">C · call</span></button>",
+      "css": ".ds-act { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:2px; min-width:180px; min-height:64px; padding:8px 14px; border:1px solid #8d7447; border-radius:4px; box-shadow:0 2px 8px rgba(0,0,0,0.28); font-family:\"PingFang SC\",\"Hiragino Sans GB\",system-ui,sans-serif; cursor:pointer; transition:filter 120ms cubic-bezier(0.23,1,0.32,1); } .ds-act-label { font-size:1.25rem; line-height:1.1; } .ds-act-hint { font-size:0.75rem; opacity:.72; } .ds-act:hover { filter:brightness(1.08); } .ds-act:focus-visible { outline:none; box-shadow:0 0 0 2px #080e0c, 0 0 0 4px #c6a66b; } .ds-act-call { background:#3c9a75; color:#080e0c; }"
+    },
+    {
+      "name": "Raise Button",
+      "kind": "button",
+      "refersTo": "button-action-raise",
+      "description": "Raise / bet action; vermilion fill with ivory text.",
+      "html": "<button class=\"ds-act ds-act-raise\"><span class=\"ds-act-label\">加注到 6bb</span><span class=\"ds-act-hint\">R · raise</span></button>",
+      "css": ".ds-act { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:2px; min-width:180px; min-height:64px; padding:8px 14px; border:1px solid #8d7447; border-radius:4px; box-shadow:0 2px 8px rgba(0,0,0,0.28); font-family:\"PingFang SC\",\"Hiragino Sans GB\",system-ui,sans-serif; cursor:pointer; transition:filter 120ms cubic-bezier(0.23,1,0.32,1); } .ds-act-label { font-size:1.25rem; line-height:1.1; } .ds-act-hint { font-size:0.75rem; opacity:.72; } .ds-act:hover { filter:brightness(1.08); } .ds-act:focus-visible { outline:none; box-shadow:0 0 0 2px #080e0c, 0 0 0 4px #c6a66b; } .ds-act-raise { background:#c44a36; color:#f2eddf; }"
+    },
+    {
+      "name": "Confirm Button",
+      "kind": "button",
+      "refersTo": "button-confirm",
+      "description": "The one brass-filled confirm action on a surface.",
+      "html": "<button class=\"ds-btn-confirm\">开始今天的训练 →</button>",
+      "css": ".ds-btn-confirm { min-height:52px; padding:0 24px; border:1px solid #c6a66b; border-radius:4px; background:#c6a66b; color:#080e0c; font:1rem/1.2 \"PingFang SC\",\"Hiragino Sans GB\",system-ui,sans-serif; cursor:pointer; transition:filter 120ms cubic-bezier(0.23,1,0.32,1); } .ds-btn-confirm:hover { filter:brightness(1.06); } .ds-btn-confirm:focus-visible { outline:none; box-shadow:0 0 0 2px #080e0c, 0 0 0 4px #c6a66b; }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "chip-preset-on",
+      "description": "简明/专业, L1/L2/L3/自动, calc tabs: one brass-faint outline, active segment solid brass.",
+      "html": "<div class=\"ds-seg\"><button class=\"ds-seg-on\">简明</button><button>专业</button></div>",
+      "css": ".ds-seg { display:inline-flex; border:1px solid rgba(198,166,107,0.34); border-radius:4px; overflow:hidden; background:#0e1713; } .ds-seg button { min-height:32px; padding:0 12px; border:0; border-right:1px solid rgba(198,166,107,0.34); background:#0e1713; color:#d2caba; font:0.75rem/1.2 \"PingFang SC\",system-ui,sans-serif; cursor:pointer; } .ds-seg button:last-child { border-right:0; } .ds-seg button:hover { background:#1d2e25; } .ds-seg button:focus-visible { outline:none; box-shadow:inset 0 0 0 2px #c6a66b; } .ds-seg button.ds-seg-on { background:#c6a66b; color:#080e0c; }"
+    },
+    {
+      "name": "Source Chips",
+      "kind": "chip",
+      "refersTo": "chip-source",
+      "description": "Trusted solver source (solid brass) next to the approximation tag (dashed brass, 近似).",
+      "html": "<span class=\"ds-src\">L2</span> <span class=\"ds-approx\">近似</span>",
+      "css": ".ds-src, .ds-approx { display:inline-block; padding:2px 6px; border:1px solid #c6a66b; border-radius:4px; font:0.75rem/1.2 \"Josefin Sans\",\"PingFang SC\",system-ui,sans-serif; } .ds-src { background:#c6a66b; color:#080e0c; } .ds-approx { border-style:dashed; background:transparent; color:#c6a66b; }"
+    },
+    {
+      "name": "Coach Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Lacquer-raised panel with a brass-faint hairline; the HUD and result surfaces.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-panel-head\"><b>实时 HUD</b></header><p>这是混合策略的一部分：跟注和加注都能保留长期 EV。</p></section>",
+      "css": ".ds-panel { max-width:480px; border:1px solid rgba(198,166,107,0.34); border-radius:6px; background:#16231c; color:#f2eddf; box-shadow:0 2px 8px rgba(0,0,0,0.28); font:0.875rem/1.5 \"PingFang SC\",\"Hiragino Sans GB\",system-ui,sans-serif; } .ds-panel-head { padding:16px; border-bottom:1px solid rgba(198,166,107,0.34); background:#0e1713; } .ds-panel-head b { font:600 1.25rem/1.2 \"Josefin Sans\",\"PingFang SC\",sans-serif; } .ds-panel p { margin:0; padding:16px; color:#d2caba; }"
+    },
+    {
+      "name": "Amount Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Bet amount / calculator input: lacquer fill, brass-soft line, tabular figures.",
+      "html": "<label class=\"ds-amount\"><input value=\"6\" inputmode=\"decimal\" /><span>bb</span></label>",
+      "css": ".ds-amount { display:inline-flex; align-items:baseline; gap:5px; min-width:106px; padding:8px 10px; border:1px solid #8d7447; border-radius:4px; background:#0e1713; } .ds-amount input { width:64px; border:0; background:transparent; color:#f2eddf; font:600 1rem/1 \"Josefin Sans\",sans-serif; font-variant-numeric:tabular-nums lining-nums; text-align:right; outline:none; } .ds-amount:focus-within { box-shadow:0 0 0 2px #080e0c, 0 0 0 4px #c6a66b; } .ds-amount span { color:#a49e91; font-size:0.875rem; }"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "topbar",
+      "description": "56px lacquer-deep bar: menu, table name + blinds, hand count + speed chip.",
+      "html": "<nav class=\"ds-top\"><a href=\"#\">← 菜单</a><span><b>自由桌</b> <i>盲注 1/2</i></span><span class=\"ds-top-r\"><i>第 1 手</i><button class=\"ds-speed\">极速</button></span></nav>",
+      "css": ".ds-top { display:flex; align-items:center; justify-content:space-between; gap:12px; height:56px; padding:0 24px; border-bottom:1px solid rgba(198,166,107,0.34); background:#080e0c; color:#f2eddf; font:0.875rem/1.2 \"PingFang SC\",system-ui,sans-serif; } .ds-top a { color:#f2eddf; text-decoration:none; } .ds-top a:hover { color:#c6a66b; } .ds-top b { font-family:\"Josefin Sans\",\"PingFang SC\",sans-serif; } .ds-top i { font-style:normal; color:#a49e91; font-variant-numeric:tabular-nums; } .ds-top-r { display:flex; align-items:center; gap:10px; } .ds-speed { min-height:34px; padding:0 10px; border:1px solid #c6a66b; border-radius:999px; background:#c6a66b; color:#080e0c; font:inherit; cursor:pointer; } .ds-speed:focus-visible { outline:none; box-shadow:0 0 0 2px #080e0c, 0 0 0 4px #c6a66b; }"
+    },
+    {
+      "name": "InlayBar",
+      "kind": "custom",
+      "refersTo": "inlay-bar",
+      "description": "Signature: one stepped brass inlay for every strategy mix, EV loss and leak size, with a brass notch on the hero's choice.",
+      "html": "<div class=\"ds-inlay\"><div class=\"ds-inlay-meta\"><span>GTO 混合</span><em>近似</em></div><div class=\"ds-inlay-bar\"><div class=\"ds-inlay-track\"><span style=\"flex:0.2 0 0;background:#768797\"><b>20%</b></span><span class=\"ds-sel\" style=\"flex:0.55 0 0;background:#3c9a75\"><b>55%</b></span><span style=\"flex:0.25 0 0;background:#c44a36\"><b>25%</b></span></div><span class=\"ds-inlay-notch\" style=\"left:20%\"></span></div></div>",
+      "css": ".ds-inlay { display:grid; gap:6px; width:100%; max-width:480px; padding-top:10px; } .ds-inlay-meta { display:flex; justify-content:space-between; color:#a49e91; font:0.75rem/1.2 \"PingFang SC\",system-ui,sans-serif; } .ds-inlay-meta em { padding:1px 5px; border:1px dashed #8d7447; color:#c6a66b; font-style:normal; } .ds-inlay-bar { position:relative; } .ds-inlay-track { display:flex; min-height:24px; overflow:hidden; border:1px solid #c6a66b; background:#080e0c; clip-path:polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 8px calc(100% - 8px), 8px 8px); } .ds-inlay-track span { display:grid; place-items:center; min-width:2px; min-height:22px; border-right:1px solid #c6a66b; color:#080e0c; transition:filter 120ms cubic-bezier(0.23,1,0.32,1); } .ds-inlay-track span:last-child { border-right:0; } .ds-inlay-track span:hover { filter:brightness(1.08); } .ds-inlay-track b { font:600 0.75rem/1 \"Josefin Sans\",sans-serif; font-variant-numeric:tabular-nums; } .ds-inlay-track .ds-sel { filter:brightness(1.08); } .ds-inlay-notch { position:absolute; top:-10px; transform:translateX(-50%); border-left:8px solid transparent; border-right:8px solid transparent; border-bottom:10px solid #c6a66b; }"
+    },
+    {
+      "name": "Mini Card",
+      "kind": "custom",
+      "refersTo": "mini-card",
+      "description": "Inline playing card on an ivory face with four-colour suits; spades stay near-black.",
+      "html": "<span class=\"ds-card\">A<i class=\"s\">♠</i></span> <span class=\"ds-card\">K<i class=\"h\">♥</i></span> <span class=\"ds-card\">T<i class=\"d\">♦</i></span> <span class=\"ds-card\">7<i class=\"c\">♣</i></span>",
+      "css": ".ds-card { display:inline-flex; align-items:center; gap:2px; padding:2px 5px; border:1px solid #8d7447; border-radius:3px; background:#f2eddf; color:#080e0c; font:600 0.875rem/1.2 \"Josefin Sans\",sans-serif; } .ds-card i { font-style:normal; } .ds-card .s { color:#111815; } .ds-card .h { color:#d25242; } .ds-card .d { color:#6b9bc9; } .ds-card .c { color:#62ad86; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Card Salon at Night",
+    "overview": "A 1920s Art Deco card room after dark: black-green lacquer walls, one jade table under a warm lamp, ivory type, and a single metal, brushed brass, drawn as hairlines. The table is the room; the coach is a quiet ledger beside it. Every screen (home, table, drills, wrongbook, review, handbook, calculator) sits on the same lacquer ground with the same brass hairline joinery, so the app reads as one place rather than a set of dashboards.\n\nThe system replaced a pixel-art identity. It refuses both the pixel toy and the white-card SaaS dashboard: surfaces are dark and flat, divided by 1px brass lines rather than boxed in cards, figures are set large as type rather than drawn as chips, and motion exists only to deal and flip cards.\n\nDensity is moderate and decision-first. The table and the action dock own the viewport; coaching is one glance away (right column on desktop, a collapsible sheet on phone).",
+    "keyCharacteristics": [
+      "Lacquer black-green ground on every screen; jade felt appears only on the poker table.",
+      "Ivory text in four steps; brass only as 1px hairlines, joints, selected state and the one confirm action.",
+      "Four fixed action colours: fold slate, call jade, raise vermilion, all-in oxblood.",
+      "Geometric Josefin Sans for numerals and Latin; system CJK sans for Chinese.",
+      "One shared signature component, the brass InlayBar, for every frequency, loss and leak figure.",
+      "120–200ms deal/flip motion only; none under 极速 or reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The Felt Is Furniture Rule",
+        "body": "Jade felt colours only the poker table. Screens, panels and cards sit on lacquer.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Metal Rule",
+        "body": "Brass is the only metal and appears as 1px lines, the selected state, and at most one confirm action per surface. No brass gradients, glows or decorative fills.",
+        "section": "colors"
+      },
+      {
+        "name": "The Four Actions Rule",
+        "body": "Fold is slate, call/check is jade, raise/bet is vermilion, all-in is oxblood, on the action buttons and on every frequency segment alike.",
+        "section": "colors"
+      },
+      {
+        "name": "The Single Alarm Rule",
+        "body": "Vermilion means \"raise\" or \"you lost EV here\". No other UI element is red.",
+        "section": "colors"
+      },
+      {
+        "name": "The Figures Are Type Rule",
+        "body": "Pot, stack, bet and EV figures are set large in tabular Josefin; there are no chip graphics on the table.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two Scripts Rule",
+        "body": "Josefin for numerals and Latin, system CJK for Chinese. Do not set Chinese in Josefin or add a third family.",
+        "section": "typography"
+      },
+      {
+        "name": "The Lamp Not The Lift Rule",
+        "body": "Depth comes from tone and the table lamp, not from lifting cards off the page. Shadows are soft and blurred; no offset hard shadows.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Dash Means Doubt Rule",
+        "body": "A dashed brass border means \"approximation\": the HUD 近似 chip and the InlayBar 近似 tag. Solid lines mean trusted (L1–L3).",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** set every screen on lacquer (#0e1713) with lacquer-deep chrome and lacquer-raised panels.",
+      "**Do** separate content with 1px brass-faint rules before reaching for a boxed card.",
+      "**Do** colour actions and their frequency segments with the four fixed action colours: fold slate, call jade, raise vermilion, all-in oxblood.",
+      "**Do** render every frequency, EV-loss or leak magnitude with the shared InlayBar, notch on the hero's choice, and pass `trusted={false}` for L4/approximate answers so the dashed 近似 tag appears.",
+      "**Do** set all figures in Josefin Sans 600 with tabular lining numerals, and Chinese in the system CJK stack.",
+      "**Do** keep spades near-black on ivory card faces and the other three suits in their own hues.",
+      "**Do** keep tap targets at least 44px (action buttons 58–64px) and inputs at 1rem on phone.",
+      "**Do** keep motion to 120–200ms deal/flip with exponential ease-out, scaled to zero by 极速 and reduced motion."
+    ],
+    "donts": [
+      "**Don't** use jade felt anywhere but the poker table.",
+      "**Don't** use brass as a gradient, glow or large decorative fill; it is a 1px line, a selected state, or the one confirm button.",
+      "**Don't** use red for anything except raises and EV mistakes.",
+      "**Don't** use dashed lines for decoration; a dash means \"approximation\".",
+      "**Don't** draw chip stacks or animate chips; amounts are type.",
+      "**Don't** add eyebrow/kicker labels above headings.",
+      "**Don't** use offset hard shadows or 2px ivory frames.",
+      "**Don't** add idle, looping or celebratory animation."
+    ]
+  }
+}

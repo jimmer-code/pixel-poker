@@ -103,14 +103,14 @@ export function ActionBar({ view, mode, onAction }: Props) {
             ? `${targetName} 正在思考…`
             : "等待发牌…";
 
-  const callLabel = !legal ? "跟注" : legal.canCheck ? "过牌" : `跟注 ${legal.callAmount}`;
+  const callLabel = !legal ? "跟注" : legal.canCheck ? "过牌" : `跟注 ${legal.callAmount}bb`;
   const raiseLabel = !range
     ? "加注"
     : amount >= range.max
-      ? `全下 ${amount}`
+      ? `全下 ${amount}bb`
       : range.kind === "bet"
-        ? `下注 ${amount}`
-        : `加注到 ${amount}`;
+        ? `下注 ${amount}bb`
+        : `加注到 ${amount}bb`;
 
   return (
     <div
@@ -131,8 +131,8 @@ export function ActionBar({ view, mode, onAction }: Props) {
             disabled={!canAct}
             onClick={() => onAction({ type: "fold" })}
           >
-            <span>弃牌</span>
-            <kbd>F</kbd>
+            <span className="act-label">弃牌</span>
+            <small className="act-hint">F · fold</small>
           </button>
           <button
             type="button"
@@ -141,8 +141,8 @@ export function ActionBar({ view, mode, onAction }: Props) {
             disabled={!canAct}
             onClick={() => onAction(legal?.canCheck ? { type: "check" } : { type: "call" })}
           >
-            <span>{callLabel}</span>
-            <kbd>C</kbd>
+            <span className="act-label">{callLabel}</span>
+            <small className="act-hint">C · call</small>
           </button>
           <button
             type="button"
@@ -151,8 +151,8 @@ export function ActionBar({ view, mode, onAction }: Props) {
             disabled={!canAct || !range}
             onClick={() => requestRaise(amount)}
           >
-            <span>{raiseLabel}</span>
-            <kbd>R</kbd>
+            <span className="act-label">{raiseLabel}</span>
+            <small className="act-hint">R · raise</small>
           </button>
         </div>
 
@@ -212,7 +212,7 @@ export function ActionBar({ view, mode, onAction }: Props) {
                   {amount}
                 </span>
               )}
-              <span className="amount-unit">筹码</span>
+              <span className="amount-unit">bb</span>
             </div>
           </div>
         </div>

@@ -1,5 +1,4 @@
 // 开局前的选对手界面：新手桌 / 混合桌 / 自选，选完点「开始牌局」。
-// 视觉沿用主菜单的像素风卡片；窄屏下模式卡片竖排、座位选择两列。
 import {
   DIFFICULTIES,
   DIFFICULTY_LABELS,
@@ -35,7 +34,6 @@ export function OpponentPicker({ roster, onChange, resetStacksEachHand, onResetS
           <button type="button" className="btn btn-ghost" data-testid="roster-back" onClick={onBack}>
             ← 菜单
           </button>
-          <span className="menu-kicker">自由桌 · 选对手</span>
         </header>
 
         <h1 className="roster-title">这桌坐谁？</h1>

@@ -8,6 +8,7 @@ import { ensureExplainData } from "../viz/explainData";
 import { explainForHud, reviewForHud } from "../hud/explain";
 import { browserGtoAdvisor } from "../game/gto";
 import { MiniCard } from "../ui/MiniCard";
+import { InlayBar } from "../ui/InlayBar";
 import type { TrainingSpot } from "./types";
 import "./spot-trainer.css";
 
@@ -352,6 +353,11 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
             {(Object.entries(GRADE_TEXT) as [Grade, string][]).map(([grade, label]) => <div key={grade} className={`st-score ${GRADE_CLASS[grade]}`}><b>{summary[grade === "best" ? "best" : grade === "ok" ? "acceptable" : grade === "mistake" ? "mistakes" : "blunders"]}</b><span>{label}</span></div>)}
           </div>
           <div className="st-worst"><h2>最值得重看</h2>{summary.worst.length === 0 ? <p>还没有答题记录。</p> : summary.worst.map((item) => <button type="button" key={item.spot.id} onClick={() => { const i = spots.findIndex((candidate) => candidate.id === item.spot.id); if (i >= 0) { replayId.current = item.spot.id; setFinished(false); setIndex(i); } }}><span>{item.spot.label}</span><b className={GRADE_CLASS[item.grade]}>{GRADE_TEXT[item.grade]}</b></button>)}</div>
+          <InlayBar
+            className="st-summary-inlay"
+            segments={[{ label: "正确", value: summary.best + summary.acceptable, color: "var(--a-call)" }, { label: "失误", value: summary.mistakes + summary.blunders, color: "var(--vermilion)" }]}
+            ariaLabel={`本组正确 ${summary.best + summary.acceptable} 题，失误 ${summary.mistakes + summary.blunders} 题`}
+          />
         </section>
       </main>
     );
@@ -385,7 +391,12 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
       {review && uiAdvice ? (
         <section className={`st-reveal ${GRADE_CLASS[review.grade]}`} data-testid="spot-reveal">
           <div className="st-reveal-head"><span className="st-grade">{GRADE_TEXT[review.grade]}</span>{review.mixed ? <span className="st-mixed">混合策略内，正常</span> : null}</div>
-          <div className="st-frequency" aria-label="GTO 动作频率">{uiAdvice.spot.actions.map((item) => <div key={actionKey(item.action.kind, item.action.to)} className={selected && actionKey(selected.stat.action.kind, selected.stat.action.to) === actionKey(item.action.kind, item.action.to) ? "is-picked" : ""} style={{ width: `${Math.max(2, item.freq * 100)}%` }}><span>{actionText(item, spot.obs)}</span><b>{Math.round(item.freq * 100)}%</b></div>)}</div>
+          <InlayBar
+            className="st-frequency-inlay"
+            segments={uiAdvice.spot.actions.map((item) => ({ label: actionText(item, spot.obs), value: item.freq, color: item.action.kind === "fold" ? "var(--a-fold)" : item.action.kind === "call" || item.action.kind === "check" ? "var(--a-call)" : item.action.kind === "allin" ? "var(--a-allin)" : "var(--a-raise)" }))}
+            selectedIndex={selected ? uiAdvice.spot.actions.findIndex((item) => actionKey(item.action.kind, item.action.to) === actionKey(selected.stat.action.kind, selected.stat.action.to)) : undefined}
+            ariaLabel="本题 GTO 动作频率"
+          />
           {review.evLossPotPct ? <p className="st-loss">EV 损失 {review.evLossBb100?.value ? `${(review.evLossBb100.value / 100).toFixed(2)}bb · ` : ""}{review.evLossPotPct.display.simple}</p> : <p className="st-loss">翻前按频率评级，暂不计算 EV</p>}
           <p className="st-reason">{textOf(review.reason, explanation ?? undefined, review.numbers)}</p>
           {explanation?.chain?.length ? <details className="st-chain"><summary>展开推理链</summary>{explanation.chain.map((step) => <p key={step.id}>{textOf(step.text, explanation)}</p>)}</details> : null}

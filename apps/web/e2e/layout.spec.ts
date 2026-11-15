@@ -86,6 +86,12 @@ test("884×1000 牌桌宽度至少占视口 85%", async ({ page }) => {
 test("结果面板不遮挡牌桌", async ({ page }) => {
   await page.setViewportSize({ width: 884, height: 1000 });
   await page.goto("/?autoplay=40&speed=max&seed=5&hold=showdown");
+  await page.waitForFunction(() => {
+    const debug = (window as Window & { __PP_TABLE_DEBUG__?: { board?: unknown[] } }).__PP_TABLE_DEBUG__;
+    return (debug?.board?.length ?? 0) >= 5;
+  }, undefined, { timeout: 60_000 });
+  await page.waitForTimeout(400);
+  await page.getByTestId("hud-grip").click();
   await page.waitForSelector("[data-testid=result-panel]");
   const boxes = await page.evaluate(() => {
     const pick = (selector: string) => {
@@ -104,6 +110,11 @@ test("结果面板不遮挡牌桌", async ({ page }) => {
   // PC 上结果在右侧教练面板，不压住牌桌
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/?autoplay=40&speed=max&seed=5&hold=showdown");
+  await page.waitForFunction(() => {
+    const debug = (window as Window & { __PP_TABLE_DEBUG__?: { board?: unknown[] } }).__PP_TABLE_DEBUG__;
+    return (debug?.board?.length ?? 0) >= 5;
+  }, undefined, { timeout: 60_000 });
+  await page.waitForTimeout(400);
   await page.waitForSelector("[data-testid=result-panel]");
   const pcBoxes = await page.evaluate(() => {
     const pick = (selector: string) => {

@@ -1,45 +1,37 @@
 // PixiJS 渲染层：所有素材（牌桌、牌、筹码、头像）都由 Graphics 代码生成，不加载图片。
-// 基础分辨率固定（PC 480×270 / 手机 270×480），CSS 整数倍放大 + pixelated。
+// 基础布局仍按设备分区，但由 Pixi 的 devicePixelRatio 负责高清输出。
 import { Application, Container, Graphics, Text } from "pixi.js";
 import type { Card } from "@pp/evaluator";
 import type { GameView, SeatView, Speed } from "../game/controller";
 import { BASE_SIZE, type LayoutMode } from "../game/layout";
 
-const FONT = "Fusion Pixel, PingFang SC, Hiragino Sans GB, monospace";
+const FONT = "Josefin Sans, PingFang SC, Hiragino Sans GB, sans-serif";
 
 const COLORS = {
-  paper: 0xf3ecd9,
-  surface: 0xfffaf0,
-  ink: 0x241d12,
-  ink2: 0x5f5138,
-  ink3: 0x8a795d,
-  cream: 0xf7f1de,
-  accent: 0xd95f2b,
-  gold: 0xe0a92c,
-  felt: 0x2f6b4a,
-  feltDark: 0x285c40,
-  feltEdge: 0x17392a,
-  red: 0xc8321f,
-  blue: 0x2f6f9f,
-  green: 0x2c7a4b,
-  back: 0xb8442a,
+  paper: 0x0e1713,
+  surface: 0x14221f,
+  ink: 0xf5f0e2,
+  ink2: 0xc8d0c3,
+  ink3: 0x93a49a,
+  cream: 0xf5f0e2,
+  accent: 0xc6a66b,
+  gold: 0xd6b875,
+  felt: 0x174936,
+  feltDark: 0x0d2a20,
+  feltEdge: 0x071a14,
+  red: 0xd15a48,
+  blue: 0x69a9c7,
+  green: 0x6da37f,
+  back: 0x143d36,
 } as const;
 
 const SUIT_COLORS: Record<string, number> = {
-  s: COLORS.ink,
+  // ♠ stays near-black on the ivory card face so the four-color deck remains legible.
+  s: 0x14221f,
   h: COLORS.red,
   d: COLORS.blue,
   c: COLORS.green,
 };
-
-const SUIT_PIXELS: Record<string, readonly string[]> = {
-  s: ["00100", "01110", "11111", "11111", "00100", "01110"],
-  h: ["01010", "11111", "11111", "01110", "00100", "00000"],
-  d: ["00100", "01110", "11111", "11111", "01110", "00100"],
-  c: ["00100", "01110", "00100", "11011", "11111", "01110"],
-};
-
-const AVATAR_COLORS = [0xd95f2b, 0x2f6f9f, 0x2c7a4b, 0x7d5ba6, 0x9a6b2f, 0xb03a4a];
 
 const STREET_LABEL: Record<string, string> = {
   preflop: "翻牌前",
@@ -74,57 +66,59 @@ interface RenderLayout {
 const PC_LAYOUT: RenderLayout = {
   width: 480,
   height: 270,
-  table: { cx: 240, cy: 132, rx: 164, ry: 82 },
-  plateW: 88,
-  plateH: 40,
+  table: { cx: 240, cy: 139, rx: 216, ry: 104 },
+  plateW: 106,
+  plateH: 42,
   seats: {
-    0: { x: 240, y: 240 },
-    1: { x: 52, y: 198 },
-    2: { x: 64, y: 66 },
-    3: { x: 240, y: 30 },
-    4: { x: 416, y: 66 },
-    5: { x: 428, y: 198 },
+    0: { x: 240, y: 246 },
+    1: { x: 58, y: 196 },
+    2: { x: 64, y: 74 },
+    3: { x: 240, y: 26 },
+    4: { x: 416, y: 74 },
+    5: { x: 422, y: 196 },
   },
-  board: { cx: 240, cy: 116, w: 24, h: 32, gap: 4 },
-  pot: { x: 240, y: 156 },
+  board: { cx: 240, cy: 133, w: 45, h: 64, gap: 7 },
+  pot: { x: 240, y: 96 },
   seatOrder: [3, 2, 4, 1, 5, 0],
 };
 
 const TABLET_LAYOUT: RenderLayout = {
   width: 425,
   height: 340,
-  table: { cx: 212, cy: 174, rx: 200, ry: 143 },
-  plateW: 88,
-  plateH: 40,
+  table: { cx: 212, cy: 177, rx: 204, ry: 151 },
+  plateW: 108,
+  plateH: 44,
   seats: {
-    0: { x: 212, y: 306 },
-    1: { x: 48, y: 250 },
-    2: { x: 48, y: 92 },
+    0: { x: 212, y: 314 },
+    1: { x: 58, y: 256 },
+    2: { x: 58, y: 96 },
     3: { x: 212, y: 30 },
-    4: { x: 377, y: 92 },
-    5: { x: 377, y: 250 },
+    4: { x: 367, y: 96 },
+    5: { x: 367, y: 256 },
   },
-  board: { cx: 212, cy: 156, w: 24, h: 32, gap: 4 },
-  pot: { x: 212, y: 198 },
+  board: { cx: 212, cy: 166, w: 43, h: 62, gap: 6 },
+  pot: { x: 212, y: 122 },
   seatOrder: [3, 2, 4, 1, 5, 0],
 };
 
 const MOBILE_LAYOUT: RenderLayout = {
   width: 270,
   height: 480,
-  table: { cx: 135, cy: 232, rx: 104, ry: 160 },
-  plateW: 84,
-  plateH: 40,
+  table: { cx: 135, cy: 240, rx: 119, ry: 206 },
+  plateW: 102,
+  plateH: 44,
   seats: {
-    0: { x: 135, y: 446 },
-    1: { x: 44, y: 340 },
-    2: { x: 44, y: 112 },
-    3: { x: 135, y: 28 },
-    4: { x: 226, y: 112 },
-    5: { x: 226, y: 340 },
+    // Keep the hero nameplate below the side seats so the two hero cards have
+    // a visible breathing gap from both neighbouring plates on narrow phones.
+    0: { x: 135, y: 458 },
+    1: { x: 57, y: 350 },
+    2: { x: 57, y: 126 },
+    3: { x: 135, y: 25 },
+    4: { x: 213, y: 126 },
+    5: { x: 213, y: 350 },
   },
-  board: { cx: 135, cy: 224, w: 20, h: 28, gap: 4 },
-  pot: { x: 135, y: 262 },
+  board: { cx: 135, cy: 234, w: 36, h: 54, gap: 5 },
+  pot: { x: 135, y: 187 },
   seatOrder: [3, 2, 4, 1, 5, 0],
 };
 
@@ -146,12 +140,14 @@ function makeText(
   color: number,
   size = 12,
   align: "left" | "center" | "right" = "left",
+  weight: "400" | "600" | "700" = "400",
 ): Text {
   const t = new Text({
     text,
     style: {
       fontFamily: FONT,
       fontSize: size,
+      fontWeight: weight,
       fill: color,
       align,
       letterSpacing: 0,
@@ -164,13 +160,11 @@ function makeText(
 function suitGlyph(suit: string, scale: number): Container {
   const container = new Container();
   const color = SUIT_COLORS[suit] ?? COLORS.ink;
-  const pixels = SUIT_PIXELS[suit] ?? SUIT_PIXELS.s!;
   const g = new Graphics();
-  pixels.forEach((row, y) => {
-    for (let x = 0; x < row.length; x++) {
-      if (row[x] === "1") g.rect(x, y, 1, 1).fill(color);
-    }
-  });
+  if (suit === "d") g.poly([6, 0, 12, 8, 6, 16, 0, 8]).fill(color);
+  else if (suit === "h") g.circle(3.5, 5, 3.5).fill(color).circle(10.5, 5, 3.5).fill(color).poly([0, 7, 14, 7, 7, 16]).fill(color);
+  else if (suit === "c") g.circle(7, 4, 3.5).fill(color).circle(3.5, 9, 3.5).fill(color).circle(10.5, 9, 3.5).fill(color).rect(5.5, 7, 3, 9).fill(color).rect(2, 12, 10, 3).fill(color);
+  else g.circle(7, 5, 4.5).fill(color).poly([0.5, 7, 13.5, 7, 7, 16]).fill(color);
   container.addChild(g);
   container.scale.set(scale);
   return container;
@@ -180,20 +174,25 @@ function makeCard(card: Card, w: number, h: number): Container {
   const box = new Container();
   const suit = card.slice(1);
   const color = SUIT_COLORS[suit] ?? COLORS.ink;
-  const shadow = new Graphics().rect(2, 2, w, h).fill({ color: COLORS.ink, alpha: 0.35 });
+  const shadow = new Graphics().roundRect(2, 3, w, h, Math.max(2, w * 0.08)).fill({ color: 0x000000, alpha: 0.38 });
   const face = new Graphics()
-    .rect(0, 0, w, h)
-    .fill(0xfffdf6)
-    .stroke({ width: 2, color: COLORS.ink });
+    .roundRect(0, 0, w, h, Math.max(2, w * 0.08))
+    .fill(0xf4eee0)
+    .stroke({ width: 1, color: COLORS.accent });
   box.addChild(shadow, face);
 
-  // 角落 rank 只放一个字符（10 用 T），像素字体 12px 正好放进 20px 宽的牌。
-  const rank = makeText(card.slice(0, 1), color, 12);
-  rank.position.set(2, 0);
+  // 角落 rank 只放一个字符（10 用 T），牌面保持清晰的几何字阶。
+  const rankSize = Math.max(12, Math.round(h * 0.3));
+  const rank = makeText(card.slice(0, 1), color, rankSize, "left", "700");
+  rank.position.set(3, 2);
   box.addChild(rank);
 
-  const glyph = suitGlyph(suit, w >= 22 ? 2 : 1);
-  glyph.position.set(w - (w >= 22 ? 12 : 7), h - (w >= 22 ? 14 : 7));
+  const cornerSuit = suitGlyph(suit, w >= 28 ? 0.42 : 0.34);
+  cornerSuit.position.set(3, Math.max(14, rankSize + 2));
+  box.addChild(cornerSuit);
+  const glyphScale = w >= 34 ? 1.48 : w >= 28 ? 1.2 : 0.9;
+  const glyph = suitGlyph(suit, glyphScale);
+  glyph.position.set(w / 2 - (w >= 34 ? 10 : w >= 28 ? 8.5 : 6), h / 2 - (w >= 34 ? 12 : w >= 28 ? 9 : 7));
   box.addChild(glyph);
   return box;
 }
@@ -202,24 +201,14 @@ function makeCardBack(w: number, h: number): Container {
   const box = new Container();
   const shadow = new Graphics().rect(2, 2, w, h).fill({ color: COLORS.ink, alpha: 0.35 });
   const face = new Graphics()
-    .rect(0, 0, w, h)
+    .roundRect(0, 0, w, h, 3)
     .fill(COLORS.back)
     .stroke({ width: 2, color: COLORS.ink });
   const pattern = new Graphics();
-  for (let y = 3; y < h - 2; y += 4) {
-    pattern.rect(3, y, w - 6, 1).fill({ color: 0xd95f2b, alpha: 0.85 });
-  }
+  pattern.roundRect(3, 3, w - 6, h - 6, 2).stroke({ width: 1, color: COLORS.accent, alpha: 0.8 });
+  pattern.moveTo(w / 2, 5).lineTo(w - 5, h / 2).lineTo(w / 2, h - 5).lineTo(5, h / 2).closePath().stroke({ width: 1, color: COLORS.accent, alpha: 0.7 });
   box.addChild(shadow, face, pattern);
   return box;
-}
-
-function chipIcon(size: number): Graphics {
-  return new Graphics()
-    .rect(0, 0, size, size)
-    .fill(COLORS.red)
-    .stroke({ width: 1, color: COLORS.ink })
-    .rect(2, 2, size - 4, size - 4)
-    .fill(COLORS.cream);
 }
 
 function unitToward(center: { x: number; y: number }, slot: SeatSlot): { x: number; y: number } {
@@ -255,13 +244,12 @@ export class TableRenderer {
 
     const app = new Application();
     await app.init({
-      width: this.layout.width,
-      height: this.layout.height,
+      width: this.layout.width * this.scale,
+      height: this.layout.height * this.scale,
       background: COLORS.paper,
-      antialias: false,
-      autoDensity: false,
-      resolution: 1,
-      roundPixels: true,
+      antialias: true,
+      autoDensity: true,
+      resolution: globalThis.devicePixelRatio || 1,
       powerPreference: "low-power",
     });
     if (this.destroyed) {
@@ -269,8 +257,13 @@ export class TableRenderer {
       return;
     }
     this.app = app;
+    // React may update the host scale while Pixi is awaiting initialization.
+    // Resize once more with the latest logical size so the backing store and
+    // CSS canvas share the same coordinate space on the 2× tablet layout.
+    app.renderer.resize(this.layout.width * this.scale, this.layout.height * this.scale);
+    app.stage.scale.set(this.scale);
     const canvas = app.canvas as HTMLCanvasElement;
-    canvas.style.imageRendering = "pixelated";
+    canvas.style.imageRendering = "auto";
     canvas.style.position = "absolute";
     canvas.style.left = "50%";
     canvas.style.top = "50%";
@@ -297,6 +290,10 @@ export class TableRenderer {
 
   setScale(scale: number): void {
     this.scale = scale;
+    if (this.app) {
+      this.app.renderer.resize(this.layout.width * scale, this.layout.height * scale);
+      this.app.stage.scale.set(scale);
+    }
     this.applyCanvasSize();
   }
 
@@ -327,23 +324,15 @@ export class TableRenderer {
     const { width, height, table } = this.layout;
     const bg = new Graphics();
     bg.rect(0, 0, width, height).fill(COLORS.paper);
-    for (let x = 0; x < width; x += 16) {
-      bg.rect(x, 0, 1, height).fill({ color: COLORS.ink, alpha: 0.035 });
-    }
-    for (let y = 0; y < height; y += 16) {
-      bg.rect(0, y, width, 1).fill({ color: COLORS.ink, alpha: 0.035 });
-    }
-    bg.ellipse(table.cx + 4, table.cy + 5, table.rx + 7, table.ry + 7).fill({
-      color: COLORS.ink,
-      alpha: 0.28,
-    });
-    bg.ellipse(table.cx, table.cy, table.rx + 7, table.ry + 7).fill(COLORS.feltEdge);
-    bg.ellipse(table.cx, table.cy, table.rx, table.ry).fill(COLORS.felt);
-    bg.ellipse(table.cx, table.cy, table.rx - 4, table.ry - 4).stroke({
-      width: 2,
-      color: COLORS.feltDark,
-      alpha: 0.9,
-    });
+    // 多层椭圆模拟一盏暖灯：中心高光、深色台呢、边缘暗角与漆面 rail。
+    bg.ellipse(table.cx, table.cy + 4, table.rx + 10, table.ry + 9).fill({ color: 0x000000, alpha: 0.36 });
+    bg.ellipse(table.cx, table.cy, table.rx + 9, table.ry + 8).fill(COLORS.feltEdge);
+    bg.ellipse(table.cx, table.cy, table.rx + 4, table.ry + 3).fill({ color: COLORS.accent, alpha: 0.24 });
+    bg.ellipse(table.cx, table.cy, table.rx, table.ry).fill(COLORS.feltDark);
+    bg.ellipse(table.cx - table.rx * 0.08, table.cy - table.ry * 0.12, table.rx * 0.84, table.ry * 0.78).fill({ color: 0x2a7354, alpha: 0.26 });
+    bg.ellipse(table.cx - table.rx * 0.12, table.cy - table.ry * 0.2, table.rx * 0.55, table.ry * 0.46).fill({ color: 0xb8844f, alpha: 0.09 });
+    bg.ellipse(table.cx, table.cy, table.rx - 5, table.ry - 5).stroke({ width: 1, color: COLORS.accent, alpha: 0.95 });
+    bg.ellipse(table.cx, table.cy, table.rx - 10, table.ry - 10).stroke({ width: 1, color: COLORS.accent, alpha: 0.26 });
     this.app.stage.addChild(bg);
   }
 
@@ -355,14 +344,15 @@ export class TableRenderer {
     this.prev = view;
     if (!prev || prev.handId !== view.handId) this.clearFx();
     this.clearContent();
-    const anim = SPEED_ANIM[this.speed] > 0;
+    const reducedMotion = typeof globalThis.matchMedia === "function" && globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const anim = SPEED_ANIM[this.speed] > 0 && !reducedMotion;
 
-    this.drawInfo(view);
     this.drawBoard(view, prev, anim);
     this.drawPot(view);
     for (const seat of this.sortSeats(view.seats)) this.drawSeat(view, seat, prev, anim);
     // 下注额/筹码最后画：任何座位框或底牌都不能盖住它。
     for (const seat of view.seats) this.drawBetChips(view, seat, prev, anim);
+    this.exposeDebugLayout(view);
   }
 
   private sortSeats(seats: SeatView[]): SeatView[] {
@@ -385,23 +375,7 @@ export class TableRenderer {
   }
 
   private drawInfo(view: GameView): void {
-    if (!this.content) return;
-    const { width } = this.layout;
-    const wide = this.mode === "pc" || this.mode === "tablet";
-    const label = (view as TableView).tableLabel ?? "自由桌";
-    const title = makeText(wide ? `PIXEL POKER · ${label}` : label, COLORS.ink, 12);
-    title.position.set(8, 6);
-    this.content.addChild(title);
-
-    const hand = makeText(`第 ${view.handId} 手`, COLORS.ink2, 12, "right");
-    hand.position.set(width - 8, 6);
-    this.content.addChild(hand);
-
-    if (wide) {
-      const blinds = makeText(`盲注 ${view.smallBlind}/${view.bigBlind}`, COLORS.ink3, 12, "right");
-      blinds.position.set(width - 8, 20);
-      this.content.addChild(blinds);
-    }
+    void view;
   }
 
   private drawBoard(view: GameView, prev: GameView | null, anim: boolean): void {
@@ -413,18 +387,11 @@ export class TableRenderer {
     const sameHand = prev?.handId === view.handId;
     const prevCount = sameHand ? (prev?.board.length ?? 0) : 0;
 
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < view.board.length; i++) {
       const x = left + i * (board.w + board.gap);
       const y = board.cy - board.h / 2;
       const card = view.board[i];
-      if (!card) {
-        const slot = new Graphics()
-          .rect(x, y, board.w, board.h)
-          .fill({ color: COLORS.ink, alpha: 0.08 })
-          .stroke({ width: 1, color: COLORS.ink, alpha: 0.22 });
-        this.content.addChild(slot);
-        continue;
-      }
+      if (!card) continue;
       const box = makeCard(card, board.w, board.h);
       box.position.set(x, y);
       this.content.addChild(box);
@@ -437,7 +404,7 @@ export class TableRenderer {
           deck.y - board.h / 2,
           x,
           y,
-          200,
+          140,
           1,
           true,
         );
@@ -447,15 +414,18 @@ export class TableRenderer {
 
   private drawPot(view: GameView): void {
     if (!this.content) return;
-    const { pot } = this.layout;
-    const text = makeText(
-      `${STREET_LABEL[view.street] ?? ""} · 底池 ${view.pot}`,
-      COLORS.cream,
-      12,
-      "center",
-    );
-    text.position.set(pot.x, pot.y - 6);
-    this.content.addChild(text);
+    const { board } = this.layout;
+    const boardTop = board.cy - board.h / 2;
+    const street = makeText(`${STREET_LABEL[view.street] ?? ""}`, COLORS.ink3, 9, "center");
+    const streetY = boardTop - (this.mode === "mobile" ? 48 : 50);
+    street.position.set(board.cx, streetY);
+    const potSize = this.mode === "mobile" ? 17 : 22;
+    const text = makeText(`${view.pot}`, COLORS.cream, potSize, "right", "700");
+    const potY = boardTop - (this.mode === "mobile" ? 30 : 32);
+    text.position.set(board.cx - 2, potY);
+    const unit = makeText("bb", COLORS.gold, this.mode === "mobile" ? 10 : 12, "left", "600");
+    unit.position.set(board.cx + 7, potY + (this.mode === "mobile" ? 4 : 5));
+    this.content.addChild(street, text, unit);
   }
 
   /**
@@ -466,20 +436,27 @@ export class TableRenderer {
     const { table, plateW, plateH, width, height } = this.layout;
     let spot: { x: number; y: number };
     if (seat.isHero) {
-      const above = slot.y - (plateH / 2 + 24);
+      const heroGap = this.mode === "mobile" ? 33 : this.mode === "pc" ? 30 : 36;
+      const above = slot.y - (plateH / 2 + heroGap);
       spot =
         above > 24
           ? { x: slot.x, y: above }
           : { x: slot.x, y: slot.y + plateH / 2 + 24 };
-    } else if (slot.y < table.cy) {
-      spot = { x: slot.x - (plateW / 2 + 18), y: slot.y + 8 };
+    } else if (slot.y < table.cy - table.ry * 0.7) {
+      // On the foldable/tablet layout the center lane is shared by the pot
+      // label, so move the top seat's exposed cards beside its nameplate.
+      // Other layouts keep the cards on the table-facing side of the plate.
+      spot = this.mode === "pc" || this.mode === "tablet"
+        ? { x: slot.x + plateW / 2 + 34, y: slot.y }
+        : { x: slot.x, y: slot.y + plateH / 2 + 24 };
+    } else if (slot.x < table.cx) {
+      // Side seats send their cards above the plate, away from hero cards and the board.
+      spot = { x: slot.x, y: slot.y - plateH / 2 - 24 };
     } else {
-      const dir = unitToward({ x: table.cx, y: table.cy }, slot);
-      spot = { x: slot.x + dir.x * 54, y: slot.y + dir.y * 54 };
+      spot = { x: slot.x, y: slot.y - plateH / 2 - 24 };
     }
-    // 自己的牌 22×30，别人的牌背 10×14；留出半张牌 + 边缘的余量。
-    const marginX = seat.isHero ? 24 : 12;
-    const marginY = seat.isHero ? 16 : 8;
+    const marginX = seat.isHero ? 38 : 22;
+    const marginY = seat.isHero ? 20 : 14;
     return {
       x: Math.min(width - marginX, Math.max(marginX, spot.x)),
       y: Math.min(height - marginY, Math.max(marginY, spot.y)),
@@ -496,60 +473,47 @@ export class TableRenderer {
     plate.alpha = seat.folded ? 0.48 : 1;
 
     const g = new Graphics();
-    g.rect(2, 3, plateW, plateH).fill({ color: COLORS.ink, alpha: 0.32 });
-    g.rect(0, 0, plateW, plateH)
-      .fill(seat.folded ? 0xd8d0bd : COLORS.surface)
-      .stroke({ width: 2, color: COLORS.ink });
-    if (seat.isHero) {
-      g.rect(3, 3, plateW - 6, plateH - 6).stroke({ width: 1, color: COLORS.accent, alpha: 0.6 });
-    }
+    g.roundRect(1, 2, plateW, plateH, 4).fill({ color: 0x000000, alpha: 0.28 });
+    g.roundRect(0, 0, plateW, plateH, 4)
+      .fill(seat.folded ? 0x18221f : 0x101b17)
+      .stroke({ width: 1, color: seat.folded ? COLORS.ink3 : COLORS.accent });
     if (seat.winnerAmount > 0) {
-      g.rect(-3, -3, plateW + 6, plateH + 6).stroke({ width: 2, color: COLORS.gold });
+      g.rect(-1, -1, plateW + 2, plateH + 2).stroke({ width: 1, color: COLORS.gold });
     } else if (view.toAct === seat.seat) {
-      g.rect(-2, -2, plateW + 4, plateH + 4).stroke({ width: 2, color: COLORS.accent });
+      g.rect(-1, -1, plateW + 2, plateH + 2).stroke({ width: 1, color: COLORS.gold });
     }
     plate.addChild(g);
 
-    const avatar = new Graphics()
-      .rect(4, 4, 20, 20)
-      .fill(seat.folded ? COLORS.ink3 : (AVATAR_COLORS[seat.seat] ?? COLORS.accent))
-      .stroke({ width: 2, color: COLORS.ink });
-    plate.addChild(avatar);
-    const initial = makeText(seat.isHero ? "你" : seat.name.slice(0, 1), COLORS.cream, 12, "center");
-    initial.anchor.set(0.5, 0.5);
-    initial.position.set(14, 14);
-    plate.addChild(initial);
-
-    const name = makeText(seat.name, seat.folded ? COLORS.ink3 : COLORS.ink, 12);
-    name.position.set(29, 2);
+    const name = makeText(seat.isHero ? "你 · 玩家" : seat.name, seat.folded ? COLORS.ink3 : COLORS.ink, 11);
+    name.position.set(9, 5);
     plate.addChild(name);
 
-    const chip = chipIcon(7);
-    chip.position.set(29, 23);
-    plate.addChild(chip);
-    const stack = makeText(`${seat.stack}`, seat.folded ? COLORS.ink3 : COLORS.ink2, 12);
-    stack.position.set(39, 20);
+    const stack = makeText(`${seat.stack}`, seat.folded ? COLORS.ink3 : COLORS.ink2, 15, "left", "700");
+    stack.position.set(9, 20);
     plate.addChild(stack);
+    const bb = makeText("bb", seat.folded ? COLORS.ink3 : COLORS.ink2, 9, "left", "600");
+    bb.position.set(9 + stack.width + 5, 25);
+    plate.addChild(bb);
 
     if (seat.blind) {
-      const bx = plateW - 22;
-      const by = plateH - 12;
+      const bx = plateW - 31;
+      const by = 5;
       const badge = new Graphics()
-        .rect(bx, by, 20, 12)
+        .roundRect(bx, by, 24, 15, 3)
         .fill(COLORS.surface)
-        .stroke({ width: 1, color: COLORS.ink });
+        .stroke({ width: 1, color: COLORS.accent });
       plate.addChild(badge);
-      const blind = makeText(seat.blind.toUpperCase(), COLORS.ink2, 10, "center");
+      const blind = makeText(seat.blind.toUpperCase(), COLORS.accent, 8, "center");
       blind.anchor.set(0.5, 0.5);
-      blind.position.set(bx + 10, by + 6);
+      blind.position.set(bx + 12, by + 7.5);
       plate.addChild(blind);
     }
 
     if (seat.isButton) {
-      const bx = plateW - 12;
-      const by = -8;
+      const bx = seat.isHero ? plateW + 4 : plateW - 16;
+      const by = seat.isHero ? plateH / 2 - 7 : -8;
       const badge = new Graphics()
-        .rect(bx, by, 12, 12)
+        .roundRect(bx, by, 14, 14, 3)
         .fill(COLORS.surface)
         .stroke({ width: 2, color: COLORS.ink });
       plate.addChild(badge);
@@ -574,7 +538,7 @@ export class TableRenderer {
         // 自己座位的倒计时/状态不能被自己的手牌盖住：放在手牌的另一侧。
         const spot = this.cardSpot(seat, slot);
         const plateTop = slot.y - plateH / 2;
-        const cardHalf = seat.holeCards ? 15 : 0;
+        const cardHalf = seat.holeCards ? (this.mode === "mobile" ? 27 : 24) : 0;
         const absoluteY =
           spot.y < slot.y ? spot.y - cardHalf - 12 : spot.y + cardHalf + 12;
         hintY = absoluteY - plateTop;
@@ -584,25 +548,32 @@ export class TableRenderer {
       plate.addChild(hint);
     }
 
+    this.content.addChild(plate);
+
     if (seat.winnerAmount > 0) {
-      // 赢得的筹码画在座位牌内部左下角，牌桌/底牌不会挡住
+      // 赢家提示放在名牌外，避免遮住 stack / bb；靠近名牌但不盖牌。
+      const badgeW = 42;
+      const badgeH = 14;
+      const rightX = slot.x + plateW / 2 + 4;
+      const leftX = slot.x - plateW / 2 - badgeW - 4;
+      const bx = rightX + badgeW <= this.layout.width - 2 ? rightX : leftX;
+      const by = Math.min(this.layout.height - badgeH - 2, Math.max(2, slot.y - plateH / 2));
       const badge = new Graphics()
-        .rect(3, plateH - 13, 34, 11)
+        .roundRect(0, 0, badgeW, badgeH, 3)
         .fill(COLORS.gold)
         .stroke({ width: 1, color: COLORS.ink });
-      plate.addChild(badge);
-      const win = makeText(`+${seat.winnerAmount}`, COLORS.ink, 10);
-      win.position.set(5, plateH - 14);
-      plate.addChild(win);
+      badge.position.set(bx, by);
+      const win = makeText(`+${seat.winnerAmount}`, COLORS.ink, 9, "center", "700");
+      win.position.set(bx + badgeW / 2, by + 2);
+      this.content.addChild(badge, win);
     }
-    this.content.addChild(plate);
 
     // 底牌：自己看自己的；摊牌时对手亮牌；其余对手只画牌背。
     if (seat.holeCards) {
       const hero = seat.isHero;
-      const w = hero ? 22 : 16;
-      const h = hero ? 30 : 22;
-      const gap = 2;
+      const w = hero ? (this.mode === "mobile" ? 39 : 42) : 28;
+      const h = hero ? (this.mode === "mobile" ? 54 : 48) : (this.mode === "pc" && slot.y < this.layout.table.cy ? 32 : 40);
+      const gap = hero ? 4 : 3;
       const spot = this.cardSpot(seat, slot);
       const startX = spot.x - (w * 2 + gap) / 2;
       for (let i = 0; i < 2; i++) {
@@ -613,8 +584,8 @@ export class TableRenderer {
     } else if (seat.hasHoleCards && !seat.isHero) {
       const spot = this.cardSpot(seat, slot);
       for (let i = 0; i < 2; i++) {
-        const back = makeCardBack(10, 14);
-        back.position.set(spot.x - 11 + i * 12, spot.y - 7);
+        const back = makeCardBack(24, 36);
+        back.position.set(spot.x - 25 + i * 26, spot.y - 18);
         this.content.addChild(back);
       }
     }
@@ -625,7 +596,7 @@ export class TableRenderer {
       // 改为在牌堆位置画一份替身再淡出，视觉上就是发牌。
       const deck = { x: this.layout.table.cx, y: this.layout.table.cy + this.layout.table.ry - 18 };
       for (let i = 0; i < 2; i++) {
-        const flying = makeCard(seat.holeCards[i]!, 22, 30);
+        const flying = makeCard(seat.holeCards[i]!, 42, 60);
         flying.position.set(deck.x - 11, deck.y - 15);
         this.fx?.addChild(flying);
         const spot = this.cardSpot(seat, slot);
@@ -633,9 +604,9 @@ export class TableRenderer {
           flying,
           deck.x - 11,
           deck.y - 15,
-          spot.x - 24 + i * 24,
-          spot.y - 15,
-          220,
+          spot.x - 46 + i * 46,
+          spot.y - 30,
+          140,
           0,
           true,
         );
@@ -643,7 +614,36 @@ export class TableRenderer {
     }
   }
 
-  /** 本街下注：筹码图标 + 数字，靠近桌心；在全部座位之后绘制，避免被座位框遮挡。 */
+  /** 本街下注只显示金额，筹码图形由数字语义替代。 */
+  private betSpot(seat: SeatView, slot: SeatSlot): { x: number; y: number } {
+    const { table, plateW, plateH } = this.layout;
+    if (!seat.isHero && slot.y < table.cy - table.ry * 0.7) {
+      // 顶部座位：金额放在牌组外侧，避开底池与公共牌。
+      return { x: table.cx + (this.mode === "pc" ? 89 : 0), y: this.mode === "pc" ? slot.y + plateH / 2 + 24 : slot.y + plateH / 2 + 158 };
+    }
+    if (!seat.isHero && slot.x !== table.cx) {
+      if (this.mode === "pc") {
+        // 横向桌面给侧边座位留出朝桌心的独立金额槽，避开相邻座位的牌组。
+        return {
+          x: slot.x < table.cx ? slot.x + plateW / 2 + 38 : slot.x - plateW / 2 - 38,
+          y: slot.y,
+        };
+      }
+      // Side seats have no safe horizontal gap between their neighbours; put
+      // the amount below the nameplate where it stays outside cards and text.
+      return { x: slot.x, y: slot.y + plateH / 2 + 30 };
+    }
+    if (!seat.isHero && slot.x < table.cx) {
+      // 左侧座位：数字朝桌心，但要越过整组牌面。
+      return { x: slot.x + plateW / 2 + 18 + 60 + 16, y: slot.y };
+    }
+    if (!seat.isHero && slot.x > table.cx) {
+      return { x: slot.x - plateW / 2 - 18 - 60 - 16, y: slot.y };
+    }
+    const dir = unitToward({ x: table.cx, y: table.cy }, slot);
+    return { x: slot.x + dir.x * 74, y: slot.y + dir.y * 74 };
+  }
+
   private drawBetChips(
     view: GameView,
     seat: SeatView,
@@ -653,39 +653,63 @@ export class TableRenderer {
     if (!this.content || seat.committedThisStreet <= 0) return;
     const slot = this.layout.seats[seat.seat];
     if (!slot) return;
-    const dir = unitToward({ x: this.layout.table.cx, y: this.layout.table.cy }, slot);
-    const bx = slot.x + dir.x * 74;
-    const by = slot.y + dir.y * 74;
+    const { x: bx, y: by } = this.betSpot(seat, slot);
     const bet = new Container();
-    const icon = chipIcon(8);
-    bet.addChild(icon);
-    const amount = makeText(`${seat.committedThisStreet}`, COLORS.cream, 12);
-    amount.position.set(11, 0);
-    bet.addChild(amount);
-    bet.position.set(bx - 14, by - 6);
+    const amount = makeText(`${seat.committedThisStreet}`, COLORS.cream, 13, "right", "700");
+    const unit = makeText("bb", COLORS.gold, 9, "left", "600");
+    amount.position.set(-2, -7);
+    unit.position.set(2, -4);
+    bet.addChild(amount, unit);
+    bet.position.set(bx, by);
     this.content.addChild(bet);
-    if (
-      anim &&
-      prev &&
-      prev.handId === view.handId &&
-      seat.committedThisStreet >
-        (prev.seats.find((s) => s.seat === seat.seat)?.committedThisStreet ?? 0)
-    ) {
-      const flying = chipIcon(8);
-      const from = { x: slot.x + dir.x * 10, y: slot.y + dir.y * 10 };
-      flying.position.set(from.x, from.y);
-      this.fx?.addChild(flying);
-      this.addTween(
-        flying,
-        from.x,
-        from.y,
-        this.layout.pot.x - 4,
-        this.layout.pot.y + 6,
-        260,
-        0.2,
-        true,
-      );
-    }
+    void view;
+    void prev;
+    void anim;
+  }
+
+  /** E2E-only geometry contract used to catch clipped seats and overlapping pot labels. */
+  private exposeDebugLayout(view: GameView): void {
+    if (!(import.meta.env.DEV || import.meta.env.VITE_E2E === "1")) return;
+    const { width, height, board, plateW, plateH } = this.layout;
+    const boardTop = board.cy - board.h / 2;
+    const boardTotal = board.w * 5 + board.gap * 4;
+    const boardLeft = board.cx - boardTotal / 2;
+    const seats = view.seats.map((seat) => {
+      const slot = this.layout.seats[seat.seat]!;
+      const spot = this.cardSpot(seat, slot);
+      const cardW = seat.isHero ? (this.mode === "mobile" ? 39 : 42) : 28;
+      const cardH = seat.isHero ? (this.mode === "mobile" ? 54 : 48) : (this.mode === "pc" && slot.y < this.layout.table.cy ? 32 : 40);
+      return {
+        seat: seat.seat,
+        isHero: seat.isHero,
+        plate: { x: slot.x - plateW / 2, y: slot.y - plateH / 2, width: plateW, height: plateH },
+        cards: seat.holeCards || seat.hasHoleCards ? { x: spot.x - cardW, y: spot.y - cardH / 2, width: cardW * 2 + 3, height: cardH } : null,
+        button: seat.isButton ? { x: slot.x + plateW / 2 + (seat.isHero ? 4 : -16), y: slot.y - plateH / 2 + (seat.isHero ? plateH / 2 - 7 : -8), width: 14, height: 14 } : null,
+        bet: seat.committedThisStreet > 0 ? (() => { const bet = this.betSpot(seat, slot); return { x: bet.x - 30, y: bet.y - 12, width: 60, height: 24 }; })() : null,
+      };
+    });
+    const potY = boardTop - (this.mode === "mobile" ? 30 : 32);
+    const streetY = boardTop - (this.mode === "mobile" ? 48 : 50);
+    const texts = [
+      { id: "street", group: "pot", x: board.cx - 42, y: streetY, width: 84, height: 12 },
+      { id: "pot", group: "pot", x: board.cx - 42, y: potY, width: 40, height: 24 },
+      { id: "pot-unit", group: "pot", x: board.cx + 4, y: potY + 2, width: 28, height: 18 },
+      ...seats.flatMap((seat) => [
+        { id: `plate-${seat.seat}`, group: `plate-${seat.seat}`, ...seat.plate },
+        ...(seat.button ? [{ id: `button-${seat.seat}`, group: `plate-${seat.seat}`, ...seat.button }] : []),
+        ...(seat.bet ? [{ id: `bet-${seat.seat}`, group: `bet-${seat.seat}`, ...seat.bet }] : []),
+        ...(view.seats.find((candidate) => candidate.seat === seat.seat)?.winnerAmount ? [{ id: `winner-${seat.seat}`, group: `winner-${seat.seat}`, x: seat.plate.x + seat.plate.width + 4, y: seat.plate.y, width: 42, height: 14 }] : []),
+      ]),
+    ];
+    const debug = {
+      canvas: { x: 0, y: 0, width, height },
+      board: view.board.map((_, i) => ({ x: boardLeft + i * (board.w + board.gap), y: boardTop, width: board.w, height: board.h })),
+      pot: { x: board.cx - 72, y: streetY, width: 144, height: potY + 24 - streetY },
+      texts,
+      rendererResolution: this.app?.renderer.resolution ?? 1,
+      seats,
+    };
+    (globalThis as typeof globalThis & { __PP_TABLE_DEBUG__?: unknown }).__PP_TABLE_DEBUG__ = debug;
   }
 
   // ---------- 补间动画 ----------

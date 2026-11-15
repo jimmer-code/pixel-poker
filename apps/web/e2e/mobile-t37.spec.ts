@@ -55,7 +55,7 @@ test("首页算牌器入口和算牌器返回链接可用", async ({ page }) => 
   await page.goto("/");
   await page.getByTestId("open-calc").click();
   await expect(page).toHaveURL(/\/calc\.html$/);
-  await expect(page.getByText("像素扑克 · 算牌器")).toBeVisible();
+  await expect(page.getByText("牌室 · 算牌器")).toBeVisible();
   await page.getByText("← 回首页").click();
   await expect(page.getByTestId("open-daily")).toBeVisible();
 });

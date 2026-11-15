@@ -111,7 +111,7 @@ export function OnlineMenu({ layout, onEnter, onExit }: Props) {
             <button type="button" className="btn btn-ghost" data-testid="online-back" onClick={onExit}>
               ← 主菜单
             </button>
-            <span className="online-kicker">PIXEL POKER · 联机</span>
+            <span className="online-kicker">PIXEL POKER · 联机牌室</span>
           </header>
 
           {created ? (

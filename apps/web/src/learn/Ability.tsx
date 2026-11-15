@@ -1,4 +1,4 @@
-// 我的能力：radar() 的 6–8 大类画成像素风雷达图；点一类展开概念列表、
+// 我的能力：radar() 的 6–8 大类画成牌室风格雷达图；点一类展开概念列表、
 // 熟练度条和辅助档位（L3 / L2 / L1，手动调时调用 setAssistOverride）。
 import { useMemo, useState, type ReactNode } from "react";
 import {
@@ -52,7 +52,6 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
             六到八个大类，分数来自最近 14 天的答题与实战，按时间衰减。点一类看它下面的概念和辅助档位。
           </p>
         </div>
-        <span className="learn-tag">radar() · {slices.length} 类</span>
       </div>
 
       <div className="learn-ability-grid">
@@ -117,13 +116,13 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
                 <li key={n.id} className="learn-concept" data-testid={`concept-${n.id}`}>
                   <div className="learn-concept-line">
                     <span className="learn-concept-name">{conceptName(n.name)}</span>
+                    <span className="learn-concept-score">{Math.round(score)}</span>
                     <span className="learn-concept-tier" title="当前辅助档位">
                       {t}
                     </span>
                   </div>
                   <div className="learn-concept-bar">
                     <i style={{ width: `${Math.max(1, Math.round(score))}%` }} />
-                    <span>{Math.round(score)}</span>
                   </div>
                 </li>
               );
@@ -184,20 +183,20 @@ function Radar({
         <polygon
           key={f}
           points={ring(f)}
-          fill={f === 1 ? "rgba(255,250,240,0.6)" : "none"}
-          stroke={f === 1 ? "#241d12" : "rgba(36,29,18,0.22)"}
-          strokeWidth={f === 1 ? 2 : 1}
+          fill={f === 1 ? "rgba(198,166,107,0.06)" : "none"}
+          stroke={f === 1 ? "#c6a66b" : "rgba(198,166,107,0.22)"}
+          strokeWidth={1}
         />
       ))}
       {slices.map((s, i) => {
         const [x, y] = pt(100, i);
-        return <line key={s.id} x1={cx} y1={cy} x2={x} y2={y} stroke="rgba(36,29,18,0.18)" strokeWidth="1" />;
+        return <line key={s.id} x1={cx} y1={cy} x2={x} y2={y} stroke="rgba(198,166,107,0.18)" strokeWidth="1" />;
       })}
       <polygon
         points={poly}
-        fill="rgba(217,95,43,0.28)"
-        stroke="#d95f2b"
-        strokeWidth="2.5"
+        fill="rgba(58,155,118,0.28)"
+        stroke="#3a9b76"
+        strokeWidth="2"
         strokeLinejoin="miter"
       />
       {slices.map((s, i) => {
@@ -219,24 +218,24 @@ function Radar({
               if (e.key === "Enter" || e.key === " ") onSelect(s.id);
             }}
           >
-            <circle cx={x} cy={y} r={isOn ? 6 : 4} fill={isOn ? "#d95f2b" : "#241d12"} stroke="#fffaf0" strokeWidth="1.5" />
+            <circle cx={x} cy={y} r={isOn ? 6 : 4} fill={isOn ? "#c6a66b" : "#3a9b76"} stroke="#0e1713" strokeWidth="1.5" />
             <text
               x={lx}
               y={ly}
               textAnchor={anchor}
               fontSize="12"
-              fill={isOn ? "#a63c14" : "#241d12"}
+              fill={isOn ? "#c6a66b" : "#f2eddf"}
               fontWeight="normal"
             >
               {s.label}
             </text>
-            <text x={lx} y={ly + 14} textAnchor={anchor} fontSize="12" fill="#8a795d">
+            <text x={lx} y={ly + 14} textAnchor={anchor} fontSize="12" fill="#a49e91">
               {Math.round(s.score)}
             </text>
           </g>
         );
       })}
-      <circle cx={cx} cy={cy} r="2" fill="#241d12" />
+      <circle cx={cx} cy={cy} r="2" fill="#c6a66b" />
     </svg>
   );
 }

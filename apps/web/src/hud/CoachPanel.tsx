@@ -3,6 +3,7 @@ import type { NumberRef, TextSeg } from "@pp/explain";
 import type { ActionKind } from "@pp/coach";
 import type { GameView } from "../game/controller";
 import type { AssistLevel, CoachMode } from "../settings";
+import { InlayBar } from "../ui/InlayBar";
 
 const ACTION_CLASS: Record<ActionKind, string> = {
   fold: "hud-fold",
@@ -84,13 +85,21 @@ export function CoachPanel({
         <div className="hud-compact-head">
           <span className="hud-title">实时 HUD</span>
           <span className="hud-badges">
-            <span className="hud-source" data-testid="hud-source">{explanation?.source ?? "—"}</span>
+            {view.result ? null : <span className="hud-source" data-testid="hud-source">{explanation?.source ?? "—"}</span>}
             <span className="hud-assist">{view.assistAuto ? "自动" : "手动"} · {currentAssist}</span>
           </span>
         </div>
         <div className="hud-compact-summary">
-          <b>{view.coachPending ? "正在计算建议…" : masked ? "先猜：你的胜率大约几成？" : explanation?.headline ?? "等待下一次决策"}</b>
-          {explanation && !masked ? <FrequencyBar explanation={explanation} simple /> : null}
+          <b>
+            {view.result
+              ? `本手 ${signedBb(view.result.heroProfitBb ?? 0)} · ${view.result.byFold ? "收下底池" : "摊牌"}`
+              : view.coachPending
+                ? "正在计算建议…"
+                : masked
+                  ? "先猜：你的胜率大约几成？"
+                  : explanation?.headline ?? "等待下一次决策"}
+          </b>
+          {explanation && !masked && !view.result ? <FrequencyBar explanation={explanation} simple selectedAction={review?.heroAction.kind} /> : null}
         </div>
         <button type="button" className="hud-grip" data-testid="hud-grip" onClick={onExpand} aria-label="展开教练面板">
           <span />
@@ -104,7 +113,7 @@ export function CoachPanel({
       <header className="hud-head">
         <div className="hud-head-title">
           <b>实时 HUD</b>
-          <span className="hud-source" data-testid="hud-source">{explanation?.source ?? (view.coachPending ? "…" : "—")}</span>
+          {view.result ? null : <span className="hud-source" data-testid="hud-source">{explanation?.source ?? (view.coachPending ? "…" : "—")}</span>}
           {explanation?.approx ? <span className="hud-approx">近似{explanation.approximations.length ? `：${explanation.approximations.join("；")}` : ""}</span> : null}
         </div>
         <div className="hud-mode-switch" role="group" aria-label="教练显示模式">
@@ -163,7 +172,7 @@ export function CoachPanel({
             <span data-testid="hud-reason">{explanation.reason}</span>
           </div>
 
-          <FrequencyBar explanation={explanation} simple={mode === "simple"} onNumber={setNumber} />
+          <FrequencyBar explanation={explanation} simple={mode === "simple"} onNumber={setNumber} selectedAction={review?.heroAction.kind} />
 
           {explanation.mantra ? (
             <div className="hud-mantra" data-testid="hud-mantra"><span>口诀</span><b>{explanation.mantra.text}</b></div>
@@ -184,10 +193,19 @@ export function CoachPanel({
 
           {explanation.counterfactual ? <div className="hud-counterfactual" data-testid="hud-counterfactual"><span>{renderSegments(explanation.counterfactual, explanation.numbers, setNumber, setTerm)}</span></div> : null}
 
-          <div className="hud-actions-row">
-            <button type="button" className="hud-pro-button" data-testid="pro-view-button" onClick={onOpenPro} disabled={!view.advice || !view.coachObservation}>专业视图</button>
-            {mode === "simple" ? <button type="button" className="hud-compact-link" onClick={() => setWhyOpen(true)}>展开讲解</button> : null}
-          </div>
+          {mode === "pro" ? (
+            <div className="hud-actions-row">
+              <button
+                type="button"
+                className="hud-pro-button"
+                data-testid="pro-view-button"
+                onClick={onOpenPro}
+                disabled={!view.advice || !view.coachObservation}
+              >
+                专业视图
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -203,16 +221,17 @@ export function CoachPanel({
   );
 }
 
-function FrequencyBar({ explanation, simple, onNumber }: { explanation: NonNullable<GameView["explanation"]>; simple: boolean; onNumber?: (number: NumberRef) => void }) {
+function FrequencyBar({ explanation, simple, onNumber, selectedAction }: { explanation: NonNullable<GameView["explanation"]>; simple: boolean; onNumber?: (number: NumberRef) => void; selectedAction?: ActionKind }) {
   const visible = explanation.freqBar.filter((segment) => segment.freq > 0.0005);
   return (
     <div className="hud-frequency" data-testid="hud-frequency">
-      <div className="hud-frequency-bar" data-testid="freq-bar">
-        {visible.map((segment) => (
-          <div key={`${segment.kind}-${segment.action.to ?? ""}`} className={`hud-frequency-segment ${ACTION_CLASS[segment.kind]}`} style={{ width: `${segment.freq * 100}%` }}>
-            {segment.freq >= 0.16 ? `${Math.round(segment.freq * 100)}%` : null}
-          </div>
-        ))}
+      <div data-testid="freq-bar">
+        <InlayBar
+          segments={visible.map((segment) => ({ label: segment.label, value: segment.freq, color: `var(--${ACTION_CLASS[segment.kind]})` }))}
+          trusted={!explanation.approx}
+          selectedIndex={selectedAction ? visible.findIndex((segment) => segment.kind === selectedAction) : undefined}
+          ariaLabel="GTO 行动混合频率"
+        />
       </div>
       <div className="hud-frequency-legend">
         {visible.map((segment) => <span key={`${segment.kind}-${segment.action.to ?? ""}`} className="hud-frequency-item"><i className={ACTION_CLASS[segment.kind]} /><button type="button" className="hud-number" data-testid={`freq-num-${segment.kind}`} onClick={() => onNumber?.(makeFreqNumber(segment))}>{simple ? `100 次里约 ${Math.round(segment.freq * 100)} 次${ACTION_LABEL[segment.kind]}` : `${segment.label} ${formatPercent(segment.freq)}`}</button>{!simple && segment.ev !== null ? <button type="button" className="hud-number" onClick={() => onNumber?.(makeEvNumber(segment))}>{formatEv(segment.ev)}</button> : null}</span>)}
@@ -248,6 +267,7 @@ function makeFreqNumber(segment: { kind: ActionKind; freq: number; label: string
 
 function formatPercent(value: number): string { return `${(value * 100).toFixed(1)}%`; }
 function formatEv(value: number): string { return `${value >= 0 ? "+" : ""}${value.toFixed(1)}`; }
+function signedBb(value: number): string { return `${value >= 0 ? "+" : ""}${value.toFixed(2)}bb`; }
 
 function ChainStepView({ step, index, numbers, ledgerOpen, onLedger, onNumber, onTerm }: { step: NonNullable<GameView["explanation"]>["chain"][number]; index: number; numbers: Record<string, NumberRef>; ledgerOpen: boolean; onLedger: () => void; onNumber: (number: NumberRef) => void; onTerm: (term: string) => void }) {
   return (
