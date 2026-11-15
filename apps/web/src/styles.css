@@ -1,36 +1,90 @@
 @font-face {
-  font-family: "Fusion Pixel";
-  src: url("/fonts/fusion-pixel-12px-zh_hans.woff2") format("woff2");
-  font-display: block;
+  font-family: "Josefin Sans";
+  src: url("/fonts/josefin-sans-semibold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
 }
 
 :root {
-  --paper: #f7f1de;
-  --canvas: #f3ecd9;
-  --surface: #fffaf0;
-  --surface-2: #f1e8d2;
-  --ink: #241d12;
-  --ink-2: #5f5138;
-  --ink-3: #8a795d;
-  --ink-4: #a99878;
-  --edge-soft: rgba(36, 29, 18, 0.32);
-  --shadow: rgba(36, 29, 18, 0.92);
-  --accent: #d95f2b;
-  --a-fold: #6f8aa6;
-  --a-call: #2f7d4f;
-  --a-raise: #d0442b;
-  --a-allin: #7d1f12;
-  --s-h: #c8321f;
-  --s-d: #2f6f9f;
-  --s-c: #2c7a4b;
-  --font: "Fusion Pixel", "PingFang SC", "Hiragino Sans GB", monospace;
+  color-scheme: dark;
+
+  /* 1920s card-salon palette: lacquer ground, jade felt, ivory and one metal. */
+  --bg-0: #080e0c;
+  --bg-1: #0e1713;
+  --bg-2: #16231c;
+  --felt: #123d2d;
+  --felt-2: #174a36;
+  --felt-edge: #246149;
+  --ivory: #f2eddf;
+  --ivory-2: #d2caba;
+  --ivory-3: #a49e91;
+  --ivory-4: #77756c;
+  --brass: #c6a66b;
+  --brass-soft: #8d7447;
+  --brass-faint: rgba(198, 166, 107, 0.34);
+  --a-fold: #768797;
+  --a-call: #3c9a75;
+  --a-raise: #c44a36;
+  --a-allin: #7f2a23;
+  --error: #c44a36;
+  --s-s: #e9e4d6;
+  --s-h: #d25242;
+  --s-d: #6b9bc9;
+  --s-c: #62ad86;
+
+  /* Type scale: rem keeps zoom and accessibility predictable. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-display: clamp(2.5rem, 7vw, 4rem);
+
+  /* 4px spacing rhythm and quiet, rounded surfaces. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* Aliases retained for existing screen styles while they migrate. */
+  --paper: var(--ivory);
+  --canvas: var(--bg-1);
+  --surface: var(--bg-2);
+  --surface-2: #1d2e25;
+  --ink: var(--ivory);
+  --ink-2: var(--ivory-2);
+  --ink-3: var(--ivory-3);
+  --ink-4: var(--ivory-4);
+  --edge-soft: var(--brass-faint);
+  --shadow: rgba(0, 0, 0, 0.46);
+  --accent: var(--brass);
+  --font-display: "Josefin Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font: var(--font-body);
+  --font-data: var(--font-display);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --duration-fast: 120ms;
+  --duration-standard: 160ms;
+  --duration-slow: 200ms;
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.38);
+  --focus-ring: 0 0 0 2px var(--bg-0), 0 0 0 4px var(--brass);
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
-  border-radius: 0 !important;
 }
 
 html,
@@ -42,24 +96,46 @@ body,
 html {
   -webkit-text-size-adjust: 100%;
   font-synthesis: none;
+  scroll-behavior: smooth;
+  background: var(--bg-0);
 }
 
 body {
   margin: 0;
-  font-family: var(--font);
-  font-size: 12px;
-  background: var(--canvas);
-  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  background: var(--bg-1);
+  color: var(--ivory);
   overflow: hidden;
-  -webkit-font-smoothing: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-user-select: none;
+  overscroll-behavior: none;
 }
 
-small {
-  font-size: 12px;
+::selection {
+  color: var(--bg-0);
+  background: var(--brass);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+:where(button, a, [role="button"], input, select, textarea) {
+  accent-color: var(--brass);
+}
+
+button,
+a,
+[role="button"] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
 }
 
 button {
@@ -69,18 +145,36 @@ button {
   background: none;
   padding: 0;
   cursor: pointer;
-  touch-action: manipulation;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  font-size: max(1rem, var(--text-md));
 }
 
 input {
-  font: inherit;
   user-select: text;
   -webkit-user-select: text;
 }
 
 select,
 textarea {
-  font: inherit;
+  background: var(--bg-2);
+}
+
+small {
+  font-size: var(--text-sm);
+}
+
+[data-number],
+.data-number,
+.tabular-nums {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
 }
 
 .app {
@@ -88,7 +182,7 @@ textarea {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-top: env(safe-area-inset-top);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 @supports (height: 100dvh) {
@@ -97,45 +191,82 @@ textarea {
   }
 }
 
-/* ---------- 通用像素组件 ---------- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-0);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--brass-soft);
+  border: 3px solid var(--bg-0);
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brass);
+}
+
+/* ---------- Shared controls ---------- */
+
+
 
 .btn {
-  border: 2px solid var(--ink);
+  border: 1px solid var(--brass-soft);
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  box-shadow: 3px 3px 0 var(--shadow);
-  padding: 8px 12px;
-  font-size: 12px;
-  line-height: 24px;
+  box-shadow: var(--shadow-sm);
+  padding: 9px 14px;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.35;
   color: var(--ink);
   min-height: 44px;
+  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: var(--paper);
+  background: var(--brass);
+  border-color: var(--brass);
+  color: var(--bg-0);
 }
 
 .btn-danger {
   background: var(--a-raise);
-  color: var(--paper);
+  border-color: var(--a-raise);
+  color: var(--ivory);
 }
 
 .btn-ghost {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
-  padding: 6px 8px;
+  padding: 8px 10px;
   color: var(--ink-2);
   min-height: 44px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    border-color: var(--brass);
+    background: var(--bg-2);
+  }
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn:disabled {
   color: var(--ink-3);
   background: var(--surface-2);
-  border-color: var(--ink-3);
-  box-shadow: 2px 2px 0 rgba(36, 29, 18, 0.2);
+  border-color: var(--brass-faint);
+  box-shadow: none;
   cursor: not-allowed;
-  opacity: 0.75;
+  opacity: 0.62;
 }
 
 .tag {
@@ -2655,5 +2786,20 @@ input[type="number"] {
 
   .learn-screen input[type="number"] {
     font-size: 24px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 1ms !important;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: none;
   }
 }
