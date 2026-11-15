@@ -27,13 +27,22 @@ async function seed(page: Page): Promise<void> {
   }, RECORDS);
 }
 
+/** 手机上点评在底部抽屉里，先拉开。 */
+async function openPanel(page: Page): Promise<void> {
+  const open = page.getByTestId("review-sheet-open");
+  if (!(await open.isVisible().catch(() => false))) return;
+  if ((await page.locator(".sheet").getAttribute("data-expanded")) === "true") return;
+  await open.click();
+}
+
 async function openOverlay(page: Page, mode: "simple" | "pro"): Promise<void> {
   await page.goto("/");
   await page.getByTestId("open-review").click();
   // 最新一手 = 「转牌面对下注」，决策点最全
   await page.getByTestId("review-row-0").click();
-  await page.getByTestId("review-street-flop").click();
-  await page.getByTestId("review-pro-1").click();
+  await openPanel(page);
+  await page.getByTestId("review-decision-1").click();
+  await page.getByTestId("review-coach").getByTestId("pro-view-button").click();
   await expect(page.getByTestId("pro-overlay")).toBeVisible();
   if (mode === "pro") await page.getByTestId("viz-mode-pro").click();
   await page.waitForTimeout(400);
@@ -93,10 +102,9 @@ for (const device of DEVICES) {
       await page.getByTestId("review-row-0").click();
       await page.getByTestId("review-street-turn").click();
       if (mode === "pro") {
-        // 桌面端模式开关在顶栏；手机端在正文里（375px 放不下顶栏）
-        await page
-          .getByTestId(device.key === "mobile" ? "review-mode-pro-mobile" : "review-mode-pro")
-          .click();
+        // 讲解深度开关在点评里（手机上在抽屉里）
+        await openPanel(page);
+        await page.getByTestId("review-coach").getByTestId("coach-mode-pro").click();
       }
       // 等权益曲线与反事实的胜率算完
       await page.waitForTimeout(2500);

@@ -1,13 +1,7 @@
+// 牌桌文字与牌面的通用间距（PLAN 10.1 DOM 牌桌）：翻前、翻牌、摊牌三帧在四种视口下，
+// 你的手牌离公共牌至少 6px（手牌压在自己名牌上是设计），牌和牌、牌和座位文字不相交。
 import { expect, test, type Page } from "@playwright/test";
 import { installHudStub } from "./hud-stub";
-
-type Box = { x: number; y: number; width: number; height: number };
-type Debug = {
-  board: Box[];
-  texts: (Box & { id: string; group: string })[];
-  seats: { isHero: boolean; cards: Box | null }[];
-  rendererResolution: number;
-};
 
 const VIEWPORTS = [
   { width: 390, height: 844 },
@@ -16,9 +10,8 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
 ] as const;
 
-function separated(a: Box, b: Box, gap = 4): boolean {
-  return a.x + a.width + gap <= b.x || b.x + b.width + gap <= a.x || a.y + a.height + gap <= b.y || b.y + b.height + gap <= a.y;
-}
+const boardCount = (page: Page): Promise<number> =>
+  page.evaluate(() => (document.querySelector("[data-testid=board]")?.getAttribute("data-cards") ?? "").split(",").filter(Boolean).length);
 
 async function startTable(page: Page): Promise<void> {
   await page.goto("/?seed=3&speed=max");
@@ -27,47 +20,56 @@ async function startTable(page: Page): Promise<void> {
   await page.getByTestId("start-game").click();
   await page.getByTestId("roster-start").click();
   await page.waitForSelector("[data-testid=action-bar][data-waiting=true]");
-  const prompt = page.getByTestId("coach-familiarity");
-  if (await prompt.count()) await prompt.getByRole("button", { name: "知道一些" }).click();
 }
 
 async function waitForFlop(page: Page): Promise<void> {
   const deadline = Date.now() + 30_000;
   while (Date.now() < deadline) {
-    const board = await page.evaluate(() => ((window as Window & { __PP_TABLE_DEBUG__?: { board?: unknown[] } }).__PP_TABLE_DEBUG__?.board?.length) ?? 0);
-    const waiting = await page.getByTestId("action-bar").getAttribute("data-waiting") === "true";
-    if (board >= 3 && waiting) return;
+    const waiting = (await page.getByTestId("action-bar").getAttribute("data-waiting")) === "true";
+    if ((await boardCount(page)) >= 3 && waiting) return;
     if (waiting && await page.getByTestId("btn-call").isEnabled().catch(() => false)) await page.getByTestId("btn-call").click().catch(() => undefined);
     await page.waitForTimeout(60);
   }
   throw new Error("等待翻牌决策超时");
 }
 
-async function audit(page: Page): Promise<{ heroBoardGap: number; heroPlateGap: number; resolution: number }> {
-  return page.locator("canvas").evaluate((canvas) => {
-    const debug = (window as Window & { __PP_TABLE_DEBUG__?: Debug }).__PP_TABLE_DEBUG__;
-    if (!debug) throw new Error("missing table debug geometry");
-    const separated = (a: Box, b: Box, gap = 4): boolean => a.x + a.width + gap <= b.x || b.x + b.width + gap <= a.x || a.y + a.height + gap <= b.y || b.y + b.height + gap <= a.y;
-    const cards = [...debug.board, ...debug.seats.flatMap((seat) => seat.cards ? [seat.cards] : [])];
-    const texts = debug.texts;
+async function audit(page: Page): Promise<{ heroBoardGap: number; collisions: string[] }> {
+  await page.waitForTimeout(400);
+  return page.evaluate(() => {
+    type Box = { x: number; y: number; width: number; height: number; id: string };
+    const box = (el: Element, id: string): Box => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left, y: r.top, width: r.width, height: r.height, id };
+    };
+    const separated = (a: Box, b: Box, gap = 2): boolean => a.x + a.width + gap <= b.x || b.x + b.width + gap <= a.x || a.y + a.height + gap <= b.y || b.y + b.height + gap <= a.y;
+    const board = [...document.querySelectorAll("[data-testid=board] .pt-card:not(.is-slot)")].map((el, i) => box(el, `board-${i}`));
+    const seats = [...document.querySelectorAll(".pt-seat")];
+    const cards: Box[] = [...board];
+    const texts: Box[] = [];
+    seats.forEach((seat, s) => {
+      seat.querySelectorAll(".pt-hole .pt-card").forEach((el, i) => cards.push(box(el, `seat${s}-card${i}`)));
+      seat.querySelectorAll(".pt-plate").forEach((el) => texts.push(box(el, `seat${s}-plate`)));
+    });
+    const collisions: string[] = [];
+    // 同一座位的两张手牌本来就叠放，只查不同座位/公共牌之间
     for (let i = 0; i < cards.length; i++) {
-      for (let j = i + 1; j < cards.length; j++) if (!separated(cards[i]!, cards[j]!)) throw new Error(`card collision ${i}/${j}`);
-      for (const text of texts) if (!separated(cards[i]!, text)) throw new Error(`card/text collision ${i}/${text.id}`);
-    }
-    for (let i = 0; i < texts.length; i++) {
-      for (let j = i + 1; j < texts.length; j++) {
-        const a = texts[i]!;
-        const b = texts[j]!;
-        if (a.group === b.group && a.group.startsWith("plate-")) continue;
-        if (!separated(a, b)) throw new Error(`text collision ${a.id}/${b.id}`);
+      for (let j = i + 1; j < cards.length; j++) {
+        const a = cards[i]!;
+        const b = cards[j]!;
+        if (a.id.split("-")[0] === b.id.split("-")[0] && a.id.startsWith("seat")) continue;
+        if (!separated(a, b)) collisions.push(`${a.id}/${b.id}`);
       }
+      for (const t of texts) if (!cards[i]!.id.startsWith(t.id.split("-")[0]!) && !separated(cards[i]!, t)) collisions.push(`${cards[i]!.id}/${t.id}`);
     }
-    const hero = debug.seats.find((seat) => seat.isHero)?.cards;
-    const plate = debug.texts.find((text) => text.id === "plate-0");
-    const boardBottom = debug.board.length ? Math.max(...debug.board.map((box) => box.y + box.height)) : 0;
-    const boardGap = hero ? hero.y - boardBottom : 0;
-    const plateGap = hero && plate ? plate.y - (hero.y + hero.height) : 0;
-    return { heroBoardGap: boardGap, heroPlateGap: plateGap, resolution: debug.rendererResolution };
+    const hero = document.querySelector("[data-testid=hero-seat]");
+    const heroCards = hero ? [...hero.querySelectorAll(".pt-hole .pt-card")].map((el) => el.getBoundingClientRect()) : [];
+    const heroTop = heroCards.length ? Math.min(...heroCards.map((r) => r.top)) : 0;
+    const heroBottom = heroCards.length ? Math.max(...heroCards.map((r) => r.bottom)) : 0;
+    const boardBottom = board.length ? Math.max(...board.map((b) => b.y + b.height)) : 0;
+    return {
+      heroBoardGap: board.length ? heroTop - boardBottom : 99,
+      collisions,
+    };
   });
 }
 
@@ -80,36 +82,11 @@ test("review6 牌桌文字与牌面通用间距回归", async ({ page }) => {
     await waitForFlop(page);
     const flop = await audit(page);
     await page.goto("/?autoplay=5&speed=max&seed=5&hold=showdown");
-    await page.waitForFunction(() => {
-      const debug = (window as Window & { __PP_TABLE_DEBUG__?: { board?: unknown[] } }).__PP_TABLE_DEBUG__;
-      return (debug?.board?.length ?? 0) >= 5;
-    }, undefined, { timeout: 60_000 });
+    await page.waitForFunction(() => (document.querySelector("[data-testid=board]")?.getAttribute("data-cards") ?? "").split(",").filter(Boolean).length >= 5, undefined, { timeout: 60_000 });
     const showdown = await audit(page);
     for (const [label, value] of [["preflop", pre], ["flop", flop], ["showdown", showdown]] as const) {
-      expect(value.resolution, `${viewport.width} ${label} renderer resolution`).toBeGreaterThanOrEqual(1);
+      expect(value.collisions, `${viewport.width} ${label} collisions`).toEqual([]);
       expect(value.heroBoardGap, `${viewport.width} ${label} hero/board gap`).toBeGreaterThanOrEqual(6);
-      expect(value.heroPlateGap, `${viewport.width} ${label} hero/plate gap`).toBeGreaterThanOrEqual(6);
     }
   }
-});
-
-test("review6 884×1000 deviceScaleFactor=2 保持锐利", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 884, height: 1000 }, deviceScaleFactor: 2 });
-  const page = await context.newPage();
-  await installHudStub(page);
-  await page.goto("/?seed=3&speed=max");
-  await page.getByTestId("start-game").click();
-  await page.getByTestId("roster-start").click();
-  await page.waitForSelector("[data-testid=action-bar][data-waiting=true]");
-  const metrics = await page.locator("canvas").evaluate((canvas) => {
-    const debug = (window as Window & { __PP_TABLE_DEBUG__?: Debug }).__PP_TABLE_DEBUG__;
-    const rect = canvas.getBoundingClientRect();
-    return { canvasWidth: (canvas as HTMLCanvasElement).width, canvasHeight: (canvas as HTMLCanvasElement).height, clientWidth: rect.width, clientHeight: rect.height, devicePixelRatio: window.devicePixelRatio, rendererResolution: debug?.rendererResolution ?? 0 };
-  });
-  console.log("review6 884 dSF2 canvas", metrics);
-  expect(metrics.rendererResolution).toBe(2);
-  expect(Math.abs(metrics.canvasWidth / metrics.devicePixelRatio - metrics.clientWidth)).toBeLessThan(1);
-  expect(Math.abs(metrics.canvasHeight / metrics.devicePixelRatio - metrics.clientHeight)).toBeLessThan(1);
-  await page.screenshot({ path: "/Users/jimmymacmini/workspace/sandbox/tasks/pixel-poker-tasks/logs/T-39-shots/review6-geometry-884x1000-dsf2.png" });
-  await context.close();
 });

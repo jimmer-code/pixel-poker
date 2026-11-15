@@ -108,7 +108,7 @@ async function startTable(page: Page): Promise<void> {
 async function waitForFlop(page: Page): Promise<void> {
   const deadline = Date.now() + 30_000;
   while (Date.now() < deadline) {
-    const board = await page.evaluate(() => ((window as Window & { __PP_TABLE_DEBUG__?: { board?: unknown[] } }).__PP_TABLE_DEBUG__?.board?.length) ?? 0);
+    const board = await page.evaluate(() => (document.querySelector("[data-testid=board]")?.getAttribute("data-cards") ?? "").split(",").filter(Boolean).length);
     const waiting = await page.getByTestId("action-bar").getAttribute("data-waiting") === "true";
     if (board >= 3 && waiting) return;
     if (waiting && await page.getByTestId("btn-call").isEnabled().catch(() => false)) await page.getByTestId("btn-call").click().catch(() => undefined);
@@ -120,8 +120,7 @@ async function waitForFlop(page: Page): Promise<void> {
 async function waitForShowdown(page: Page): Promise<void> {
   await page.goto("/?autoplay=40&speed=max&seed=5&hold=showdown");
   await page.waitForFunction(() => {
-    const debug = (window as Window & { __PP_TABLE_DEBUG__?: { board?: unknown[] } }).__PP_TABLE_DEBUG__;
-    return (debug?.board?.length ?? 0) >= 5;
+    return (document.querySelector("[data-testid=board]")?.getAttribute("data-cards") ?? "").split(",").filter(Boolean).length >= 5;
   }, undefined, { timeout: 60_000 });
   await page.waitForTimeout(400);
 }
@@ -162,7 +161,7 @@ test("review6 首页快练与学习页有数据截图", async ({ page }) => {
   await page.getByTestId("open-practice").click();
   await expect(page.getByTestId("spot-trainer")).toBeVisible({ timeout: 30_000 });
   for (let i = 0; i < 20; i++) {
-    await page.locator("[data-testid^='spot-action-']").first().click();
+    await page.locator("[data-testid=spot-actions] .ap-row button").first().click();
     await page.getByTestId("spot-next").click();
   }
   await expect(page.getByTestId("spot-summary")).toBeVisible();

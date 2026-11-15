@@ -45,13 +45,11 @@ test("review5 home data, daily, practice, review shots", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/?seed=37"); await seedLogs(page); await page.reload();
   await expect(page.getByTestId("leak-report")).toContainText("BTN 开池");
-  await expect(page.locator(".inlay-wrap")).toHaveCount(1);
-  await expect(page.locator(".menu-curve-bars i")).toHaveCount(7);
+  await expect(page.getByTestId("loss-curve-data")).toBeVisible();
   await page.screenshot({ path: path.join(OUT, "review5-home-data-1440x900.png") });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload(); await expect(page.getByTestId("leak-report")).toContainText("BTN 开池");
-  await expect(page.locator(".inlay-wrap")).toHaveCount(1);
   await page.screenshot({ path: path.join(OUT, "review5-home-data-390x844.png") });
 
   await clearLogs(page); await page.reload(); await page.getByTestId("open-daily").click(); await page.waitForTimeout(300);
@@ -59,7 +57,7 @@ test("review5 home data, daily, practice, review shots", async ({ page }) => {
 
   await page.goto("/"); await page.getByTestId("open-practice").click(); await expect(page.getByTestId("spot-trainer")).toBeVisible({ timeout: 30_000 });
   for (let i = 0; i < 20; i++) {
-    const action = page.locator("[data-testid^='spot-action-']").first();
+    const action = page.locator("[data-testid=spot-actions] .ap-row button").first();
     await action.click();
     await page.getByTestId("spot-next").click();
   }
@@ -97,7 +95,7 @@ async function waitForFlopDecision(page: Page): Promise<void> {
   const deadline = Date.now() + 30_000;
   while (Date.now() < deadline) {
     const state = await page.evaluate(() => ({
-      board: ((window as Window & { __PP_TABLE_DEBUG__?: { board?: unknown[] } }).__PP_TABLE_DEBUG__?.board?.length) ?? 0,
+      board: (document.querySelector("[data-testid=board]")?.getAttribute("data-cards") ?? "").split(",").filter(Boolean).length,
       waiting: document.querySelector('[data-testid="action-bar"]')?.getAttribute("data-waiting") === "true",
     }));
     if (state.board >= 3 && state.waiting) return;
@@ -122,8 +120,7 @@ test("review5 牌桌四视口：翻前、翻牌下注、摊牌截图", async ({ 
 
     await page.goto("/?autoplay=40&speed=max&seed=5&hold=showdown");
     await page.waitForFunction(() => {
-      const debug = (window as Window & { __PP_TABLE_DEBUG__?: { board?: unknown[] } }).__PP_TABLE_DEBUG__;
-      return (debug?.board?.length ?? 0) >= 5;
+      return (document.querySelector("[data-testid=board]")?.getAttribute("data-cards") ?? "").split(",").filter(Boolean).length >= 5;
     }, undefined, { timeout: 60_000 });
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(OUT, `review5-table-showdown-${viewport.width}x${viewport.height}.png`) });

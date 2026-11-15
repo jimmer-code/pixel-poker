@@ -40,8 +40,8 @@ for (const item of CASES) {
     await page.goto("/?autoplay=40&speed=max&seed=5&hold=showdown");
     await page.waitForFunction(
       () => {
-        const debug = (window as Window & { __PP_TABLE_DEBUG__?: { board?: unknown[] } }).__PP_TABLE_DEBUG__;
-        return (debug?.board?.length ?? 0) >= 5;
+        const cards = document.querySelector("[data-testid=board]")?.getAttribute("data-cards") ?? "";
+        return cards.split(",").filter(Boolean).length >= 5;
       },
       undefined,
       { timeout: 60_000 },

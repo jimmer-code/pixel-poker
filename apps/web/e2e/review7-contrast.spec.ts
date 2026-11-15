@@ -40,7 +40,7 @@ async function auditContrast(page: Page, label: string): Promise<void> {
     };
     const isCard = (el: Element): boolean => {
       const cls = typeof (el as HTMLElement).className === "string" ? (el as HTMLElement).className : "";
-      return /(^|\s)(mini-card|learn-pcard|learn-deck-cell|card-pick)(\s|$)/.test(cls) || el.closest(".mini-card, .learn-pcard, .learn-deck-cell, .card-pick") !== null;
+      return /(^|\s)(pt-card|mini-card|learn-pcard|learn-deck-cell|card-pick)(\s|$)/.test(cls) || el.closest(".pt-card, .mini-card, .learn-pcard, .learn-deck-cell, .card-pick") !== null;
     };
     const background = (el: Element): Rgb => {
       let node: Element | null = el;

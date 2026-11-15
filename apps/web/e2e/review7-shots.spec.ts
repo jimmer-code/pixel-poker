@@ -140,7 +140,7 @@ test("review7 快练结果手机截图", async ({ page }) => {
   await page.getByTestId("open-practice").click();
   await expect(page.getByTestId("spot-trainer")).toBeVisible({ timeout: 30_000 });
   for (let i = 0; i < 20; i++) {
-    await page.locator("[data-testid^='spot-action-']").first().click();
+    await page.locator("[data-testid=spot-actions] .ap-row button").first().click();
     await page.getByTestId("spot-next").click();
   }
   await expect(page.getByTestId("spot-summary")).toBeVisible();
