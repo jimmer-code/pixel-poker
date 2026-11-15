@@ -19,7 +19,7 @@ export function AboutScreen({ onExit }: Props) {
         <div className="about-wrap">
           <header className="about-head">
             <button type="button" className="btn btn-ghost" data-testid="about-back" onClick={onExit}>
-              ← 主菜单
+              ← 首页
             </button>
             <span className="about-kicker">PIXEL POKER · 关于</span>
           </header>
@@ -27,7 +27,7 @@ export function AboutScreen({ onExit }: Props) {
           <section className="about-card">
             <h1 className="about-title">关于</h1>
             <p className="about-lead">
-              Art Deco 牌室里的德州扑克：单人模式边打 AI 边学 GTO，联机模式和朋友开房间纯对局。
+              牌室里的德州扑克：单人模式边打 AI 边学 GTO，联机模式和朋友开房间纯对局。
               只用虚拟筹码，不涉及真钱。
             </p>
             <p className="about-line">
@@ -96,7 +96,7 @@ export function AboutScreen({ onExit }: Props) {
           </details>
 
           <p className="about-foot">
-            牌桌、牌面和界面素材都由代码生成；展示字体是 Josefin Sans（SIL OFL 1.1）。
+            牌桌、牌面和界面素材都由代码生成；界面字体 Space Grotesk、数字字体 Barlow Condensed（均为 SIL OFL 1.1）。
             反馈或问题：等仓库公开后开 issue。
           </p>
         </div>

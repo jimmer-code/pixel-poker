@@ -252,10 +252,10 @@ small {
 
 
 .btn {
-  border: 1px solid var(--brass-soft);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
   padding: 9px 14px;
   font-family: var(--font-body);
   font-size: var(--text-sm);
@@ -380,14 +380,17 @@ small {
 .seg-group {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--brass-faint);
-  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: transparent;
 }
 
 .seg-btn {
   padding: 10px 4px;
-  border-right: 1px solid var(--brass-faint);
-  font-size: 12px;
+  border-right: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ivory-3);
 }
 
 .seg-btn:last-child {
@@ -395,8 +398,9 @@ small {
 }
 
 .seg-btn.on {
-  background: var(--brass);
+  background: var(--ivory);
   color: var(--bg-0);
+  font-weight: 600;
 }
 
 
