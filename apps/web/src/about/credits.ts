@@ -103,20 +103,6 @@ export const RUNTIME_DEPENDENCIES: readonly RuntimeDependency[] = [
     url: "https://react.dev",
   },
   {
-    name: "PixiJS",
-    version: "8.22.x",
-    license: "MIT",
-    use: "牌桌 WebGL 渲染（apps/web）",
-    url: "https://pixijs.com",
-  },
-  {
-    name: "Josefin Sans SemiBold",
-    version: "v34",
-    license: "SIL OFL 1.1",
-    use: "Art Deco 几何展示字体，随前端分发于 apps/web/public/fonts/",
-    url: "https://github.com/googlefonts/josefinsans",
-  },
-  {
     name: "half / flate2",
     version: "见 solver/Cargo.lock",
     license: "MIT / Apache-2.0",

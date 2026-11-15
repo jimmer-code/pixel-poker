@@ -4,10 +4,7 @@ import "./styles.css";
 
 async function boot(): Promise<void> {
   try {
-    await document.fonts.load(
-      '1rem "Josefin Sans"',
-      "自由桌底池弃牌跟注加注全下翻牌前摊牌筹码菜单设置",
-    );
+    await Promise.all([document.fonts.load('1rem "Space Grotesk"'), document.fonts.load('600 1rem "Barlow Condensed"', "0123456789.%")]);
     await document.fonts.ready;
   } catch {
     // 字体加载失败时退回系统字体，不阻塞开局。

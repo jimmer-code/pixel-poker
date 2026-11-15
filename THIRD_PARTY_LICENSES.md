@@ -16,8 +16,6 @@
 | marked | 18.2.0 | MIT | 把 docs/handbook/*.md 渲染成《扑克手册》阅读页（apps/web/src/learn/handbook） | https://github.com/markedjs/marked |
 | React | 19.2.x | MIT | 前端菜单、设置、操作区、结算面板 | https://react.dev |
 | react-dom | 19.2.x | MIT | React DOM 渲染 | https://react.dev |
-| PixiJS | 8.22.x | MIT | 牌桌 WebGL 渲染（`apps/web`） | https://pixijs.com |
-| Josefin Sans SemiBold | v34 | SIL OFL 1.1 | Art Deco 几何展示字体，用于数字与拉丁标签，随前端分发于 `apps/web/public/fonts/`，许可证全文同目录 `OFL-josefin-sans.txt` | https://github.com/googlefonts/josefinsans |
 | Barlow Condensed SemiBold/Bold | v13（latin 子集） | SIL OFL 1.1 | 牌面点数、筹码和数字，随前端分发于 `apps/web/public/fonts/`，许可证全文 `OFL-barlow.txt` | https://github.com/jpt/barlow |
 | Space Grotesk（可变字重） | v22（latin 子集） | SIL OFL 1.1 | 界面拉丁文字与标题，随前端分发于 `apps/web/public/fonts/`，许可证全文 `OFL-space-grotesk.txt` | https://github.com/floriankarsten/space-grotesk |
 | half / flate2 | 见 `solver/Cargo.lock` | MIT / Apache-2.0 | 解库 float16 量化与 gzip 压缩（`solver/core`、`solver/batch`） | crates.io |
