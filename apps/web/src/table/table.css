@@ -264,3 +264,10 @@
 @media (prefers-reduced-motion: reduce) {
   .pt-table *, .pt-table *::before, .pt-table *::after { animation: none !important; transition: none !important; }
 }
+
+/* 可点的座位（选对手） */
+.pt-seat.is-pickable { cursor: pointer; }
+.pt-seat.is-pickable .pt-plate { transition: box-shadow var(--duration-fast, 120ms) ease, transform var(--duration-fast, 120ms) ease; }
+@media (hover: hover) and (pointer: fine) { .pt-seat.is-pickable:hover .pt-plate { box-shadow: 0 0 0 2px var(--brass-soft); } }
+.pt-seat.is-pickable:focus-visible { outline: none; }
+.pt-seat.is-pickable:focus-visible .pt-plate, .pt-seat.is-selected .pt-plate { box-shadow: 0 0 0 2px var(--brass), 0 0 18px rgba(198, 166, 107, 0.35); }

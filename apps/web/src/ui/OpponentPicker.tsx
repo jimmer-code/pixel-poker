@@ -1,15 +1,21 @@
-// 开局前的选对手界面：新手桌 / 混合桌 / 自选，选完点「开始牌局」。
+// 开局前选对手（PLAN 10.1）：直接在牌桌上点座位换人。新手桌 / 混合桌是一键阵容，
+// 点任意座位就进入自选；选好的阵容会记住。
+import { useState, type ReactNode } from "react";
 import {
   DIFFICULTIES,
   DIFFICULTY_LABELS,
   ROSTER_MODES,
   ROSTER_STYLES,
   ROSTER_STYLE_LABELS,
-  seatName,
+  opponentNames,
   seatsOf,
   type RosterStyle,
   type TableRoster,
 } from "../game/roster";
+import { PokerTable, seatColor } from "../table/PokerTable";
+import type { TableFrame } from "../table/frame";
+import { useLayoutMode } from "./useLayoutMode";
+import "./picker.css";
 
 interface Props {
   roster: TableRoster;
@@ -20,72 +26,131 @@ interface Props {
   onBack: () => void;
 }
 
-export function OpponentPicker({ roster, onChange, resetStacksEachHand, onResetStacksEachHandChange, onStart, onBack }: Props) {
-  const setSeat = (index: number, style: RosterStyle): void => {
-    const seats = [...roster.seats];
-    seats[index] = style;
-    onChange({ ...roster, seats });
+const STYLE_HINT: Record<RosterStyle, string> = {
+  novice: "常犯基础错误",
+  rock: "只玩好牌，很少诈唬",
+  maniac: "频繁加注，诈唬多",
+  fish: "跟得太多，不爱弃牌",
+  reg: "接近正常打法",
+  gto: "求解器打法，最难剥削",
+};
+
+function rosterFrame(roster: TableRoster): TableFrame {
+  const names = opponentNames(roster);
+  const seat = (i: number, name: string) => ({
+    seat: i,
+    name,
+    stack: 200,
+    bet: 0,
+    folded: false,
+    allIn: false,
+    inHand: true,
+    isHero: i === 0,
+    cards: null,
+    lastAct: null,
+    won: 0,
+    thinking: false,
+  });
+  return {
+    seats: [seat(0, "你"), ...names.map((n, i) => seat(i + 1, n))],
+    button: 0,
+    heroSeat: 0,
+    board: [],
+    pot: 0,
+    bigBlind: 2,
+    street: "preflop",
+    toAct: null,
+    finished: false,
   };
+}
+
+export function OpponentPicker({ roster, onChange, resetStacksEachHand, onResetStacksEachHandChange, onStart, onBack }: Props): ReactNode {
+  const layout = useLayoutMode();
+  const [picked, setPicked] = useState<number | null>(null);
+  const seats = seatsOf(roster);
+
+  const pickSeat = (seat: number): void => {
+    // 新手桌 / 混合桌上点座位：带着当前阵容切到自选。
+    if (roster.mode !== "custom") onChange({ ...roster, mode: "custom", seats });
+    setPicked(seat);
+  };
+  const setStyle = (style: RosterStyle): void => {
+    if (picked === null) return;
+    const next = [...seats];
+    next[picked - 1] = style;
+    onChange({ ...roster, mode: "custom", seats: next });
+  };
+  const pickedStyle = picked !== null ? seats[picked - 1] : undefined;
 
   return (
-    <div className="menu-screen roster-screen">
-      <div className="roster-card" data-testid="roster-picker">
-        <header className="roster-head">
-          <button type="button" className="btn btn-ghost" data-testid="roster-back" onClick={onBack}>
-            ← 菜单
-          </button>
-        </header>
-
-        <h1 className="roster-title">这桌坐谁？</h1>
-        <p className="roster-sub">
-          100bb / 盲注 1/2。换一桌不同风格的对手练手，选好的阵容会记住。
-        </p>
-
-        <div className="roster-modes" role="group" aria-label="牌桌阵容">
-          {ROSTER_MODES.map((mode) => (
-            <button
-              type="button"
-              key={mode.value}
-              className={`roster-mode${roster.mode === mode.value ? " on" : ""}`}
-              data-testid={`roster-mode-${mode.value}`}
-              aria-pressed={roster.mode === mode.value}
-              onClick={() => onChange({ ...roster, mode: mode.value })}
-            >
-              <b>{mode.label}</b>
-              <small>{mode.hint}</small>
-            </button>
-          ))}
+    <div className="scr" data-testid="roster-picker">
+      <header className="bar">
+        <button type="button" className="bar-back" data-testid="roster-back" onClick={onBack}>← 首页</button>
+        <span className="bar-title">自由桌</span>
+        <span className="bar-sp" />
+        <span className="bar-chip">100bb · 盲注 1/2</span>
+      </header>
+      <div className={`op${layout === "mobile" ? " is-tall" : ""}`}>
+        <div className="pt-stage op-stage">
+          <PokerTable
+            frame={rosterFrame(roster)}
+            shape={layout === "mobile" ? "tall" : "wide"}
+            onSeatClick={pickSeat}
+            selectedSeat={picked}
+            testId="roster-table"
+          />
         </div>
+        <aside className="op-side">
+          <div className="seg2 op-modes" role="group" aria-label="牌桌阵容">
+            {ROSTER_MODES.map((mode) => (
+              <button
+                type="button"
+                key={mode.value}
+                data-testid={`roster-mode-${mode.value}`}
+                aria-pressed={roster.mode === mode.value}
+                title={mode.hint}
+                onClick={() => {
+                  onChange({ ...roster, mode: mode.value });
+                  if (mode.value !== "custom") setPicked(null);
+                }}
+              >
+                {mode.label}
+              </button>
+            ))}
+          </div>
 
-        {roster.mode === "custom" ? (
-          <div className="roster-custom" data-testid="roster-custom">
-            <div className="roster-seat-list">
-              {roster.seats.map((style, index) => (
-                <label className="roster-seat-row" key={index}>
-                  <span className="roster-seat-no">座位 {index + 2}</span>
-                  <select
-                    data-testid={`roster-seat-${index}`}
-                    value={style}
-                    onChange={(event) => setSeat(index, event.target.value as RosterStyle)}
+          {picked !== null && roster.mode === "custom" ? (
+            <div className="op-styles" data-testid="roster-custom">
+              <div className="op-styles-h">座位 {picked + 1}<span className="bar-sp" /><button type="button" className="op-x" aria-label="完成" onClick={() => setPicked(null)}>完成</button></div>
+              <div className="op-style-grid">
+                {ROSTER_STYLES.map((style) => (
+                  <button
+                    type="button"
+                    key={style}
+                    className={`op-style${pickedStyle === style ? " is-on" : ""}`}
+                    data-testid={`roster-style-${style}`}
+                    aria-pressed={pickedStyle === style}
+                    onClick={() => setStyle(style)}
                   >
-                    {ROSTER_STYLES.map((item) => (
-                      <option key={item} value={item}>
-                        {ROSTER_STYLE_LABELS[item]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ))}
+                    <i style={{ background: seatColor(`${ROSTER_STYLE_LABELS[style]}·`) }}>{ROSTER_STYLE_LABELS[style].slice(0, 1)}</i>
+                    <b>{ROSTER_STYLE_LABELS[style]}</b>
+                    <small>{STYLE_HINT[style]}</small>
+                  </button>
+                ))}
+              </div>
             </div>
+          ) : (
+            <p className="op-tip">点桌上的座位换人</p>
+          )}
 
-            <div className="roster-difficulty">
-              <span className="roster-label">统一难度</span>
-              <div className="seg-group roster-diff-group" data-testid="roster-difficulties">
+          {roster.mode === "custom" ? (
+            <div className="op-row">
+              <span>难度</span>
+              <div className="seg2" data-testid="roster-difficulties">
                 {DIFFICULTIES.map((item) => (
                   <button
                     type="button"
                     key={item}
-                    className={`seg-btn${roster.difficulty === item ? " on" : ""}`}
                     data-testid={`roster-difficulty-${item}`}
                     aria-pressed={roster.difficulty === item}
                     onClick={() => onChange({ ...roster, difficulty: item })}
@@ -95,46 +160,15 @@ export function OpponentPicker({ roster, onChange, resetStacksEachHand, onResetS
                 ))}
               </div>
             </div>
-            <p className="roster-hint">
-              「新手」用自带的新手策略；「GTO」是求解器打法，不受难度影响；统一难度只作用于岩石
-              / 疯子 / 鱼 / 老手。
-            </p>
-          </div>
-        ) : (
-          <div className="roster-preview" data-testid="roster-preview">
-            {seatsOf(roster).map((style, index) => (
-              <span className="roster-chip" data-style={style} key={index}>
-                {seatName(style, index + 1)}
-              </span>
-            ))}
-          </div>
-        )}
+          ) : null}
 
-        <label className="roster-reset" data-testid="reset-stacks-toggle">
-          <input
-            type="checkbox"
-            checked={resetStacksEachHand}
-            onChange={(event) => onResetStacksEachHandChange(event.target.checked)}
-          />
-          <span>
-            <b>每手补满 100bb</b>
-            <small>推荐：答案保持标准深度，结算仍累计本局盈亏</small>
-          </span>
-        </label>
+          <label className="op-row op-toggle" data-testid="reset-stacks-toggle">
+            <span>每手补满 100bb</span>
+            <input type="checkbox" checked={resetStacksEachHand} onChange={(event) => onResetStacksEachHandChange(event.target.checked)} />
+          </label>
 
-        <div className="roster-foot">
-          <span className="roster-hint">
-            「GTO」在浏览器本地算：翻前范围表 + 解库 + 实时求解，没有解库文件时自动降级。
-          </span>
-          <button
-            type="button"
-            className="btn btn-primary roster-start"
-            data-testid="roster-start"
-            onClick={onStart}
-          >
-            开始牌局
-          </button>
-        </div>
+          <button type="button" className="op-start" data-testid="roster-start" onClick={onStart}>开始牌局</button>
+        </aside>
       </div>
     </div>
   );

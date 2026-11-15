@@ -1,6 +1,6 @@
 // 牌桌组件（PLAN 10.1 牌桌优先）：把 TableFrame 画成一张真实的牌桌。
 // hero 永远坐在正下方；位置由庄家按钮、盲注筹码和印在台呢上的位置名表达，不写说明文字。
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import type { Grade } from "@pp/coach";
 import type { SeatIndex } from "@pp/engine";
 import { Card } from "./Card";
@@ -33,6 +33,10 @@ export interface PokerTableProps {
   className?: string;
   /** 叠在牌桌上的内容（如「重看」按钮）。 */
   children?: ReactNode;
+  /** 座位可点（选对手用）。 */
+  onSeatClick?: (seat: SeatIndex) => void;
+  /** 高亮的座位。 */
+  selectedSeat?: SeatIndex | null;
   testId?: string;
 }
 
@@ -102,7 +106,7 @@ function ChipStack({ amount, bigBlind, big }: { amount: number; bigBlind: number
   );
 }
 
-export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handLabels, className = "", children, testId }: PokerTableProps) {
+export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handLabels, className = "", children, testId, onSeatClick, selectedSeat = null }: PokerTableProps) {
   const seats = [...frame.seats].sort((a, b) => a.seat - b.seat);
   const n = Math.max(seats.length, 2);
   const anchors = anchorsFor(shape, n);
@@ -144,7 +148,7 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
         : [a[0] + (a[0] > 55 ? -side : side), a[1] + (a[1] < 30 ? (shape === "wide" ? 9 : 6) : a[1] > 60 ? -(shape === "wide" ? 9 : 6) : 0)];
       items.push(<span key="btn" className="pt-abs pt-dealer" style={pos(dx, dy)} aria-label="庄家按钮" data-testid="dealer-button">D</span>);
     }
-    items.push(<Seat key={`s${s.seat}`} seat={s} isHero={isHero} mini={mini} style={pos(a[0], a[1])} acting={!mini && frame.toAct === s.seat && !frame.finished} bigBlind={frame.bigBlind} showLabel={handLabels?.get(s.seat)} />);
+    items.push(<Seat key={`s${s.seat}`} seat={s} isHero={isHero} mini={mini} style={pos(a[0], a[1])} acting={!mini && frame.toAct === s.seat && !frame.finished} bigBlind={frame.bigBlind} showLabel={handLabels?.get(s.seat)} onClick={onSeatClick && !isHero ? () => onSeatClick(s.seat) : undefined} selected={selectedSeat === s.seat} />);
     if (isHero && grade && !mini) {
       const gx = shape === "wide" ? a[0] + 15 : a[0] + 31;
       const gy = shape === "wide" ? a[1] - 7 : a[1] - 6;
@@ -184,12 +188,19 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
   );
 }
 
-function Seat({ seat, isHero, mini, style, acting, bigBlind, showLabel }: { seat: SeatFrame; isHero: boolean; mini: boolean; style: CSSProperties; acting: boolean; bigBlind: number; showLabel?: string | undefined }) {
-  const cls = ["pt-abs", "pt-seat", isHero ? "is-hero" : "", seat.folded ? "is-folded" : "", !seat.inHand ? "is-out" : "", acting ? "is-acting" : "", seat.won > 0 ? "is-winner" : ""].filter(Boolean).join(" ");
+function Seat({ seat, isHero, mini, style, acting, bigBlind, showLabel, onClick, selected }: { seat: SeatFrame; isHero: boolean; mini: boolean; style: CSSProperties; acting: boolean; bigBlind: number; showLabel?: string | undefined; onClick?: (() => void) | undefined; selected?: boolean }) {
+  const cls = ["pt-abs", "pt-seat", isHero ? "is-hero" : "", seat.folded ? "is-folded" : "", !seat.inHand ? "is-out" : "", acting ? "is-acting" : "", seat.won > 0 ? "is-winner" : "", onClick ? "is-pickable" : "", selected ? "is-selected" : ""].filter(Boolean).join(" ");
   const showCards = seat.inHand && !seat.folded;
   const act = !mini && seat.lastAct ? seat.lastAct : null;
   return (
-    <div className={cls} style={style} data-seat={seat.seat} data-testid={isHero ? "hero-seat" : undefined} data-name={seat.name}>
+    <div
+      className={cls}
+      style={style}
+      data-seat={seat.seat}
+      data-testid={isHero ? "hero-seat" : onClick ? `pick-seat-${seat.seat}` : undefined}
+      data-name={seat.name}
+      {...(onClick ? { role: "button", tabIndex: 0, onClick, onKeyDown: (e: ReactKeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } } : {})}
+    >
       <div className="pt-hole">
         {showCards ? (seat.cards ? seat.cards.map((c) => <Card key={c} card={c} />) : [<Card key="b1" card={null} />, <Card key="b2" card={null} />]) : null}
       </div>

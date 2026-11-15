@@ -1,0 +1,27 @@
+/* 选对手：左边牌桌（点座位），右边阵容 / 风格 / 开始。手机上牌桌在上、选项在下。 */
+.op { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+.op-stage { padding: 10px; min-height: 0; }
+.op-side { border-left: 1px solid var(--line); padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 16px; overflow: auto; background: rgba(8, 12, 10, 0.6); }
+.op-modes { align-self: stretch; }
+.op-modes button { flex: 1; }
+.op-tip { margin: 0; color: var(--ivory-3); font-size: 13px; }
+.op-styles { display: flex; flex-direction: column; gap: 10px; }
+.op-styles-h { display: flex; align-items: center; font-weight: 600; font-size: 14px; }
+.op-x { font-size: 12.5px; color: var(--brass); min-height: 32px; padding: 0 4px; }
+.op-style-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.op-style { display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 9px; row-gap: 1px; align-items: center; text-align: left; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--line); }
+.op-style i { grid-row: 1 / 3; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-style: normal; font-weight: 700; font-size: 13px; }
+.op-style b { font-size: 14px; font-weight: 600; }
+.op-style small { font-size: 11.5px; color: var(--ivory-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.op-style.is-on { border-color: var(--brass); background: rgba(198, 166, 107, 0.12); }
+.op-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--ivory-2); }
+.op-toggle input { width: 20px; height: 20px; accent-color: var(--brass); }
+.op-start { margin-top: auto; min-height: 52px; border-radius: 999px; background: var(--brass); color: var(--bg-0); font-weight: 700; font-size: 17px; }
+
+@media (max-width: 1024px) {
+  .op { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .op-side { border-left: 0; border-top: 1px solid var(--line); gap: 12px; max-height: 52vh; padding-top: 14px; }
+  .op-start { margin-top: 0; }
+}
+.op-stage .pt-hole { display: none; }
+.op-side > * { flex-shrink: 0; }
