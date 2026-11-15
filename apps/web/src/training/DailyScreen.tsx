@@ -250,7 +250,7 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
           <DailyPlaceholder
             title="先把旧错题复习一遍"
             detail={stepMessage ?? "正在读取今天到期的错题…"}
-            marker={stepSpots === null ? "" : "今天没有到期错题，可以继续下一步。"}
+            marker=""
             onNext={() => updateProgress({ ...progress, step: "leaks" })}
             testId="daily-wrongbook"
           />

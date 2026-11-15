@@ -108,7 +108,9 @@ const MOBILE_LAYOUT: RenderLayout = {
   plateW: 102,
   plateH: 44,
   seats: {
-    0: { x: 135, y: 451 },
+    // Keep the hero nameplate below the side seats so the two hero cards have
+    // a visible breathing gap from both neighbouring plates on narrow phones.
+    0: { x: 135, y: 457 },
     1: { x: 57, y: 350 },
     2: { x: 57, y: 126 },
     3: { x: 135, y: 25 },
@@ -242,12 +244,12 @@ export class TableRenderer {
 
     const app = new Application();
     await app.init({
-      width: this.layout.width,
-      height: this.layout.height,
+      width: this.layout.width * this.scale,
+      height: this.layout.height * this.scale,
       background: COLORS.paper,
       antialias: true,
       autoDensity: true,
-      resolution: Math.min(3, globalThis.devicePixelRatio || 1),
+      resolution: globalThis.devicePixelRatio || 1,
       powerPreference: "low-power",
     });
     if (this.destroyed) {
@@ -255,6 +257,11 @@ export class TableRenderer {
       return;
     }
     this.app = app;
+    // React may update the host scale while Pixi is awaiting initialization.
+    // Resize once more with the latest logical size so the backing store and
+    // CSS canvas share the same coordinate space on the 2× tablet layout.
+    app.renderer.resize(this.layout.width * this.scale, this.layout.height * this.scale);
+    app.stage.scale.set(this.scale);
     const canvas = app.canvas as HTMLCanvasElement;
     canvas.style.imageRendering = "auto";
     canvas.style.position = "absolute";
@@ -283,6 +290,10 @@ export class TableRenderer {
 
   setScale(scale: number): void {
     this.scale = scale;
+    if (this.app) {
+      this.app.renderer.resize(this.layout.width * scale, this.layout.height * scale);
+      this.app.stage.scale.set(scale);
+    }
     this.applyCanvasSize();
   }
 
@@ -322,15 +333,7 @@ export class TableRenderer {
     bg.ellipse(table.cx - table.rx * 0.12, table.cy - table.ry * 0.2, table.rx * 0.55, table.ry * 0.46).fill({ color: 0xb8844f, alpha: 0.09 });
     bg.ellipse(table.cx, table.cy, table.rx - 5, table.ry - 5).stroke({ width: 1, color: COLORS.accent, alpha: 0.95 });
     bg.ellipse(table.cx, table.cy, table.rx - 10, table.ry - 10).stroke({ width: 1, color: COLORS.accent, alpha: 0.26 });
-    const rail = new Graphics();
-    const x = table.cx - table.rx + 13;
-    const y = table.cy - table.ry + 13;
-    const w = (table.rx - 13) * 2;
-    const h = (table.ry - 13) * 2;
-    for (const [dx, dy] of [[0, 0], [w - 16, 0], [0, h - 16], [w - 16, h - 16]] as const) {
-      rail.moveTo(x + dx, y + dy + 8).lineTo(x + dx + 8, y + dy).lineTo(x + dx + 16, y + dy).stroke({ width: 2, color: COLORS.accent, alpha: 0.72 });
-    }
-    this.app.stage.addChild(bg, rail);
+    this.app.stage.addChild(bg);
   }
 
   // ---------- 每帧状态重建 ----------
@@ -417,9 +420,9 @@ export class TableRenderer {
     street.position.set(board.cx, boardTop - 31);
     const potSize = this.mode === "mobile" ? 17 : 22;
     const text = makeText(`${view.pot}`, COLORS.cream, potSize, "right", "700");
-    text.position.set(board.cx - 2, boardTop - 22);
+    text.position.set(board.cx - 2, boardTop - (this.mode === "mobile" ? 24 : 31));
     const unit = makeText("bb", COLORS.gold, this.mode === "mobile" ? 10 : 12, "left", "600");
-    unit.position.set(board.cx + 3, boardTop - 17);
+    unit.position.set(board.cx + 3, boardTop - (this.mode === "mobile" ? 19 : 26));
     this.content.addChild(street, text, unit);
   }
 
@@ -431,19 +434,19 @@ export class TableRenderer {
     const { table, plateW, plateH, width, height } = this.layout;
     let spot: { x: number; y: number };
     if (seat.isHero) {
-      const above = slot.y - (plateH / 2 + 36);
+      const above = slot.y - (plateH / 2 + 30);
       spot =
         above > 24
           ? { x: slot.x, y: above }
           : { x: slot.x, y: slot.y + plateH / 2 + 24 };
-    } else if (slot.y < table.cy - table.ry * 0.45) {
+    } else if (slot.y < table.cy - table.ry * 0.7) {
       // Top seats send their cards toward the table center, below the nameplate.
       spot = { x: slot.x, y: slot.y + plateH / 2 + 24 };
     } else if (slot.x < table.cx) {
-      // Side seats send their cards beside the plate, never through its text.
-      spot = { x: slot.x + plateW / 2 + 18 + 30, y: slot.y };
+      // Side seats send their cards above the plate, away from hero cards and the board.
+      spot = { x: slot.x, y: slot.y - plateH / 2 - 24 };
     } else {
-      spot = { x: slot.x - plateW / 2 - 18 - 30, y: slot.y };
+      spot = { x: slot.x, y: slot.y - plateH / 2 - 24 };
     }
     const marginX = seat.isHero ? 38 : 22;
     const marginY = seat.isHero ? 20 : 14;
@@ -610,7 +613,7 @@ export class TableRenderer {
   /** 本街下注只显示金额，筹码图形由数字语义替代。 */
   private betSpot(seat: SeatView, slot: SeatSlot): { x: number; y: number } {
     const { table, plateW, plateH } = this.layout;
-    if (!seat.isHero && slot.y < table.cy - table.ry * 0.45) {
+    if (!seat.isHero && slot.y < table.cy - table.ry * 0.7) {
       // 顶部座位：发牌牌面在名牌下方，下注数字再向桌心错开一段。
       return { x: slot.x, y: slot.y + plateH / 2 + 24 + 40 + 14 };
     }
@@ -662,6 +665,7 @@ export class TableRenderer {
       const cardH = seat.isHero ? (this.mode === "mobile" ? 58 : 60) : 40;
       return {
         seat: seat.seat,
+        isHero: seat.isHero,
         plate: { x: slot.x - plateW / 2, y: slot.y - plateH / 2, width: plateW, height: plateH },
         cards: seat.holeCards || seat.hasHoleCards ? { x: spot.x - cardW, y: spot.y - cardH / 2, width: cardW * 2 + 3, height: cardH } : null,
         button: seat.isButton ? { x: slot.x + plateW / 2 - 16, y: slot.y - plateH / 2 - 8, width: 14, height: 14 } : null,

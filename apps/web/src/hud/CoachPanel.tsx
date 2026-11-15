@@ -193,20 +193,19 @@ export function CoachPanel({
 
           {explanation.counterfactual ? <div className="hud-counterfactual" data-testid="hud-counterfactual"><span>{renderSegments(explanation.counterfactual, explanation.numbers, setNumber, setTerm)}</span></div> : null}
 
-          <div className="hud-actions-row">
-            <button
-              type="button"
-              className="hud-pro-button"
-              data-testid="pro-view-button"
-              onClick={() => {
-                if (mode === "simple") setWhyOpen(true);
-                else onOpenPro();
-              }}
-              disabled={mode === "pro" && (!view.advice || !view.coachObservation)}
-            >
-              {mode === "simple" ? "展开讲解" : "专业视图"}
-            </button>
-          </div>
+          {mode === "pro" ? (
+            <div className="hud-actions-row">
+              <button
+                type="button"
+                className="hud-pro-button"
+                data-testid="pro-view-button"
+                onClick={onOpenPro}
+                disabled={!view.advice || !view.coachObservation}
+              >
+                专业视图
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

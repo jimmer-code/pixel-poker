@@ -46,8 +46,10 @@ export function displayScale(
   availableHeight: number,
 ): number {
   if (mode === "tablet") {
-    // 折叠屏横向空间足够时优先放大牌桌；底部教练抽屉独立滚动，不再让窄高 host 把画布锁死在 1×。
-    return Math.max(1, Math.min(availableWidth / BASE_SIZE.tablet.width, 2));
+    // Keep the logical canvas inside both the table stage and its width. The
+    // coach drawer reduces the available height, so width-only scaling would
+    // make CSS max-height squeeze the canvas and distort the table.
+    return Math.max(1, Math.min(availableWidth / BASE_SIZE.tablet.width, availableHeight / BASE_SIZE.tablet.height, 2));
   }
   if (mode !== "pc") return integerScale(mode, availableWidth, availableHeight);
   const base = BASE_SIZE[mode];

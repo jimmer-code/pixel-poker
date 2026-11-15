@@ -158,8 +158,8 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
         {mode === "pc" && (
           <aside className="coach-panel" data-testid="coach-panel">
             {!familiarityAsked ? <FamiliarityPrompt onChoose={chooseCoachMode} /> : null}
-            <CoachPanel view={view} mode={coachMode} assist={assist} onMode={chooseCoachMode} onAssist={chooseAssist} onOpenPro={() => setProOpen(true)} />
             {result ? <ResultPanel variant="sidebar" result={result} seats={view.seats} heroSeat={view.heroSeat} /> : null}
+            <CoachPanel view={view} mode={coachMode} assist={assist} onMode={chooseCoachMode} onAssist={chooseAssist} onOpenPro={() => setProOpen(true)} />
           </aside>
         )}
       </main>

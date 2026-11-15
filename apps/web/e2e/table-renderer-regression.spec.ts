@@ -6,7 +6,7 @@ type TableDebug = {
   canvas: Box;
   board: Box[];
   pot: Box;
-  seats: { plate: Box; cards: Box | null; button: Box | null; bet: Box | null }[];
+  seats: { seat: number; isHero: boolean; plate: Box; cards: Box | null; button: Box | null; bet: Box | null }[];
 };
 
 const VIEWPORTS = [
@@ -34,6 +34,9 @@ test("Pixi 牌桌回归：牌角有墨色、底池不压牌、座位不出画布
     const audit = await page.locator("canvas").evaluate(async (canvas) => {
       const debug = (window as Window & { __PP_TABLE_DEBUG__?: TableDebug }).__PP_TABLE_DEBUG__;
       if (!debug) throw new Error("missing table debug geometry");
+      const canvasRect = canvas.getBoundingClientRect();
+      const canvasStyle = getComputedStyle(canvas);
+      const dpr = window.devicePixelRatio || 1;
       const url = (canvas as HTMLCanvasElement).toDataURL("image/png");
       const image = new Image();
       image.src = url;
@@ -66,19 +69,29 @@ test("Pixi 牌桌回归：牌角有墨色、底池不压牌、座位不出画布
       };
       const intersects = (a: Box, b: Box): boolean =>
         a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-      const cards = [...debug.board, ...debug.seats.flatMap((seat) => seat.cards ? [seat.cards] : [])];
-      const seatCollisions = debug.seats.flatMap((seat) => {
-        if (!seat.cards) return [];
-        return [
-          intersects(seat.cards, seat.plate),
-          seat.button ? intersects(seat.cards, seat.button) : false,
-          seat.bet ? intersects(seat.cards, seat.bet) : false,
-        ];
-      });
+      const seatCards = debug.seats.flatMap((seat) => seat.cards ? [{ seat: seat.seat, isHero: seat.isHero, box: seat.cards }] : []);
+      const cards = [...debug.board, ...seatCards.map(({ box }) => box)];
+      const overlapPairs = cards.flatMap((card, index) => cards.slice(index + 1).map((other, offset) => intersects(card, other) ? [index, index + offset + 1] : null).filter((pair): pair is number[] => pair !== null));
+      const heroCards = seatCards.find(({ isHero }) => isHero)?.box ?? null;
+      const otherSeatCards = seatCards.filter(({ isHero }) => !isHero).map(({ box }) => box);
+      const cardChromeCollisions = seatCards.flatMap(({ box }) => debug.seats.flatMap((seat) => [
+        intersects(box, seat.plate),
+        seat.button ? intersects(box, seat.button) : false,
+        seat.bet ? intersects(box, seat.bet) : false,
+      ]));
       return {
         cardContrast: cards.map(contrastFor),
         potOverlapsBoard: debug.board.some((card) => intersects(debug.pot, card)),
-        cardsOverlapSeatChrome: seatCollisions.some(Boolean),
+        cardPairOverlaps: overlapPairs.length > 0,
+        overlapPairs,
+        heroCardsOverlapBoard: heroCards ? debug.board.some((card) => intersects(heroCards, card)) : false,
+        heroCardsOverlapOtherSeatCards: heroCards ? otherSeatCards.some((card) => intersects(heroCards, card)) : false,
+        cardsOverlapSeatChrome: cardChromeCollisions.some(Boolean),
+        canvasIsUndistorted:
+          Math.abs(canvasRect.width - Number.parseFloat(canvasStyle.width)) < 1 &&
+          Math.abs(canvasRect.height - Number.parseFloat(canvasStyle.height)) < 1 &&
+          Math.abs((canvas as HTMLCanvasElement).width / dpr - canvasRect.width) < 1 &&
+          Math.abs((canvas as HTMLCanvasElement).height / dpr - canvasRect.height) < 1,
         boxesInside: debug.seats.every(({ plate, cards: seatCards }) =>
           plate.x >= 0 && plate.y >= 0 && plate.x + plate.width <= debug.canvas.width && plate.y + plate.height <= debug.canvas.height &&
           (!seatCards || (seatCards.x >= 0 && seatCards.y >= 0 && seatCards.x + seatCards.width <= debug.canvas.width && seatCards.y + seatCards.height <= debug.canvas.height))),
@@ -87,7 +100,11 @@ test("Pixi 牌桌回归：牌角有墨色、底池不压牌、座位不出画布
 
     expect(audit.cardContrast.every((value) => value > 0.01), `${viewport.width}x${viewport.height} cards have readable corner ink`).toBe(true);
     expect(audit.potOverlapsBoard, `${viewport.width}x${viewport.height} pot overlaps board`).toBe(false);
+    expect(audit.cardPairOverlaps, `${viewport.width}x${viewport.height} cards overlap each other: ${JSON.stringify(audit.overlapPairs)}`).toBe(false);
+    expect(audit.heroCardsOverlapBoard, `${viewport.width}x${viewport.height} hero cards overlap the board`).toBe(false);
+    expect(audit.heroCardsOverlapOtherSeatCards, `${viewport.width}x${viewport.height} hero cards overlap another seat's cards`).toBe(false);
     expect(audit.cardsOverlapSeatChrome, `${viewport.width}x${viewport.height} cards overlap nameplate/bet/button`).toBe(false);
+    expect(audit.canvasIsUndistorted, `${viewport.width}x${viewport.height} canvas CSS/backing dimensions are stretched`).toBe(true);
     expect(audit.boxesInside, `${viewport.width}x${viewport.height} seat/card box clipped`).toBe(true);
 
     await page.goto("/?seed=3&speed=max");
