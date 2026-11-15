@@ -150,3 +150,19 @@ export function customChoice(ctx: BetContext, to: number): Choice | null {
   const action: Action = { type: range.kind, to: clamped };
   return { key: keyOf(action), kind, label: KIND_LABEL[kind], detail: detailOf(kind, action, ctx), action, freq: null, lossBb: null, stat: null };
 }
+
+/** 牌桌视图（单机 / 联机共用的 GameView）→ 下注上下文。 */
+export function betContextOfView(view: { legal: LegalActions | null; seats: readonly { seat: number; committedThisStreet: number }[]; heroSeat: number | null; pot: number; bigBlind: number }): BetContext | null {
+  if (!view.legal) return null;
+  const me = view.seats.find((s) => s.seat === view.heroSeat);
+  return { legal: view.legal, pot: view.pot, bigBlind: view.bigBlind, committed: me?.committedThisStreet ?? 0 };
+}
+
+/** 还没轮到你时的占位按钮（灰的，只为了让按钮区不跳动）。 */
+export function placeholderChoices(): Choice[] {
+  return [
+    { key: "fold", kind: "fold", label: "弃牌", detail: "", action: { type: "fold" }, freq: null, lossBb: null, stat: null },
+    { key: "call", kind: "call", label: "过牌 / 跟注", detail: "", action: { type: "call" }, freq: null, lossBb: null, stat: null },
+    { key: "raise", kind: "raise", label: "下注 / 加注", detail: "", action: { type: "raise", to: 0 }, freq: null, lossBb: null, stat: null },
+  ];
+}

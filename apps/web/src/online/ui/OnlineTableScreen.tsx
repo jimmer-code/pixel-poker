@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import type { LayoutMode } from "../../game/layout";
-import { ActionBar } from "../../ui/ActionBar";
-import { PokerCanvas } from "../../ui/PokerCanvas";
+import { PokerTable } from "../../table/PokerTable";
+import { ActionPad } from "../../table/ActionPad";
+import { betContextOfView, customChoice, legalChoices, placeholderChoices } from "../../table/choices";
+import { frameFromGameView } from "../../table/frame";
 import type { OnlineClient } from "../net/client";
 import type { OnlineView } from "../net/types";
 import { buildOnlineGameView } from "../table/adapter";
@@ -17,7 +19,7 @@ interface Props {
   onLeave: () => void;
 }
 
-/** 联机牌桌：复用单机的 Pixi 牌桌和操作栏，数据全部来自 OnlineView。 */
+/** 联机牌桌：和单机同一张 DOM 牌桌和动作按钮，数据全部来自 OnlineView。 */
 export function OnlineTableScreen({ view, client, layout, onLeave }: Props) {
   const room = view.room;
   const now = useNow(500);
@@ -26,6 +28,14 @@ export function OnlineTableScreen({ view, client, layout, onLeave }: Props) {
   const gameView = useMemo(
     () => buildOnlineGameView(view, { now, disconnectSince }),
     [view, now, disconnectSince],
+  );
+
+  const [amount, setAmount] = useState(0);
+  const ctx = betContextOfView(gameView);
+  const choices = useMemo(
+    () => (ctx && gameView.waitingForHero ? legalChoices(ctx, gameView.street) : placeholderChoices()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [gameView.legal, gameView.waitingForHero, gameView.street],
   );
 
   if (!room) return null;
@@ -62,76 +72,61 @@ export function OnlineTableScreen({ view, client, layout, onLeave }: Props) {
   } else if (actorSeat === null) turnText = "本手结算中…";
   else turnText = `${actorName} 行动中${turnLeft !== null ? ` · ${turnLeft}s` : ""}`;
 
+  const side = layout === "pc";
+  const sizer = gameView.waitingForHero && ctx?.legal.betRange
+    ? { min: ctx.legal.betRange.min, max: ctx.legal.betRange.max, value: Math.max(ctx.legal.betRange.min, Math.min(ctx.legal.betRange.max, amount)), step: 1, bigBlind: gameView.bigBlind, onChange: setAmount }
+    : null;
+  const act = (action: Parameters<OnlineClient["act"]>[0]): void => {
+    client.act(action, view.obs?.handId);
+  };
+
   return (
-    <div
-      className="game-screen online-screen online-table"
-      data-layout={layout}
-      data-testid="online-table"
-    >
-      <header className="topbar">
-        <button type="button" className="btn btn-ghost" data-testid="online-leave" onClick={leave}>
-          ← 退出
-        </button>
-        <div className="topbar-title">
-          联机桌
-          <span className="blinds">
-            #{shortRoomId(room.roomId)} · 盲注 {room.config.smallBlind}/{room.config.bigBlind}
-          </span>
-        </div>
-        <div className="topbar-right">
-          <span className="online-net" data-status={view.status}>
-            {view.status === "online" ? "已连接" : "重连中…"}
-          </span>
-          <span className="hand-count" data-testid="online-hand-count">
-            第 {hand?.handId ?? gameView.handId} 手
-          </span>
-          <button
-            type="button"
-            className="btn btn-ghost online-room-btn"
-            data-testid="online-room"
-            onClick={() => setPanelOpen(true)}
-          >
-            房间
-          </button>
-        </div>
+    <div className="scr online-table" data-layout={layout} data-testid="online-table">
+      <header className="bar">
+        <button type="button" className="bar-back" data-testid="online-leave" onClick={leave}>← 退出</button>
+        <span className="bar-title">联机桌</span>
+        <span className="bar-chip">#{shortRoomId(room.roomId)} · {room.config.smallBlind}/{room.config.bigBlind}</span>
+        <span className="bar-sp" />
+        <span className={`bar-chip online-net${view.status === "online" ? "" : " is-warn"}`} data-status={view.status}>{view.status === "online" ? "已连接" : "重连中…"}</span>
+        <span className="bar-chip" data-testid="online-hand-count">第 {hand?.handId ?? gameView.handId} 手</span>
+        {!side ? <button type="button" className="bar-chip" data-testid="online-room" onClick={() => setPanelOpen(true)}>房间</button> : null}
       </header>
 
       <ReconnectBanner view={view} />
 
-      <main className="game-main">
-        <div className="table-stage">
-          <PokerCanvas view={gameView} mode={layout} speed="normal" />
-        </div>
-        {layout === "pc" && (
-          <aside className="coach-panel online-room-aside">
-            <RoomPanel
-              view={view}
-              client={client}
-              now={now}
-              disconnectSince={disconnectSince}
-              onLeave={leave}
+      <div className={`play${side ? " has-side" : ""}`}>
+        <div className="play-main">
+          <div className="pt-stage play-stage">
+            <PokerTable frame={frameFromGameView(gameView)} shape={layout === "mobile" ? "tall" : "wide"} testId="poker-table" />
+          </div>
+          <div className="play-pad">
+            <div className="online-turn-strip" data-testid="online-turn-strip" data-actor={actorSeat ?? ""}>
+              <span>{turnText}</span>
+              {offlineSeats.length > 0 ? (
+                <span className="online-offline-note">{offlineSeats.map(({ seat }) => room.seats[seat]?.name).join("、")} 掉线</span>
+              ) : null}
+            </div>
+            <ActionPad
+              choices={choices}
+              onChoose={(choice) => act(choice.action)}
+              reveal={false}
+              disabled={!gameView.waitingForHero}
+              confirmAllIn={layout === "mobile"}
+              sizer={sizer}
+              onCustom={(to) => {
+                const c = ctx ? customChoice(ctx, to) : null;
+                if (c) act(c.action);
+              }}
+              testId="action-bar"
             />
+          </div>
+        </div>
+        {side ? (
+          <aside className="play-side online-room-aside">
+            <RoomPanel view={view} client={client} now={now} disconnectSince={disconnectSince} onLeave={leave} />
           </aside>
-        )}
-      </main>
-
-      <div className="online-turn-strip" data-testid="online-turn-strip" data-actor={actorSeat ?? ""}>
-        <span>{turnText}</span>
-        <span className="online-turn-side">
-          {offlineSeats.length > 0 && (
-            <span className="online-offline-note">
-              {offlineSeats.map(({ seat }) => room.seats[seat]?.name).join("、")} 掉线
-            </span>
-          )}
-          <span>底池 {hand?.pot ?? 0}</span>
-        </span>
+        ) : null}
       </div>
-
-      <ActionBar
-        view={gameView}
-        mode={layout}
-        onAction={(action) => client.act(action, view.obs?.handId)}
-      />
 
       {room.status === "paused" && !hand && (
         <div className="online-paused" data-testid="online-paused">

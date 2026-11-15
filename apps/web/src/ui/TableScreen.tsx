@@ -6,7 +6,7 @@ import { SPEED_LABELS } from "../game/controller";
 import { useLayoutMode } from "./useLayoutMode";
 import { PokerTable } from "../table/PokerTable";
 import { ActionPad } from "../table/ActionPad";
-import { adviceChoices, customChoice, legalChoices, type BetContext, type Choice } from "../table/choices";
+import { adviceChoices, betContextOfView as betContext, customChoice, legalChoices, placeholderChoices, type Choice } from "../table/choices";
 import { frameFromGameView } from "../table/frame";
 import { signedBb } from "../table/format";
 import { Coach } from "../coach/Coach";
@@ -32,12 +32,6 @@ interface Frozen {
   choices: Choice[];
   key: string;
   revealed: boolean;
-}
-
-function betContext(view: GameView): BetContext | null {
-  if (!view.legal) return null;
-  const me = view.seats.find((s) => s.seat === view.heroSeat);
-  return { legal: view.legal, pot: view.pot, bigBlind: view.bigBlind, committed: me?.committedThisStreet ?? 0 };
 }
 
 export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSettings, title = "自由桌", progress }: Props) {
@@ -225,15 +219,6 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
       ) : null}
     </div>
   );
-}
-
-/** 还没轮到你时的占位按钮（灰的，只为了让按钮区不跳动）。 */
-function placeholderChoices(): Choice[] {
-  return [
-    { key: "fold", kind: "fold", label: "弃牌", detail: "", action: { type: "fold" }, freq: null, lossBb: null, stat: null },
-    { key: "call", kind: "call", label: "过牌 / 跟注", detail: "", action: { type: "call" }, freq: null, lossBb: null, stat: null },
-    { key: "raise", kind: "raise", label: "下注 / 加注", detail: "", action: { type: "raise", to: 0 }, freq: null, lossBb: null, stat: null },
-  ];
 }
 
 function AssistSwitch({ assist, auto, onAssist }: { assist: AssistLevel; auto: boolean; onAssist: (level: AssistLevel) => void }) {
