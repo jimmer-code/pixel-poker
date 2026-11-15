@@ -127,7 +127,9 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
     }
     // 面前的下注
     if (s.bet > 0) {
-      const [bx, by] = isHero ? [a[0], a[1] - (shape === "wide" ? 28 : 21)] : toward(a, 0.46);
+      // 正上方的座位：筹码放到右侧，不压底池。
+      const topSeat = !isHero && shape === "wide" && Math.abs(a[0] - 50) < 1 && a[1] < CENTER[1];
+      const [bx, by] = isHero ? [a[0], a[1] - (shape === "wide" ? 28 : 21)] : topSeat ? [a[0] + 12, toward(a, 0.4)[1]] : toward(a, 0.46);
       items.push(
         <span key={`bet${s.seat}`} className="pt-abs pt-chips" style={{ ...pos(bx, by), ["--dx" as string]: (a[0] - bx).toFixed(1), ["--dy" as string]: (a[1] - by).toFixed(1) }} data-testid={isHero ? "hero-bet" : undefined}>
           <ChipStack amount={s.bet} bigBlind={frame.bigBlind} />

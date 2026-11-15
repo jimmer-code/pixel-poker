@@ -430,7 +430,7 @@ small {
 /* 牌桌页：PC = 左桌右教练；手机 = 桌 + 按钮，教练在底部抽屉 */
 .play { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .play.has-side { grid-template-columns: minmax(0, 1fr) 360px; }
-.play-main { min-height: 0; min-width: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.play-main { min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
 .play-main.has-top { grid-template-rows: auto minmax(0, 1fr) auto; }
 .play-top { padding: 10px 16px 0; display: flex; align-items: center; gap: 10px; min-height: 0; }
 .play-stage { padding: 6px 10px; }
