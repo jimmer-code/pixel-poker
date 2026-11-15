@@ -43,10 +43,11 @@ test("真实浏览器 advisor：GTO 开一手不挂死、没有错误（解库�
   await page.goto("/?seed=5&speed=max");
   await openPicker(page);
   await page.getByTestId("roster-mode-custom").click();
-  await page.getByTestId("roster-seat-0").selectOption("gto");
+  await page.getByTestId("pick-seat-1").click();
+  await page.getByTestId("roster-style-gto").click();
   await page.getByTestId("roster-start").click();
 
-  await expect(page.locator(".game-screen")).toHaveAttribute(
+  await expect(page.getByTestId("game-screen")).toHaveAttribute(
     "data-opponents",
     "GTO·2|新手·3|新手·4|新手·5|新手·6",
   );
@@ -69,10 +70,11 @@ test("自选一名 GTO：开一手看到 GTO 名牌、异步决策被调用、�
   await page.goto("/?seed=3&speed=max");
   await openPicker(page);
   await page.getByTestId("roster-mode-custom").click();
-  await page.getByTestId("roster-seat-0").selectOption("gto");
+  await page.getByTestId("pick-seat-1").click();
+  await page.getByTestId("roster-style-gto").click();
   await page.getByTestId("roster-start").click();
 
-  await expect(page.locator(".game-screen")).toHaveAttribute(
+  await expect(page.getByTestId("game-screen")).toHaveAttribute(
     "data-opponents",
     "GTO·2|新手·3|新手·4|新手·5|新手·6",
   );

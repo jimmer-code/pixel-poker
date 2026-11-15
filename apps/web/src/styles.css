@@ -507,3 +507,5 @@ small {
   .thumb-meta { padding: 7px 9px 9px; }
 }
 .contents { display: contents; }
+.bar-dim { color: var(--ivory-3); border-color: transparent; }
+@media (max-width: 640px) { .bar .bar-dim { display: none; } }

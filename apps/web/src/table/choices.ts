@@ -102,6 +102,8 @@ export function adviceChoices(advice: Advice, ctx: BetContext): Choice[] {
   if (legal.canFold && !legal.canCheck) add({ action: { kind: "fold" }, freq: 0, ev: null }, false);
   if (legal.canCheck) add({ action: { kind: "check" }, freq: 0, ev: null }, false);
   else if (legal.callAmount > 0) add({ action: { kind: "call" }, freq: 0, ev: null }, false);
+  // 全下永远够得着（频率 0）；按钮已经很多时不加，免得手机上挤。
+  if (legal.betRange && !out.some((c) => c.kind === "allin") && out.length < 5) add({ action: { kind: "allin" }, freq: 0, ev: null }, false);
   return out.sort((a, b) => rank(a.kind) - rank(b.kind) || ((a.action as { to?: number }).to ?? 0) - ((b.action as { to?: number }).to ?? 0));
 }
 

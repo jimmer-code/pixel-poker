@@ -90,7 +90,7 @@ export function Coach({ explanation, review, pending, error, hidden, guess, mode
             ) : null}
           </div>
           <div className="cz-tools">
-            <span className={`cz-source${explanation.source === "L4" ? " is-heuristic" : ""}`} data-testid="hud-source" title={explanation.approximations.join("；")}>
+            <span className={`cz-source${explanation.source === "L4" ? " is-heuristic" : ""}`} data-testid="hud-source" data-layer={explanation.source} title={explanation.approximations.join("；")}>
               {SOURCE_TEXT[explanation.source] ?? explanation.source}{explanation.approx ? " · 近似" : ""}
             </span>
             {onOpenRange ? <button type="button" className="cz-chip" data-testid="pro-view-button" onClick={onOpenRange}>看范围</button> : null}

@@ -1,5 +1,5 @@
 // T-21 e2e：自由桌选对手（新手桌/混合桌/自选 + 记住选择）、关于 / 致谢页。
-// 牌桌名字画在 Pixi 画布里，DOM 断言用 .game-screen 的 data-opponents。
+// 选对手是一张牌桌：点座位换风格。开桌后用 game-screen 的 data-opponents 断言座位名。
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
@@ -57,16 +57,16 @@ test("混合桌：5 个对手名牌按风格命名，开一手无错误", async 
   await openPicker(page);
   await expect(page.getByTestId("reset-stacks-toggle").locator("input")).toBeChecked();
   await page.getByTestId("roster-mode-mixed").click();
-  await expect(page.getByTestId("roster-preview")).toContainText("岩石·2");
-  await expect(page.getByTestId("roster-preview")).toContainText("新手·6");
+  await expect(page.getByTestId("roster-table").locator('[data-name="岩石·2"]')).toBeVisible();
+  await expect(page.getByTestId("roster-table").locator('[data-name="新手·6"]')).toBeVisible();
 
   await page.getByTestId("roster-start").click();
-  await expect(page.locator(".game-screen")).toHaveAttribute("data-opponents", MIXED_NAMES);
+  await expect(page.getByTestId("game-screen")).toHaveAttribute("data-opponents", MIXED_NAMES);
   await page.waitForSelector("[data-testid=action-bar][data-waiting=true]");
   await playUntilHand(page, 2);
   await expect(page.getByTestId("error-banner")).toHaveCount(0);
 
-  const opponentNames = await page.locator(".game-screen").getAttribute("data-opponents");
+  const opponentNames = await page.getByTestId("game-screen").getAttribute("data-opponents");
   expect(opponentNames).toBe(MIXED_NAMES);
   expect(errors).toEqual([]);
 });
@@ -78,15 +78,14 @@ test("自选：GTO 可选，刷新后记住 5 个座位和难度", async ({ page
   await openPicker(page);
   await page.getByTestId("roster-mode-custom").click();
 
-  const gtoOption = page.getByTestId("roster-seat-0").locator('option[value="gto"]');
-  await expect(gtoOption).toBeEnabled();
-  await expect(gtoOption).toHaveText("GTO");
-
-  await page.getByTestId("roster-seat-0").selectOption("gto");
-  await page.getByTestId("roster-seat-1").selectOption("maniac");
-  await page.getByTestId("roster-seat-2").selectOption("fish");
-  await page.getByTestId("roster-seat-3").selectOption("reg");
-  await page.getByTestId("roster-seat-4").selectOption("novice");
+  // 点座位 → 选风格。座位 1–5 是对手（0 是你）。
+  const styles = ["gto", "maniac", "fish", "reg", "novice"] as const;
+  for (const [i, style] of styles.entries()) {
+    await page.getByTestId(`pick-seat-${i + 1}`).click();
+    await expect(page.getByTestId("roster-style-gto")).toBeEnabled();
+    await page.getByTestId(`roster-style-${style}`).click();
+    await expect(page.getByTestId(`roster-style-${style}`)).toHaveAttribute("aria-pressed", "true");
+  }
   await page.getByTestId("roster-difficulty-hard").click();
   await page.getByTestId("reset-stacks-toggle").locator("input").uncheck();
   await expect(page.getByTestId("roster-difficulty-hard")).toHaveAttribute("aria-pressed", "true");
@@ -95,13 +94,13 @@ test("自选：GTO 可选，刷新后记住 5 个座位和难度", async ({ page
   await page.reload();
   await openPicker(page);
   await expect(page.getByTestId("roster-mode-custom")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("roster-seat-0")).toHaveValue("gto");
-  await expect(page.getByTestId("roster-seat-3")).toHaveValue("reg");
+  await expect(page.getByTestId("roster-table").locator('[data-name="GTO·2"]')).toBeVisible();
+  await expect(page.getByTestId("roster-table").locator('[data-name="老手·5"]')).toBeVisible();
   await expect(page.getByTestId("roster-difficulty-hard")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("reset-stacks-toggle").locator("input")).not.toBeChecked();
 
   await page.getByTestId("roster-start").click();
-  await expect(page.locator(".game-screen")).toHaveAttribute("data-opponents", GTO_FIRST_NAMES);
+  await expect(page.getByTestId("game-screen")).toHaveAttribute("data-opponents", GTO_FIRST_NAMES);
 });
 
 test("关于页：主菜单打开，含 Leakproof / CC BY 4.0 / AGPL，能返回", async ({ page }) => {

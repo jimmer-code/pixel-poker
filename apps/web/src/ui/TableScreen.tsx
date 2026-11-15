@@ -89,8 +89,9 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
   };
 
   const result = view.phase === "hand-end" ? view.result : null;
-  const review = !view.waitingForHero ? view.decisionReview ?? null : null;
-  const grade = review ? { grade: review.grade, lossBb: review.evLossBb100 ? review.evLossBb100.value / 100 : null, mixed: review.mixed } : null;
+  // 桌上的评级筹码只在行动后到下一个决策前显示；教练栏保留上一个点评，直到下一个出来。
+  const review = view.decisionReview ?? null;
+  const grade = review && !view.waitingForHero ? { grade: review.grade, lossBb: review.evLossBb100 ? review.evLossBb100.value / 100 : null, mixed: review.mixed } : null;
   const handLabels = useMemo(() => new Map((view.result?.showdowns ?? []).map((s) => [s.seat, s.label] as const)), [view.result]);
 
   const shape = mode === "mobile" ? "tall" : "wide";
@@ -157,6 +158,7 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
         <button type="button" className="bar-back" data-testid="back-menu" onClick={onExit}>← 首页</button>
         <span className="bar-title">{title}</span>
         {progress}
+        <span className="bar-chip bar-dim" data-testid="hand-count">第 {view.handId} 手</span>
         <span className="bar-sp" />
         {view.autoplayTarget !== null ? <AutoplayStatus view={view} /> : null}
         <span className={`bar-num ${profit > 0 ? "is-up" : profit < 0 ? "is-down" : ""}`} title="本局累计" data-testid="session-profit">{signedBb(profit)}</span>

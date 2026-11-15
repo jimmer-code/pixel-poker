@@ -31,7 +31,7 @@ test("简明 HUD 展开推理链、数字公式、专业浮层和行动后点评
   await page.setViewportSize({ width: 1280, height: 800 });
   await startTable(page);
 
-  await expect(page.getByTestId("hud-source").first()).toHaveText("L2");
+  await expect(page.getByTestId("hud-source").first()).toHaveAttribute("data-layer", "L2");
   await expect(page.getByTestId("hud-headline")).toContainText("跟注为主");
   await page.screenshot({ path: "e2e/screenshots/hud/pc-simple.png" });
 
@@ -44,13 +44,8 @@ test("简明 HUD 展开推理链、数字公式、专业浮层和行动后点评
   await page.getByTestId("coach-mode-pro").click();
   await expect(page.getByTestId("hud-frequency")).toBeVisible();
   await expect(page.getByTestId("hud-frequency")).toContainText("+");
-  const inlayRatios = await page.locator(".inlay-wrap").evaluateAll((nodes) => nodes.map((node) => {
-    const wrap = node.getBoundingClientRect();
-    const track = node.querySelector(".inlay-track")?.getBoundingClientRect();
-    return track ? track.width / Math.max(1, wrap.width) : 0;
-  }));
-  expect(inlayRatios.length).toBeGreaterThan(0);
-  expect(inlayRatios.every((ratio) => ratio >= 0.9)).toBe(true);
+  // 频率画在动作按钮上（L3 行动前就填色）。
+  await expect(page.getByTestId("action-bar").locator(".ap.is-reveal")).toBeVisible();
   await page.screenshot({ path: "e2e/screenshots/hud/pc-pro.png" });
   await page.getByTestId("pro-view-button").click();
   await expect(page.getByRole("dialog", { name: "专业视图" })).toBeVisible();
@@ -95,7 +90,7 @@ test("手机抽屉半展开、上拉全屏、下拉回半展开，牌桌和手�
   await startTable(page);
   const drawer = page.getByTestId("coach-drawer");
   await expect(drawer).toHaveAttribute("data-expanded", "false");
-  const canvas = page.getByTestId("poker-canvas");
+  const canvas = page.getByTestId("poker-table");
   const before = await canvas.boundingBox();
   expect(before?.y ?? 0).toBeGreaterThanOrEqual(0);
   expect((before?.y ?? 0) + (before?.height ?? 0)).toBeLessThanOrEqual(812);
@@ -103,9 +98,9 @@ test("手机抽屉半展开、上拉全屏、下拉回半展开，牌桌和手�
   await page.getByTestId("hud-grip").click();
   await expect(drawer).toHaveAttribute("data-expanded", "true");
   await page.screenshot({ path: "e2e/screenshots/hud/mobile-full.png" });
-  await page.getByTestId("hud-collapse").click();
+  await page.locator(".sheet-grab").click();
   await expect(drawer).toHaveAttribute("data-expanded", "false");
   await page.setViewportSize({ width: 884, height: 1000 });
-  await expect(page.locator(".game-screen")).toHaveAttribute("data-layout", "tablet");
+  await expect(page.getByTestId("game-screen")).toHaveAttribute("data-layout", "tablet");
   await page.screenshot({ path: "e2e/screenshots/hud/foldable-884x1000-simple.png" });
 });

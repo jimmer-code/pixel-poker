@@ -1,13 +1,7 @@
-import { expect, test } from "@playwright/test";
+// DOM 牌桌回归（PLAN 10.1）：摊牌那一帧在四种视口下，底池不压公共牌、牌不互相重叠、
+// 你的手牌不压公共牌、座位不出牌桌区域、页面没有横向溢出。
+import { expect, test, type Page } from "@playwright/test";
 import { installHudStub } from "./hud-stub";
-
-type Box = { x: number; y: number; width: number; height: number };
-type TableDebug = {
-  canvas: Box;
-  board: Box[];
-  pot: Box;
-  seats: { seat: number; isHero: boolean; plate: Box; cards: Box | null; button: Box | null; bet: Box | null }[];
-};
 
 const VIEWPORTS = [
   { width: 390, height: 844 },
@@ -16,109 +10,54 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
 ];
 
-test("Pixi 牌桌回归：牌角有墨色、底池不压牌、座位不出画布", async ({ page }) => {
+async function waitForShowdownBoard(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const board = document.querySelector("[data-testid=board]");
+    return (board?.getAttribute("data-cards") ?? "").split(",").filter(Boolean).length >= 5;
+  }, undefined, { timeout: 60_000 });
+  await page.waitForTimeout(400);
+}
+
+test("DOM 牌桌回归：底池不压牌、牌不重叠、座位不出桌", async ({ page }) => {
   await installHudStub(page);
   for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport);
     await page.goto("/?autoplay=40&speed=max&seed=5&hold=showdown");
-    await page.waitForFunction(() => {
-      const debug = (window as Window & { __PP_TABLE_DEBUG__?: { board?: unknown[] } }).__PP_TABLE_DEBUG__;
-      return (debug?.board?.length ?? 0) >= 5;
-    }, undefined, { timeout: 60_000 });
-    await page.waitForTimeout(400);
-    const expectedBaseWidth = viewport.width === 390 ? 270 : viewport.width === 884 ? 425 : 480;
-    await page.waitForFunction((width) => {
-      const debug = (window as Window & { __PP_TABLE_DEBUG__?: TableDebug }).__PP_TABLE_DEBUG__;
-      return debug?.canvas.width === width;
-    }, expectedBaseWidth);
+    await waitForShowdownBoard(page);
 
-    const audit = await page.locator("canvas").evaluate(async (canvas) => {
-      const debug = (window as Window & { __PP_TABLE_DEBUG__?: TableDebug }).__PP_TABLE_DEBUG__;
-      if (!debug) throw new Error("missing table debug geometry");
-      const canvasRect = canvas.getBoundingClientRect();
-      const canvasStyle = getComputedStyle(canvas);
-      const dpr = window.devicePixelRatio || 1;
-      const url = (canvas as HTMLCanvasElement).toDataURL("image/png");
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      const copy = document.createElement("canvas");
-      copy.width = image.width;
-      copy.height = image.height;
-      const context = copy.getContext("2d");
-      if (!context) throw new Error("missing 2d context");
-      context.drawImage(image, 0, 0);
-      const pixels = context.getImageData(0, 0, copy.width, copy.height).data;
-      const sx = copy.width / debug.canvas.width;
-      const sy = copy.height / debug.canvas.height;
-      const contrastFor = (box: Box): number => {
-        const x0 = Math.max(0, Math.floor(box.x * sx));
-        const y0 = Math.max(0, Math.floor(box.y * sy));
-        const x1 = Math.min(copy.width, Math.ceil((box.x + box.width * 0.46) * sx));
-        const y1 = Math.min(copy.height, Math.ceil((box.y + box.height * 0.46) * sy));
-        let dark = 0;
-        let total = 0;
-        for (let y = y0; y < y1; y += 2) {
-          for (let x = x0; x < x1; x += 2) {
-            const i = (y * copy.width + x) * 4;
-            const luminance = 0.2126 * pixels[i]! + 0.7152 * pixels[i + 1]! + 0.0722 * pixels[i + 2]!;
-            if (luminance < 175) dark++;
-            total++;
-          }
-        }
-        return total === 0 ? 0 : dark / total;
+    const audit = await page.evaluate(() => {
+      type Box = { x: number; y: number; width: number; height: number };
+      const box = (el: Element): Box => {
+        const r = el.getBoundingClientRect();
+        return { x: r.left, y: r.top, width: r.width, height: r.height };
       };
-      const intersects = (a: Box, b: Box): boolean =>
-        a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-      const seatCards = debug.seats.flatMap((seat) => seat.cards ? [{ seat: seat.seat, isHero: seat.isHero, box: seat.cards }] : []);
-      const cards = [...debug.board, ...seatCards.map(({ box }) => box)];
-      const overlapPairs = cards.flatMap((card, index) => cards.slice(index + 1).map((other, offset) => intersects(card, other) ? [index, index + offset + 1] : null).filter((pair): pair is number[] => pair !== null));
-      const heroCards = seatCards.find(({ isHero }) => isHero)?.box ?? null;
-      const otherSeatCards = seatCards.filter(({ isHero }) => !isHero).map(({ box }) => box);
-      const cardChromeCollisions = seatCards.flatMap(({ box }) => debug.seats.flatMap((seat) => [
-        intersects(box, seat.plate),
-        seat.button ? intersects(box, seat.button) : false,
-        seat.bet ? intersects(box, seat.bet) : false,
-      ]));
+      const hit = (a: Box, b: Box): boolean => a.x < b.x + b.width - 1 && a.x + a.width > b.x + 1 && a.y < b.y + b.height - 1 && a.y + a.height > b.y + 1;
+      const stage = document.querySelector("[data-testid=poker-table]")!;
+      const stageBox = box(stage);
+      const board = [...document.querySelectorAll("[data-testid=board] .pt-card:not(.is-slot)")].map(box);
+      const pot = document.querySelector("[data-testid=pot]");
+      const heroCards = [...document.querySelectorAll("[data-testid=hero-seat] .pt-hole .pt-card")].map(box);
+      const seatCards = [...document.querySelectorAll(".pt-seat:not([data-testid=hero-seat]) .pt-hole .pt-card")].map(box);
+      const plates = [...document.querySelectorAll(".pt-seat .pt-plate")].map(box);
+      const boardPairs = board.some((a, i) => board.slice(i + 1).some((b) => hit(a, b)));
       return {
-        cardContrast: cards.map(contrastFor),
-        potOverlapsBoard: debug.board.some((card) => intersects(debug.pot, card)),
-        cardPairOverlaps: overlapPairs.length > 0,
-        overlapPairs,
-        heroCardsOverlapBoard: heroCards ? debug.board.some((card) => intersects(heroCards, card)) : false,
-        heroCardsOverlapOtherSeatCards: heroCards ? otherSeatCards.some((card) => intersects(heroCards, card)) : false,
-        cardsOverlapSeatChrome: cardChromeCollisions.some(Boolean),
-        canvasIsUndistorted:
-          Math.abs(canvasRect.width - Number.parseFloat(canvasStyle.width)) < 1 &&
-          Math.abs(canvasRect.height - Number.parseFloat(canvasStyle.height)) < 1 &&
-          Math.abs((canvas as HTMLCanvasElement).width / dpr - canvasRect.width) < 1 &&
-          Math.abs((canvas as HTMLCanvasElement).height / dpr - canvasRect.height) < 1,
-        boxesInside: debug.seats.every(({ plate, cards: seatCards }) =>
-          plate.x >= 0 && plate.y >= 0 && plate.x + plate.width <= debug.canvas.width && plate.y + plate.height <= debug.canvas.height &&
-          (!seatCards || (seatCards.x >= 0 && seatCards.y >= 0 && seatCards.x + seatCards.width <= debug.canvas.width && seatCards.y + seatCards.height <= debug.canvas.height))),
+        boardCount: board.length,
+        potOverlapsBoard: pot ? board.some((c) => hit(box(pot), c)) : false,
+        boardOverlaps: boardPairs,
+        heroOverlapsBoard: heroCards.some((h) => board.some((c) => hit(h, c))),
+        heroOverlapsOthers: heroCards.some((h) => seatCards.some((c) => hit(h, c))),
+        platesInside: plates.every((p) => p.x >= stageBox.x - 1 && p.y >= stageBox.y - 1 && p.x + p.width <= stageBox.x + stageBox.width + 1 && p.y + p.height <= stageBox.y + stageBox.height + 1),
+        noHorizontalScroll: document.documentElement.scrollWidth <= window.innerWidth,
       };
     });
 
-    expect(audit.cardContrast.every((value) => value > 0.01), `${viewport.width}x${viewport.height} cards have readable corner ink`).toBe(true);
-    expect(audit.potOverlapsBoard, `${viewport.width}x${viewport.height} pot overlaps board`).toBe(false);
-    expect(audit.cardPairOverlaps, `${viewport.width}x${viewport.height} cards overlap each other: ${JSON.stringify(audit.overlapPairs)}`).toBe(false);
-    expect(audit.heroCardsOverlapBoard, `${viewport.width}x${viewport.height} hero cards overlap the board`).toBe(false);
-    expect(audit.heroCardsOverlapOtherSeatCards, `${viewport.width}x${viewport.height} hero cards overlap another seat's cards`).toBe(false);
-    expect(audit.cardsOverlapSeatChrome, `${viewport.width}x${viewport.height} cards overlap nameplate/bet/button`).toBe(false);
-    expect(audit.canvasIsUndistorted, `${viewport.width}x${viewport.height} canvas CSS/backing dimensions are stretched`).toBe(true);
-    expect(audit.boxesInside, `${viewport.width}x${viewport.height} seat/card box clipped`).toBe(true);
-
-    await page.goto("/?seed=3&speed=max");
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
-    await page.getByTestId("start-game").click();
-    await page.getByTestId("roster-start").click();
-    await page.waitForSelector("[data-testid=action-bar][data-waiting=true]");
-    const bars = await page.locator(".inlay-wrap").evaluateAll((nodes) => nodes.map((node) => {
-      const wrap = node.getBoundingClientRect();
-      const track = node.querySelector(".inlay-track")?.getBoundingClientRect();
-      return track ? track.width / Math.max(1, wrap.width) : 0;
-    }));
-    if (bars.length > 0) expect(bars.every((ratio) => ratio >= 0.9), `${viewport.width}x${viewport.height} inlay should fill its container`).toBe(true);
+    const tag = `${viewport.width}x${viewport.height}`;
+    expect(audit.boardCount, `${tag} board shows 5 cards`).toBe(5);
+    expect(audit.potOverlapsBoard, `${tag} pot overlaps board`).toBe(false);
+    expect(audit.boardOverlaps, `${tag} board cards overlap`).toBe(false);
+    expect(audit.heroOverlapsBoard, `${tag} hero cards overlap board`).toBe(false);
+    expect(audit.heroOverlapsOthers, `${tag} hero cards overlap another seat`).toBe(false);
+    expect(audit.platesInside, `${tag} seat plate outside the table stage`).toBe(true);
+    expect(audit.noHorizontalScroll, `${tag} horizontal overflow`).toBe(true);
   }
 });
