@@ -21,7 +21,6 @@ export function ResultPanel({ result, seats, heroSeat, variant, onReviewHand }: 
   if (!result) return null;
   const heroWon = result.winners.some((w) => w.seat === heroSeat);
   const signedBb = (value: number): string => `${value >= 0 ? "+" : ""}${value.toFixed(2)}bb`;
-  const payoutText = (amount: number): string => result.bigBlind ? `+${(amount / result.bigBlind).toFixed(2)}bb` : `+${amount}`;
   return (
     <div
       className={`result-panel result-panel--${variant}${heroWon ? " hero-won" : ""}`}
@@ -87,16 +86,6 @@ export function ResultPanel({ result, seats, heroSeat, variant, onReviewHand }: 
         复盘这手
       </button>
 
-      <div className="result-winners">
-        {result.winners.map((win) => (
-          <span
-            key={win.seat}
-            className={`winner-chip${win.seat === heroSeat ? " hero" : ""}`}
-          >
-            {win.name} <b>{payoutText(win.amount)}</b>
-          </span>
-        ))}
-      </div>
     </div>
   );
 }

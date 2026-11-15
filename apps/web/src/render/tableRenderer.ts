@@ -73,7 +73,7 @@ const PC_LAYOUT: RenderLayout = {
     0: { x: 240, y: 246 },
     1: { x: 58, y: 196 },
     2: { x: 64, y: 74 },
-    3: { x: 240, y: 34 },
+    3: { x: 240, y: 26 },
     4: { x: 416, y: 74 },
     5: { x: 422, y: 196 },
   },
@@ -110,7 +110,7 @@ const MOBILE_LAYOUT: RenderLayout = {
   seats: {
     // Keep the hero nameplate below the side seats so the two hero cards have
     // a visible breathing gap from both neighbouring plates on narrow phones.
-    0: { x: 135, y: 457 },
+    0: { x: 135, y: 458 },
     1: { x: 57, y: 350 },
     2: { x: 57, y: 126 },
     3: { x: 135, y: 25 },
@@ -417,12 +417,14 @@ export class TableRenderer {
     const { board } = this.layout;
     const boardTop = board.cy - board.h / 2;
     const street = makeText(`${STREET_LABEL[view.street] ?? ""}`, COLORS.ink3, 9, "center");
-    street.position.set(board.cx, boardTop - 31);
+    const streetY = boardTop - (this.mode === "mobile" ? 48 : 50);
+    street.position.set(board.cx, streetY);
     const potSize = this.mode === "mobile" ? 17 : 22;
     const text = makeText(`${view.pot}`, COLORS.cream, potSize, "right", "700");
-    text.position.set(board.cx - 2, boardTop - (this.mode === "mobile" ? 24 : 31));
+    const potY = boardTop - (this.mode === "mobile" ? 30 : 32);
+    text.position.set(board.cx - 2, potY);
     const unit = makeText("bb", COLORS.gold, this.mode === "mobile" ? 10 : 12, "left", "600");
-    unit.position.set(board.cx + 3, boardTop - (this.mode === "mobile" ? 19 : 26));
+    unit.position.set(board.cx + 7, potY + (this.mode === "mobile" ? 4 : 5));
     this.content.addChild(street, text, unit);
   }
 
@@ -434,14 +436,19 @@ export class TableRenderer {
     const { table, plateW, plateH, width, height } = this.layout;
     let spot: { x: number; y: number };
     if (seat.isHero) {
-      const above = slot.y - (plateH / 2 + 30);
+      const heroGap = this.mode === "mobile" ? 33 : this.mode === "pc" ? 30 : 36;
+      const above = slot.y - (plateH / 2 + heroGap);
       spot =
         above > 24
           ? { x: slot.x, y: above }
           : { x: slot.x, y: slot.y + plateH / 2 + 24 };
     } else if (slot.y < table.cy - table.ry * 0.7) {
-      // Top seats send their cards toward the table center, below the nameplate.
-      spot = { x: slot.x, y: slot.y + plateH / 2 + 24 };
+      // On the foldable/tablet layout the center lane is shared by the pot
+      // label, so move the top seat's exposed cards beside its nameplate.
+      // Other layouts keep the cards on the table-facing side of the plate.
+      spot = this.mode === "pc" || this.mode === "tablet"
+        ? { x: slot.x + plateW / 2 + 34, y: slot.y }
+        : { x: slot.x, y: slot.y + plateH / 2 + 24 };
     } else if (slot.x < table.cx) {
       // Side seats send their cards above the plate, away from hero cards and the board.
       spot = { x: slot.x, y: slot.y - plateH / 2 - 24 };
@@ -470,13 +477,10 @@ export class TableRenderer {
     g.roundRect(0, 0, plateW, plateH, 4)
       .fill(seat.folded ? 0x18221f : 0x101b17)
       .stroke({ width: 1, color: seat.folded ? COLORS.ink3 : COLORS.accent });
-    if (seat.isHero) {
-      g.rect(3, 3, plateW - 6, plateH - 6).stroke({ width: 1, color: COLORS.accent, alpha: 0.6 });
-    }
     if (seat.winnerAmount > 0) {
-      g.rect(-3, -3, plateW + 6, plateH + 6).stroke({ width: 2, color: COLORS.gold });
+      g.rect(-1, -1, plateW + 2, plateH + 2).stroke({ width: 1, color: COLORS.gold });
     } else if (view.toAct === seat.seat) {
-      g.rect(-2, -2, plateW + 4, plateH + 4).stroke({ width: 1, color: COLORS.gold });
+      g.rect(-1, -1, plateW + 2, plateH + 2).stroke({ width: 1, color: COLORS.gold });
     }
     plate.addChild(g);
 
@@ -506,8 +510,8 @@ export class TableRenderer {
     }
 
     if (seat.isButton) {
-      const bx = plateW - 16;
-      const by = -8;
+      const bx = seat.isHero ? plateW + 4 : plateW - 16;
+      const by = seat.isHero ? plateH / 2 - 7 : -8;
       const badge = new Graphics()
         .roundRect(bx, by, 14, 14, 3)
         .fill(COLORS.surface)
@@ -534,7 +538,7 @@ export class TableRenderer {
         // 自己座位的倒计时/状态不能被自己的手牌盖住：放在手牌的另一侧。
         const spot = this.cardSpot(seat, slot);
         const plateTop = slot.y - plateH / 2;
-        const cardHalf = seat.holeCards ? (this.mode === "mobile" ? 29 : 30) : 0;
+        const cardHalf = seat.holeCards ? (this.mode === "mobile" ? 27 : 24) : 0;
         const absoluteY =
           spot.y < slot.y ? spot.y - cardHalf - 12 : spot.y + cardHalf + 12;
         hintY = absoluteY - plateTop;
@@ -568,7 +572,7 @@ export class TableRenderer {
     if (seat.holeCards) {
       const hero = seat.isHero;
       const w = hero ? (this.mode === "mobile" ? 39 : 42) : 28;
-      const h = hero ? (this.mode === "mobile" ? 58 : 60) : 40;
+      const h = hero ? (this.mode === "mobile" ? 54 : 48) : (this.mode === "pc" && slot.y < this.layout.table.cy ? 32 : 40);
       const gap = hero ? 4 : 3;
       const spot = this.cardSpot(seat, slot);
       const startX = spot.x - (w * 2 + gap) / 2;
@@ -614,8 +618,20 @@ export class TableRenderer {
   private betSpot(seat: SeatView, slot: SeatSlot): { x: number; y: number } {
     const { table, plateW, plateH } = this.layout;
     if (!seat.isHero && slot.y < table.cy - table.ry * 0.7) {
-      // 顶部座位：发牌牌面在名牌下方，下注数字再向桌心错开一段。
-      return { x: slot.x, y: slot.y + plateH / 2 + 24 + 40 + 14 };
+      // 顶部座位：金额放在牌组外侧，避开底池与公共牌。
+      return { x: table.cx + (this.mode === "pc" ? 89 : 0), y: this.mode === "pc" ? slot.y + plateH / 2 + 24 : slot.y + plateH / 2 + 158 };
+    }
+    if (!seat.isHero && slot.x !== table.cx) {
+      if (this.mode === "pc") {
+        // 横向桌面给侧边座位留出朝桌心的独立金额槽，避开相邻座位的牌组。
+        return {
+          x: slot.x < table.cx ? slot.x + plateW / 2 + 38 : slot.x - plateW / 2 - 38,
+          y: slot.y,
+        };
+      }
+      // Side seats have no safe horizontal gap between their neighbours; put
+      // the amount below the nameplate where it stays outside cards and text.
+      return { x: slot.x, y: slot.y + plateH / 2 + 30 };
     }
     if (!seat.isHero && slot.x < table.cx) {
       // 左侧座位：数字朝桌心，但要越过整组牌面。
@@ -662,20 +678,35 @@ export class TableRenderer {
       const slot = this.layout.seats[seat.seat]!;
       const spot = this.cardSpot(seat, slot);
       const cardW = seat.isHero ? (this.mode === "mobile" ? 39 : 42) : 28;
-      const cardH = seat.isHero ? (this.mode === "mobile" ? 58 : 60) : 40;
+      const cardH = seat.isHero ? (this.mode === "mobile" ? 54 : 48) : (this.mode === "pc" && slot.y < this.layout.table.cy ? 32 : 40);
       return {
         seat: seat.seat,
         isHero: seat.isHero,
         plate: { x: slot.x - plateW / 2, y: slot.y - plateH / 2, width: plateW, height: plateH },
         cards: seat.holeCards || seat.hasHoleCards ? { x: spot.x - cardW, y: spot.y - cardH / 2, width: cardW * 2 + 3, height: cardH } : null,
-        button: seat.isButton ? { x: slot.x + plateW / 2 - 16, y: slot.y - plateH / 2 - 8, width: 14, height: 14 } : null,
+        button: seat.isButton ? { x: slot.x + plateW / 2 + (seat.isHero ? 4 : -16), y: slot.y - plateH / 2 + (seat.isHero ? plateH / 2 - 7 : -8), width: 14, height: 14 } : null,
         bet: seat.committedThisStreet > 0 ? (() => { const bet = this.betSpot(seat, slot); return { x: bet.x - 30, y: bet.y - 12, width: 60, height: 24 }; })() : null,
       };
     });
+    const potY = boardTop - (this.mode === "mobile" ? 30 : 32);
+    const streetY = boardTop - (this.mode === "mobile" ? 48 : 50);
+    const texts = [
+      { id: "street", group: "pot", x: board.cx - 42, y: streetY, width: 84, height: 12 },
+      { id: "pot", group: "pot", x: board.cx - 42, y: potY, width: 40, height: 24 },
+      { id: "pot-unit", group: "pot", x: board.cx + 4, y: potY + 2, width: 28, height: 18 },
+      ...seats.flatMap((seat) => [
+        { id: `plate-${seat.seat}`, group: `plate-${seat.seat}`, ...seat.plate },
+        ...(seat.button ? [{ id: `button-${seat.seat}`, group: `plate-${seat.seat}`, ...seat.button }] : []),
+        ...(seat.bet ? [{ id: `bet-${seat.seat}`, group: `bet-${seat.seat}`, ...seat.bet }] : []),
+        ...(view.seats.find((candidate) => candidate.seat === seat.seat)?.winnerAmount ? [{ id: `winner-${seat.seat}`, group: `winner-${seat.seat}`, x: seat.plate.x + seat.plate.width + 4, y: seat.plate.y, width: 42, height: 14 }] : []),
+      ]),
+    ];
     const debug = {
       canvas: { x: 0, y: 0, width, height },
       board: view.board.map((_, i) => ({ x: boardLeft + i * (board.w + board.gap), y: boardTop, width: board.w, height: board.h })),
-      pot: { x: board.cx - 72, y: boardTop - 38, width: 144, height: 24 },
+      pot: { x: board.cx - 72, y: streetY, width: 144, height: potY + 24 - streetY },
+      texts,
+      rendererResolution: this.app?.renderer.resolution ?? 1,
       seats,
     };
     (globalThis as typeof globalThis & { __PP_TABLE_DEBUG__?: unknown }).__PP_TABLE_DEBUG__ = debug;

@@ -63,7 +63,7 @@
 .st-layer {
   min-width: 38px;
   padding: 5px 8px;
-  border: 2px solid currentColor;
+  border: 1px solid currentColor;
   color: var(--a-call, #2f7d4f);
   font-size: 12px;
   text-align: center;
@@ -81,7 +81,7 @@
   margin: 0 auto 14px;
   border: 3px solid var(--ink, #241d12);
   background: var(--surface, #fffaf0);
-  box-shadow: 5px 5px 0 var(--shadow, rgba(36, 29, 18, .92));
+  box-shadow: var(--shadow-sm);
 }
 
 .st-table {
@@ -122,14 +122,14 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 2px solid #241d12;
+  border: 1px solid #241d12;
   background: #fffaf0;
   color: #241d12;
   font-family: var(--font, monospace);
   gap: 2px;
   font-size: 24px;
   line-height: 24px;
-  box-shadow: 2px 2px 0 rgba(36, 29, 18, .55);
+  box-shadow: var(--shadow-sm);
 }
 
 .st-table .mini-rank,
@@ -196,9 +196,9 @@
 .st-link,
 .st-worst button {
   min-height: 48px;
-  border: 2px solid var(--ink, #241d12);
+  border: 1px solid var(--ink, #241d12);
   background: var(--surface-2, #f1e8d2);
-  box-shadow: 3px 3px 0 var(--shadow, rgba(36, 29, 18, .92));
+  box-shadow: var(--shadow-sm);
   padding: 8px 10px;
   text-align: left;
 }
@@ -258,7 +258,7 @@
   display: flex;
   min-height: 52px;
   margin: 16px 0 10px;
-  border: 2px solid var(--ink, #241d12);
+  border: 1px solid var(--ink, #241d12);
   overflow: hidden;
   background: var(--surface-2, #f1e8d2);
 }
@@ -269,7 +269,7 @@
   flex-direction: column;
   justify-content: center;
   overflow: hidden;
-  border-right: 2px solid var(--surface, #fffaf0);
+  border-right: 1px solid var(--surface, #fffaf0);
   padding: 4px 6px;
   color: #fffaf0;
   background: var(--a-fold, #6f8aa6);
@@ -293,7 +293,7 @@
 
 .st-chain {
   margin: 12px 0;
-  border-top: 2px solid var(--surface-2, #f1e8d2);
+  border-top: 1px solid var(--surface-2, #f1e8d2);
   padding-top: 10px;
   color: var(--ink-2, #5f5138);
   font-size: 12px;
@@ -340,7 +340,7 @@
   display: grid;
   min-height: 68px;
   place-items: center;
-  border: 2px solid currentColor;
+  border: 1px solid currentColor;
   padding: 8px;
   text-align: center;
 }
@@ -397,3 +397,22 @@
 
 /* review2: trust/source tags use brass for L1–L3; vermilion stays for mistakes/actions. */
 .st-layer, .st-layer.L1, .st-layer.L2, .st-layer.L3 { border-color: var(--brass); background: var(--brass); color: var(--bg-0); border-radius: var(--radius-sm); }
+
+/* Review6: result is a typographic summary, not a four-card dashboard. */
+.practice-screen { min-height:0; overflow:hidden; border:0; box-shadow:none; }
+.st-shell { min-height:0; height:auto; overflow:auto; padding:clamp(20px,4vw,48px) max(16px,4vw) 48px; background:var(--bg-1); }
+.st-summary { width:min(760px,100%); margin:0 auto; padding:clamp(24px,4vw,44px); border:0; border-bottom:1px solid var(--brass-faint); border-radius:0; background:transparent; box-shadow:none; }
+.st-score-grid { display:flex; flex-wrap:wrap; gap:0; margin:18px 0 10px; border-top:1px solid var(--brass-faint); border-bottom:1px solid var(--brass-faint); }
+.st-score { display:flex; flex:1 1 0; min-width:100px; min-height:0; align-items:baseline; justify-content:center; gap:6px; padding:12px 8px; border:0; border-right:1px solid var(--brass-faint); }
+.st-score:last-child { border-right:0; }
+.st-score b { font:600 var(--text-xl)/1 var(--font-display); }
+.st-score span { font-size:var(--text-xs); color:var(--ivory-3); }
+.st-worst { margin-top:18px; }
+.st-worst button { display:flex; width:100%; align-items:center; justify-content:space-between; min-height:44px; margin-top:0; padding:10px 0; border:0; border-bottom:1px solid var(--brass-faint); border-radius:0; background:transparent; box-shadow:none; font-size:var(--text-sm); }
+.st-worst button:first-of-type { border-top:1px solid var(--brass-faint); }
+.st-worst button b { font-size:var(--text-xs); }
+.st-summary-inlay { margin:16px 0 0; }
+@media (max-width:639px) {
+  .st-score { min-width:50%; border-bottom:1px solid var(--brass-faint); }
+  .st-score:nth-child(2n) { border-right:0; }
+}

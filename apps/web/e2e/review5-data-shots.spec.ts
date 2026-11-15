@@ -122,9 +122,10 @@ test("review5 牌桌四视口：翻前、翻牌下注、摊牌截图", async ({ 
 
     await page.goto("/?autoplay=40&speed=max&seed=5&hold=showdown");
     await page.waitForFunction(() => {
-      const panel = document.querySelector('[data-testid="result-panel"]');
-      return panel !== null && Number(panel.getAttribute("data-showdown")) > 0;
+      const debug = (window as Window & { __PP_TABLE_DEBUG__?: { board?: unknown[] } }).__PP_TABLE_DEBUG__;
+      return (debug?.board?.length ?? 0) >= 5;
     }, undefined, { timeout: 60_000 });
+    await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(OUT, `review5-table-showdown-${viewport.width}x${viewport.height}.png`) });
   }
 });

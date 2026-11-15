@@ -42,7 +42,7 @@
 .about-card {
   background: var(--surface);
   border: 3px solid var(--ink);
-  box-shadow: 8px 8px 0 var(--shadow);
+  box-shadow: var(--shadow-sm);
   padding: clamp(16px, 2.4vw, 26px);
 }
 
@@ -80,7 +80,7 @@
 .about-item + .about-item {
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 2px dashed var(--edge-soft);
+  border-top: 1px dashed var(--edge-soft);
 }
 
 .about-item h3 {
@@ -111,8 +111,8 @@
 
 .about-details {
   background: var(--surface);
-  border: 2px solid var(--ink);
-  box-shadow: 4px 4px 0 var(--shadow);
+  border: 1px solid var(--ink);
+  box-shadow: var(--shadow-sm);
   padding: 10px 14px;
   font-size: 12px;
 }
@@ -147,7 +147,7 @@
   }
 
   .about-card {
-    box-shadow: 5px 5px 0 var(--shadow);
+    box-shadow: var(--shadow-sm);
   }
 
   .about-title {
@@ -163,3 +163,10 @@
 .about-screen { background: var(--bg-1); color: var(--ivory); }
 .about-card { background: var(--bg-2); border: 1px solid var(--brass-faint); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
 .about-kicker { color: var(--brass); font-family: var(--font-display); }
+
+/* Review6: salon surface — brass rules and soft shadows replace legacy hard offsets. */
+.about-screen { background:var(--bg-1); color:var(--ivory); }
+.about-card, .about-details { border:1px solid var(--brass-faint); border-radius:var(--radius-md); box-shadow:var(--shadow-sm); background:var(--bg-2); }
+.about-item + .about-item { border-top:1px dashed var(--brass-soft); }
+.about-screen code { border:1px solid var(--brass-faint); background:var(--bg-1); }
+.about-kicker { color:var(--brass); font-family:var(--font-display); }

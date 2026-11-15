@@ -85,7 +85,7 @@ export function CoachPanel({
         <div className="hud-compact-head">
           <span className="hud-title">实时 HUD</span>
           <span className="hud-badges">
-            <span className="hud-source" data-testid="hud-source">{explanation?.source ?? "—"}</span>
+            {view.result ? null : <span className="hud-source" data-testid="hud-source">{explanation?.source ?? "—"}</span>}
             <span className="hud-assist">{view.assistAuto ? "自动" : "手动"} · {currentAssist}</span>
           </span>
         </div>
@@ -113,7 +113,7 @@ export function CoachPanel({
       <header className="hud-head">
         <div className="hud-head-title">
           <b>实时 HUD</b>
-          <span className="hud-source" data-testid="hud-source">{explanation?.source ?? (view.coachPending ? "…" : "—")}</span>
+          {view.result ? null : <span className="hud-source" data-testid="hud-source">{explanation?.source ?? (view.coachPending ? "…" : "—")}</span>}
           {explanation?.approx ? <span className="hud-approx">近似{explanation.approximations.length ? `：${explanation.approximations.join("；")}` : ""}</span> : null}
         </div>
         <div className="hud-mode-switch" role="group" aria-label="教练显示模式">

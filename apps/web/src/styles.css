@@ -271,7 +271,7 @@ small {
 
 .tag {
   display: inline-block;
-  border: 2px solid currentColor;
+  border: 1px solid currentColor;
   padding: 0 4px;
   font-size: 12px;
   line-height: 24px;
@@ -553,7 +553,7 @@ small {
 .soon {
   font-size: 12px;
   color: var(--ink-3);
-  border: 2px solid var(--ink-3);
+  border: 1px solid var(--ink-3);
   padding: 0 4px;
   white-space: nowrap;
 }
@@ -757,7 +757,7 @@ body { color: var(--ivory); }
 .menu-static-notice {
   margin-top: 10px;
   padding: 8px 10px;
-  border: 2px solid var(--edge-soft);
+  border: 1px solid var(--edge-soft);
   background: var(--surface-2);
   color: var(--ink-2);
   font-size: 12px;
@@ -946,7 +946,7 @@ body { color: var(--ivory); }
   gap: 8px;
   margin-top: 14px;
   padding: 10px;
-  border: 2px solid var(--edge-soft);
+  border: 1px solid var(--edge-soft);
   background: var(--surface-2);
   cursor: pointer;
 }
@@ -1578,7 +1578,7 @@ body { color: var(--ivory); }
   padding: 0 6px;
   background: var(--ink);
   color: var(--paper);
-  border: 2px solid var(--accent);
+  border: 1px solid var(--accent);
   font-size: 12px;
   line-height: 16px;
   white-space: nowrap;
@@ -2064,7 +2064,7 @@ input[type="number"] {
   grid-template-columns: 24px minmax(0, 1fr);
   gap: 6px;
   padding: 6px;
-  border: 2px solid var(--edge-soft);
+  border: 1px solid var(--edge-soft);
   background: var(--surface);
 }
 
@@ -2421,7 +2421,7 @@ input[type="number"] {
 .coach-familiarity {
   margin: 8px;
   padding: 8px;
-  border: 2px solid var(--accent);
+  border: 1px solid var(--accent);
   background: #fff7d5;
 }
 
@@ -2595,7 +2595,7 @@ input[type="number"] {
   min-width: 0;
   min-height: 52px;
   padding: 7px 8px;
-  border: 2px solid var(--edge-soft);
+  border: 1px solid var(--edge-soft);
   background: var(--surface);
   color: var(--ink-3);
 }
@@ -2731,7 +2731,7 @@ input[type="number"] {
 
 .daily-summary-grid > div {
   padding: 10px;
-  border: 2px solid var(--edge-soft);
+  border: 1px solid var(--edge-soft);
   background: var(--surface-2);
 }
 
@@ -3195,6 +3195,8 @@ input[type="text"], input[type="number"], input[type="search"], select, textarea
 .hud-pro-button { min-height:44px; border:1px solid var(--brass); border-radius:var(--radius-sm); background:var(--brass); color:var(--bg-0); }
 .hud-review { border:1px solid var(--brass); border-radius:var(--radius-md); background:var(--bg-1); }
 .coach-panel > .result-panel--sidebar { order:-1; max-height:min(42%, 320px); overflow:auto; }
+.coach-panel.has-result { align-self:flex-start; height:auto; }
+.coach-panel.has-result > .result-panel--sidebar { max-height:none; overflow:visible; }
 .hud-panel { min-height:0; overflow-y:auto; }
 .winner-chip { border:0; background:transparent; padding:0; }
 .winner-chip.hero { border:0; color:var(--brass); }
@@ -3238,6 +3240,44 @@ input[type="text"], input[type="number"], input[type="search"], select, textarea
   .act-label { white-space:nowrap; font-size:var(--text-sm); }
   .amount-box { min-width:96px; }
   .amount-input, .amount-value { width:54px; font-size:var(--text-sm); }
-  .learn-leak-row { grid-template-columns:1fr; gap:8px; }
-  .learn-leak-row .learn-btn-sm { justify-self:start; }
+  .learn-leak-row { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+  .learn-leak-row .learn-btn-sm { justify-self:end; white-space:nowrap; }
 }
+
+/* Review6: home insight headings share the same hierarchy and keep the action inline. */
+.menu-insight .learn-leak-report .learn-h2 { font:600 var(--text-xl)/1.1 var(--font-display); color:var(--ivory); }
+.menu-insight .learn-leak-row > div { min-width:0; }
+.menu-insight .learn-leak-row .inlay-track { border-right:0; }
+
+/* Review6: keep the practice result inside the single app viewport. */
+.practice-screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-1);
+  box-shadow: none;
+}
+.practice-screen .st-shell {
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  background: var(--bg-1);
+}
+.practice-screen .st-summary {
+  border: 0;
+  border-bottom: 1px solid var(--brass-faint);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.practice-screen .st-score {
+  border-top: 0;
+  border-bottom: 0;
+  border-left: 0;
+  border-right: 1px solid var(--brass-faint);
+  background: transparent;
+  box-shadow: none;
+}
+.practice-screen .st-score:last-child { border-right: 0; }
