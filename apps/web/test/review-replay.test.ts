@@ -261,3 +261,29 @@ describe("buildReplay", () => {
     expect(actionLabelOf({ type: "fold" })).toBe("弃牌");
   });
 });
+
+describe("handSteps（复盘时间轴）", () => {
+  it("决策步停在行动之前，其余步停在事件之后；最后一步是结果", async () => {
+    const { handSteps, decisionEvents } = await import("../src/review/steps");
+    const r = record();
+    // 第 2 个决策的 obs.events 长度对不上（9 → award），按顺序回退到 hero 的第 2 个动作。
+    expect(decisionEvents(r)).toEqual([3, 8]);
+    const hs = handSteps(r);
+    expect(hs.steps.map((s) => s.kind)).toEqual(["action", "action", "action", "board", "action", "action", "end"]);
+    const dec = hs.steps.filter((s) => s.decision !== null);
+    expect(dec.map((s) => s.decision)).toEqual([0, 1]);
+    // 决策步：hero 的动作还没上桌（翻前还没加注，本街下注仍为 0）。
+    const pre = dec[0]!.frame.seats.find((s) => s.seat === 2)!;
+    expect(pre.bet).toBe(0);
+    expect(pre.lastAct).toBeNull();
+    // 对手的动作步：动作已经上桌。
+    const fold = hs.steps[1]!.frame.seats.find((s) => s.seat === 0)!;
+    expect(fold.folded).toBe(true);
+    // 结果步 = 最后一帧，hero 赢下底池。
+    const end = hs.steps[hs.steps.length - 1]!;
+    expect(end.frame).toBe(hs.frames[hs.frames.length - 1]);
+    expect(end.frame.seats.find((s) => s.seat === 2)!.won).toBe(550);
+    // 对手底牌在没摊牌时不出现。
+    expect(end.frame.seats.find((s) => s.seat === 1)!.cards).toBeNull();
+  });
+});

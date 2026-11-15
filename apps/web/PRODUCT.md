@@ -26,14 +26,14 @@ Grades against real solver output, not heuristics: L1 preflop tables, L2 flop so
 
 ## Capabilities and Constraints
 
-- React 19 + Vite; table drawn with PixiJS (`src/render/tableRenderer.ts`). COOP/COEP required (SharedArrayBuffer for the solver).
+- React 19 + Vite; the table is a DOM/CSS component (`src/table/`), shared by every screen that shows cards. COOP/COEP required (SharedArrayBuffer for the solver).
 - Chinese UI (简体中文). Amounts shown in bb.
 - 9-max table is planned for a later batch; online mode exists in code but is not deployed.
-- The previous pixel-art identity (Fusion Pixel font, square corners, pixel table) is being retired by Jimmy's request (2026-11-15).
+- The pixel-art identity is retired. Jimmy chose the club-felt direction (prototype A, 2026-11-15); see DESIGN.md and PLAN.md §10.1.
 
 ## Brand Commitments
 
-Name: pixel-poker (repo / domain poker.acity.me). No binding visual assets after the pixel style is dropped.
+Name: pixel-poker (repo / domain poker.acity.me). Visual identity: club felt — dark room, green felt, ivory four-colour cards, brass accent.
 
 ## Evidence on Hand
 
@@ -42,7 +42,7 @@ Real strategy data: preflop tables, 1200 solved flops, concept taxonomy (`data/c
 ## Product Principles
 
 1. The trusted answer is the product: always show which layer an answer came from, never dress a heuristic as GTO.
-2. Decisions first: the table and the action buttons own the screen; coaching is one glance away, not in the way.
+2. Table first (Jimmy's rule): anything involving cards is shown on a real table, and nothing the table already shows is repeated as text. The table and the action buttons own the screen; GTO frequencies live on the buttons; coaching answers "why" and stays one glance away.
 3. Fast loops: no motion or ceremony that slows a decision or a drill.
 4. Feels like a poker room, not an admin dashboard.
 5. Equal quality on phone and desktop.
