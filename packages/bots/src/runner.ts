@@ -1,6 +1,8 @@
 // 对局运行器：驱动 Bot 打 N 手牌。
 // 公平性是架构保证（PLAN 6.4.1）：Bot 只能拿到 observe() 后再深拷贝+深度冻结的 Observation，
 // 拿不到 TableState、HandHistory、别人的底牌和牌堆，也改不动 obs 里的任何东西。
+// 随机性同样分流（T-41）：发牌走 dealRng，Bot 决策只拿到由 decideRng 按
+// handId/seat/决策序号派生的只读子流——Bot 取多少次随机数都不会改变牌序。
 import {
   applyAction,
   createTable,
@@ -17,7 +19,7 @@ import {
   type SeatIndex,
   type TableState,
 } from "@pp/engine";
-import type { Rng } from "@pp/evaluator";
+import { deriveRng, splitRng, type Rng } from "@pp/evaluator";
 import { StatsTracker } from "./stats";
 import type { Bot, BotDecision, PublicHandRecord, RunOptions, RunResult, SeatSpec } from "./types";
 
@@ -90,7 +92,12 @@ interface AsyncCapableBot extends Bot {
 
 interface RunCtx {
   opts: RunOptions;
-  rng: Rng;
+  /** 发牌流：只给 startHand；Bot 永远拿不到。 */
+  dealRng: Rng;
+  /** Bot 决策流：只用来派生每次决策的只读子流。 */
+  decideRng: Rng;
+  /** 全局决策序号，参与决策子流的派生 key。 */
+  decideSeq: number;
   rebuy: NonNullable<RunOptions["rebuy"]>;
   seats: SeatSpec[];
   bySeat: Map<SeatIndex, SeatSpec>;
@@ -127,9 +134,12 @@ function setupRun(opts: RunOptions): RunCtx {
     trackers.set(spec.seat, new StatsTracker(spec.seat));
     netChips[spec.seat] = 0;
   }
+  const streams = splitRng(rng);
   return {
     opts,
-    rng,
+    dealRng: streams.deal,
+    decideRng: streams.decide,
+    decideSeq: 0,
     rebuy: opts.rebuy ?? "top-up-when-busted",
     seats,
     bySeat,
@@ -158,7 +168,7 @@ function openHand(ctx: RunCtx): SeatSpec[] | null {
   }
   const participants = ctx.seats.filter((x) => (ctx.s.seats[x.seat]?.stack ?? 0) > 0);
   if (participants.length < 2) return null; // rebuy:"none" 下人打光了
-  ctx.s = startHand(ctx.s, ctx.rng);
+  ctx.s = startHand(ctx.s, ctx.dealRng);
   // hand-start 钩子：有 onHandStart 的 Bot（如 GTO Bot）在这里预热解库/求解。
   for (const spec of participants) {
     const bot = spec.bot as AsyncCapableBot;
@@ -173,10 +183,16 @@ function openHand(ctx: RunCtx): SeatSpec[] | null {
   return participants;
 }
 
+/** 每次 Bot 决策一条独立只读子流：按 handId/seat/决策序号派生，不碰发牌流。 */
+function decisionRng(ctx: RunCtx, seat: SeatIndex): Rng {
+  const handId = ctx.s.hand?.id ?? ctx.s.handId;
+  return deriveRng(ctx.decideRng, "hand", handId, "seat", seat, "decision", ctx.decideSeq++);
+}
+
 /** 取一个合法动作：decision 非法或抛错 → 计 illegal + 兜底。 */
 function actSync(ctx: RunCtx, spec: SeatSpec, obs: Observation, la: LegalActions): Action {
   try {
-    const action = spec.bot.decide(obs, ctx.rng).action;
+    const action = spec.bot.decide(obs, decisionRng(ctx, spec.seat)).action;
     if (isLegalAction(action, la)) return action;
   } catch {
     /* fallthrough */
@@ -189,8 +205,9 @@ function actSync(ctx: RunCtx, spec: SeatSpec, obs: Observation, la: LegalActions
 async function actAsync(ctx: RunCtx, spec: SeatSpec, obs: Observation, la: LegalActions): Promise<Action> {
   try {
     const bot = spec.bot as AsyncCapableBot;
+    const rng = decisionRng(ctx, spec.seat);
     const action = (
-      bot.decideAsync ? await bot.decideAsync(obs, ctx.rng) : bot.decide(obs, ctx.rng)
+      bot.decideAsync ? await bot.decideAsync(obs, rng) : bot.decide(obs, rng)
     ).action;
     if (isLegalAction(action, la)) return action;
   } catch {
