@@ -7,6 +7,8 @@ export interface RadarSlice {
   id: string;
   label: string;
   score: number;
+  /** 这一类有多少条证据；0 = 还没测过（界面显示「未测」而不是 0 分）。 */
+  samples: number;
 }
 
 export function radar(state: ProgressState, ctx: EvalContext): RadarSlice[] {
@@ -17,6 +19,6 @@ export function radar(state: ProgressState, ctx: EvalContext): RadarSlice[] {
       for (const id of conceptSubtree(ctx.concepts, r, children)) sub.add(id);
     }
     const evs = state.mastery.events.filter((e) => e.conceptIds.some((t) => sub.has(t)));
-    return { id: g.id, label: g.label, score: weightedMastery(evs, ctx.config, ctx.now) };
+    return { id: g.id, label: g.label, score: weightedMastery(evs, ctx.config, ctx.now), samples: evs.length };
   });
 }

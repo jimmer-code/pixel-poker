@@ -145,13 +145,18 @@ function FreqBar({ explanation, picked, mode }: { explanation: Explanation; pick
           <span key={`${s.kind}${s.action.to ?? ""}`}>
             <i style={{ background: KIND_COLOR[s.kind] }} />
             {s.label} {mode === "pro" ? `${(s.freq * 100).toFixed(1)}%` : `${Math.round(s.freq * 100)}%`}
-            {mode === "pro" && s.ev !== null ? <em>EV {s.ev >= 0 ? "+" : ""}{s.ev.toFixed(1)}</em> : null}
+            {mode === "pro" && s.evBb !== null ? <em>EV {s.evBb >= 0 ? "+" : "−"}{Math.abs(s.evBb).toFixed(2)}bb</em> : null}
           </span>
         ))}
       </div>
-      {explanation.mixed ? <p className="cz-note">这是一个配比：两种打法都对，按比例混着打，对手才猜不透。</p> : null}
+      {explanation.mixed ? <p className="cz-note">这是一个配比：{mixedCount(segs) > 2 ? `${mixedCount(segs)} 种打法` : "两种打法"}都对，按比例混着打，对手才猜不透。</p> : null}
     </div>
   );
+}
+
+/** 配比里真正常用的动作数（≥5% 才算一种打法）。 */
+function mixedCount(segs: { freq: number }[]): number {
+  return Math.max(2, segs.filter((s) => s.freq >= 0.05).length);
 }
 
 function GuessBox({ onReveal }: { onReveal: () => void }) {

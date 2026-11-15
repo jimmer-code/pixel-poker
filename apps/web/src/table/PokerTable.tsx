@@ -41,7 +41,7 @@ export interface PokerTableProps {
 }
 
 export const GRADE_TEXT: Record<Grade, string> = { best: "最佳", ok: "可接受", mistake: "失误", blunder: "大错" };
-const ACT_TEXT: Record<SeatAct, string> = { fold: "弃牌", check: "过牌", call: "跟注", bet: "下注", raise: "加注", allin: "全下" };
+export const ACT_TEXT: Record<SeatAct, string> = { fold: "弃牌", check: "过牌", call: "跟注", bet: "下注", raise: "加注", allin: "全下" };
 
 /** 座位锚点（相对牌桌宽高的百分比），下标 = 从 hero 开始顺时针第几个座位。 */
 const ANCHORS: Record<TableShape, Record<number, readonly (readonly [number, number])[]>> = {
@@ -162,6 +162,7 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
   }
 
   const boardSlots = mini ? frame.board.length : 5;
+  const streetBets = frame.seats.reduce((sum, seat) => sum + seat.bet, 0);
   const boardY = shape === "wide" ? 47 : 47;
   return (
     <div
@@ -177,9 +178,15 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
           return card ? <Card key={card} card={card} deal={i >= frame.board.length - dealt} /> : <span key={`slot${i}`} className="pt-card is-slot" aria-hidden="true" />;
         })}
       </div>
+      {/* 本街还有注没收进底池时另标总底池（含本街注）：算底池赔率要的是这个数 */}
       {frame.pot > 0 ? (
-        <span className="pt-abs pt-chips pt-pot" style={pos(50, shape === "wide" ? 29 : 36)} data-testid="pot" aria-label={`底池 ${fmtBb(frame.pot, frame.bigBlind)}bb`}>
+        <span className="pt-abs pt-chips pt-pot" style={pos(50, shape === "wide" ? 29 : 36)} data-testid="pot" aria-label={`底池 ${fmtBb(frame.pot + streetBets, frame.bigBlind)}bb`}>
           <ChipStack amount={frame.pot} bigBlind={frame.bigBlind} big />
+          {!mini && streetBets > 0 ? <small className="pt-potlabel" data-testid="pot-total">共 {fmtBb(frame.pot + streetBets, frame.bigBlind)}</small> : null}
+        </span>
+      ) : !mini && streetBets > 0 ? (
+        <span className="pt-abs pt-potlabel" style={pos(50, shape === "wide" ? 29 : 36)} data-testid="pot-total">
+          底池 {fmtBb(streetBets, frame.bigBlind)}
         </span>
       ) : null}
       {items}

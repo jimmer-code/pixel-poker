@@ -443,8 +443,10 @@ small {
   transform: translateY(105%);
   transition: transform 280ms var(--ease-out);
 }
-.sheet.is-open { transform: none; }
-.sheet-grab { width: 44px; height: 5px; border-radius: 5px; background: var(--line); margin: 8px auto 0; flex: none; }
+/* 展开时进入布局流、挤压牌桌（牌桌按容器缩放），不再盖住自己的手牌和按钮（2026-11-15 试玩） */
+.sheet.is-open { position: relative; flex: none; max-height: 40%; transform: none; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.35); }
+.sheet-grab { position: relative; width: 88px; height: 44px; margin-bottom: -10px; margin: 0 auto; flex: none; border: 0; background: transparent; cursor: pointer; }
+.sheet-grab::before { content: ""; position: absolute; left: 22px; right: 22px; top: 12px; height: 5px; border-radius: 5px; background: var(--line); }
 .sheet-body { overflow: auto; padding-bottom: env(safe-area-inset-bottom, 0px); }
 
 /* 进度：一排筹码 */
@@ -492,3 +494,9 @@ small {
 .contents { display: contents; }
 .bar-dim { color: var(--ivory-3); border-color: transparent; }
 @media (max-width: 640px) { .bar .bar-dim { display: none; } }
+
+/* 触控目标 ≥ 44px（2026-11-15 试玩：顶栏 ⚙ / 提示档 / 返回 都不到 44） */
+.bar-chip, .bar-back, .seg2 button { min-height: 44px; }
+.bar-chip { min-width: 44px; justify-content: center; }
+.seg2-label { font-size: 12px; color: var(--ivory-3); padding: 0 6px 0 10px; display: inline-flex; align-items: center; }
+@media (max-width: 640px) { .seg2-label { display: none; } }

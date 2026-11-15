@@ -138,9 +138,11 @@
 .pt-think i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes pt-blink { 50% { opacity: 0.2; } }
 .pt-act {
+  /* 贴在姓名牌右侧居中，不再压住本座牌角（2026-11-15 试玩） */
   position: absolute;
-  top: calc(var(--seatw) * -0.1);
-  right: calc(var(--seatw) * -0.06);
+  top: 50%;
+  left: calc(100% - var(--seatw) * 0.1);
+  translate: 0 -50%;
   padding: 0 calc(var(--seatw) * 0.05);
   border-radius: 999px;
   color: #fff;
@@ -188,7 +190,11 @@
   font-family: var(--font-num);
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.17);
+  /* 位置标签承担「谁在什么位置」：半透明深色底 + 提高字的不透明度，对比度 ≥ 4.5:1 */
+  color: rgba(242, 237, 223, 0.86);
+  background: rgba(4, 10, 8, 0.42);
+  padding: 0.05em 0.45em 0.05em 0.6em;
+  border-radius: 999px;
   font-size: calc(var(--cw) * 0.36);
   pointer-events: none;
   z-index: 1;
@@ -240,6 +246,18 @@
   white-space: nowrap;
 }
 .pt-pot .pt-amt { font-size: calc(var(--cw) * 0.4); }
+.pt-potlabel {
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-size: max(12px, calc(var(--cw) * 0.3));
+  letter-spacing: 0.02em;
+  color: var(--ivory-2);
+  background: rgba(4, 10, 8, 0.45);
+  padding: 0 0.5em;
+  border-radius: 999px;
+  white-space: nowrap;
+  z-index: 2;
+}
 .pt-board { display: flex; gap: calc(var(--cw) * 0.12); z-index: 2; }
 .pt-grade {
   z-index: 6;

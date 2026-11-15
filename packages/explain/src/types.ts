@@ -82,6 +82,8 @@ export interface FreqSegment {
   freq: number;
   /** 该动作 EV（筹码）；L1/L4 为 null。 */
   ev: number | null;
+  /** 同一个 EV 换算成 bb（界面显示用）；L1/L4 为 null。 */
+  evBb: number | null;
 }
 
 /** 实时 HUD 的讲解视图（explain() 输出）。 */

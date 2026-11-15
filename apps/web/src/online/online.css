@@ -598,8 +598,8 @@
   justify-content: center;
   gap: 10px;
   padding: 6px 10px;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--bg-2);
+  color: var(--ink);
   border-bottom: 2px solid var(--accent);
   font-size: 12px;
 }

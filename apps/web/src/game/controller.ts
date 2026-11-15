@@ -52,7 +52,10 @@ export const SPEED_FACTOR: Record<Speed, number> = {
   max: 0,
 };
 
-const HAND_END_MS = 2000; // 一手结束停 2 秒展示结果（任务要求）
+// 一手结束停 6 秒展示结果（2026-11-15 试玩：2 秒太快，摊牌和「复盘这手」一闪而过）；
+// 玩家可以点「下一手」提前继续。自动打牌仍按 2 秒。
+const HAND_END_MS = 6000;
+const HAND_END_AUTOPLAY_MS = 2000;
 const DEAL_MS = 280;
 const HERO_SEAT: SeatIndex = 0;
 /** 异步 Bot（GTO）单次决策的墙钟上限：超时退回同步 decide（同 apps/server room.ts 契约）。 */
@@ -512,7 +515,7 @@ export class GameController {
 
         const showdownHold =
           this.holdShowdownMs !== null && (this.result?.showdowns.length ?? 0) > 0;
-        await this.delay(showdownHold ? this.holdShowdownMs! : this.scaled(HAND_END_MS));
+        await this.holdHandEnd(showdownHold ? this.holdShowdownMs! : this.scaled(this.autoplayHands !== null ? HAND_END_AUTOPLAY_MS : HAND_END_MS));
       }
     } finally {
       this.running = false;
@@ -742,6 +745,26 @@ export class GameController {
 
   private async delay(ms: number): Promise<void> {
     if (ms > 0) await this.sleep(ms);
+  }
+
+  private skipHandEndResolve: (() => void) | null = null;
+
+  /** 一手结束的停顿：可以被 nextHand() 提前结束。 */
+  private async holdHandEnd(ms: number): Promise<void> {
+    if (ms <= 0) return;
+    await Promise.race([
+      this.sleep(ms),
+      new Promise<void>((resolve) => {
+        this.skipHandEndResolve = resolve;
+      }),
+    ]);
+    this.skipHandEndResolve = null;
+  }
+
+  /** 结果展示期间玩家点「下一手」：立即发下一手。不在结果展示阶段时无效果。 */
+  nextHand(): void {
+    if (this.phase !== "hand-end") return;
+    this.skipHandEndResolve?.();
   }
 
   private applySafely(seat: SeatIndex, action: Action): boolean {

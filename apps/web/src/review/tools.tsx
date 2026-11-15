@@ -112,7 +112,7 @@ export function RangeTools({ model, street, mode }: { model: ReplayModel; street
           ? {}
           : {
               missingNote: withAdvice?.advice
-                ? `${withAdvice.advice.layer} 没有逐组合策略，这里按范围权重上色。`
+                ? `${withAdvice.advice.layer === "L4" ? "启发式近似" : "翻前表"}没有逐组合策略，这里按范围权重上色。`
                 : "这一街没有建议，也没有范围数据。",
             })}
         mode={mode === "pro" ? "pro" : "simple"}
@@ -122,6 +122,7 @@ export function RangeTools({ model, street, mode }: { model: ReplayModel; street
         title={`${street.label} · ${side === "hero" ? "你的范围" : "对手范围"}`}
         simpleBuckets={side === "hero" ? heroBuckets : villainBuckets}
         testid="review-heatmap"
+        bigBlind={model.record.history.config.bigBlind}
       />
       {heroRange.length > 0 ? (
         <div data-testid="review-compare">
@@ -132,6 +133,7 @@ export function RangeTools({ model, street, mode }: { model: ReplayModel; street
             board={street.board}
             actions={actions}
             hideAggression
+            bigBlind={model.record.history.config.bigBlind}
             testid="review-compare-inner"
           />
         </div>

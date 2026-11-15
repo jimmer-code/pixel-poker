@@ -114,8 +114,10 @@
 }
 
 .vz-seg button.on {
-  background: var(--ink, #241d12);
-  color: var(--paper, #f7f1de);
+  /* 新主题里 --ink/--paper 都是象牙色：选中态用黄铜底 + 深色字 */
+  background: var(--brass, #c6a66b);
+  color: var(--bg-0, #080e0c);
+  font-weight: 600;
 }
 
 .vz-btn {
@@ -165,8 +167,10 @@
 }
 
 .vz-tabs button.on {
-  background: var(--ink, #241d12);
-  color: var(--paper, #f7f1de);
+  /* 新主题里 --ink/--paper 都是象牙色：选中态用黄铜底 + 深色字 */
+  background: var(--brass, #c6a66b);
+  color: var(--bg-0, #080e0c);
+  font-weight: 600;
 }
 
 .vz-body {
@@ -243,8 +247,8 @@
   width: 100%;
   max-width: min(100%, 560px);
   aspect-ratio: 1 / 1;
-  background: var(--ink, #241d12);
-  border: 2px solid var(--ink, #241d12);
+  background: var(--bg-0, #080e0c);
+  border: 2px solid var(--brass-faint, #3a3324);
   user-select: none;
 }
 
@@ -808,3 +812,10 @@
 
 /* Salon surface overrides */
 .vz-panel { background: var(--bg-2); border-color: var(--brass-faint); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+
+/* 档位表：组合数一行、动作配比另起一行，读得出哪个数是什么（2026-11-15 试玩） */
+.vz-tt-mix {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-3, #8a795d);
+}

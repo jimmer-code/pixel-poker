@@ -74,15 +74,16 @@ export const DEFAULT_NOVICE_CONFIG: NoviceConfig = {
     open: {
       premium: { raise: 0.95, call: 0.05 },
       strong: { raise: 0.72, call: 0.28 },
-      playable: { raise: 0.12, call: 0.78 },
-      marginal: { raise: 0.04, call: 0.55 },
-      trash: { raise: 0.0, call: 0.12 },
+      // 2026-11-15 试玩：溜入过多（71% 的手有人溜入）让新手桌练不到开池/3bet 主线，开池多加注、少溜入
+      playable: { raise: 0.45, call: 0.45 },
+      marginal: { raise: 0.22, call: 0.26 },
+      trash: { raise: 0.03, call: 0.06 },
     },
     vsRaise: {
       premium: { raise: 0.6, call: 0.4 },
       strong: { raise: 0.08, call: 0.72 },
-      playable: { raise: 0.02, call: 0.52 },
-      marginal: { raise: 0.01, call: 0.25 },
+      playable: { raise: 0.02, call: 0.62 },
+      marginal: { raise: 0.01, call: 0.34 },
       trash: { raise: 0.0, call: 0.03 },
     },
     vs3bet: {
@@ -104,12 +105,13 @@ export const DEFAULT_NOVICE_CONFIG: NoviceConfig = {
       monster: { raise: 0.5, call: 0.5 },
       strong: { raise: 0.08, call: 0.85 },
       medium: { raise: 0.03, call: 0.72 },
-      weak: { raise: 0.02, call: 0.25 },
+      weak: { raise: 0.02, call: 0.36 },
       air: { raise: 0.03, call: 0.08 },
     },
     checkRaiseFactor: 0.03,
     bigBetPot: 0.9,
-    bigBetCallFactor: 0.35,
+    // 新手的主要漏洞：中等牌面对大注也舍不得弃（试玩里新手盈利过高，这里让漏洞更真实）
+    bigBetCallFactor: 0.62,
     drawCallBonus: 0.18,
     sizing: { monster: 0.95, strong: 0.65, medium: 0.45, weak: 0.3, air: 0.25 },
     raiseMult: 2.5,
@@ -249,8 +251,11 @@ function analyze(hole: [Card, Card], board: Card[]): Postflop {
   const ranks = new Set(all.map(rankIndex));
   const sOuts = straightOuts(ranks);
   let draw: 0 | 1 | 2 = 0;
-  if (flushDraw || sOuts >= 7) draw = 2;
-  else if (sOuts >= 4) draw = 1;
+  // 河牌（5 张公共牌）没有后续牌，不算听牌：避免「幽灵听牌」把高牌升级去抓诈
+  if (board.length < 5) {
+    if (flushDraw || sOuts >= 7) draw = 2;
+    else if (sOuts >= 4) draw = 1;
+  }
 
   // 听牌升级：新手高估听牌
   if (strength === "air" && draw === 2) strength = "medium";
@@ -391,7 +396,8 @@ function chooseAction(
     raise *= cfg.postflop.bigBetCallFactor;
   }
   // 听牌加成：新手爱追听牌
-  if (pf.draw > 0 && strength !== "monster") call = Math.min(0.95, call + cfg.postflop.drawCallBonus * pf.draw);
+  // 河牌没有后续牌，不再有听牌加成（否则高牌会因「幽灵听牌」大量抓诈）
+  if (pf.draw > 0 && strength !== "monster" && obs.street !== "river") call = Math.min(0.95, call + cfg.postflop.drawCallBonus * pf.draw);
   // 过牌加注破绽：本街先过过牌再面对下注时几乎不加注
   if (ctx.checkedEarlier) raise *= cfg.postflop.checkRaiseFactor;
 

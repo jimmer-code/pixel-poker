@@ -317,7 +317,6 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
       </div>
       {!side ? (
         <>
-          {sheetOpen ? <div className="sheet-scrim" onClick={() => setSheetOpen(false)} /> : null}
           <div className={`sheet${sheetOpen ? " is-open" : ""}`} data-expanded={sheetOpen}>
             <button type="button" className="sheet-grab" aria-label="收起" onClick={() => setSheetOpen(false)} />
             <div className="sheet-body">{coach}</div>

@@ -126,7 +126,18 @@ function topAction(spot: Advice["spot"]): ActionStat | null {
  * freqBar 的紧凑图例仍用原始 actionLabel。
  */
 function talkLabel(a: StrategyActionView): string {
-  return actionLabel(a).replace(/^下注 (\d+(?:\.\d+)?)%$/, "下注 $1% 底池");
+  return bbLabel(actionLabel(a)).replace(/^下注 (\d+(?:\.\d+)?)%$/, "下注 $1% 底池");
+}
+
+/**
+ * 当前这次 explain()/explainDecision() 的大盲（筹码）。两个入口都是同步函数，
+ * 进入时设置，用来把「加注到 250」这类定数额念成「加注到 2.5bb」（和牌桌同一口径）。
+ */
+let labelBigBlind = 0;
+
+function bbLabel(label: string): string {
+  if (labelBigBlind <= 0) return label;
+  return label.replace(/到 (\d+)$/, (_m, n: string) => `到 ${Math.round((Number(n) / labelBigBlind) * 10) / 10}bb`);
 }
 
 /**
@@ -257,12 +268,15 @@ function pickMantra(data: ExplainData, c: MantraCtx): { id: string; text: string
 // ---------------------------------------------------------------------------
 
 function freqBarOf(spot: Advice["spot"]): Explanation["freqBar"] {
+  const bb = Math.max(1, spot.bigBlind);
   return spot.actions.map((s) => ({
     action: s.action,
     kind: s.action.kind,
-    label: actionLabel(s.action),
+    // 图例里的定数额（「加注到 450」）换成 bb，和牌桌/按钮同一口径
+    label: actionLabel(s.action).replace(/到 (\d+)$/, (_m, n: string) => `到 ${Math.round((Number(n) / bb) * 10) / 10}bb`),
     freq: s.freq,
     ev: s.ev,
+    evBb: s.ev === null ? null : s.ev / bb,
   }));
 }
 
@@ -362,6 +376,7 @@ export function explain(advice: Advice, obs: Observation, opts: ExplainOptions =
   const spot = advice.spot;
   const mode = opts.mode ?? "simple";
   const pro = mode === "pro";
+  labelBigBlind = opts.bigBlind ?? obs.bigBlind;
   const ctx = makeCtx(data, { ...opts, bigBlind: opts.bigBlind ?? obs.bigBlind });
   const hole = obs.holeCards;
   const rng = opts.rng ?? defaultRng(obs);
@@ -844,6 +859,7 @@ export function explainDecision(
   const heroFreq = match.stats.reduce((s, x, i) => s + x.freq * (match.weights[i] ?? 0), 0);
   const inMix = gr.mixed && match.stats.length === 1 && heroFreq >= grading.mixedMinFreq;
 
+  labelBigBlind = opts.bigBlind ?? obs.bigBlind;
   const nums = new NumberBag(opts.bigBlind ?? obs.bigBlind);
   const best = topAction(spot);
   const src = `grade() · ${spot.source}`;
@@ -910,9 +926,9 @@ export function explainDecision(
     heroAction: {
       kind,
       ...(pa.to !== undefined ? { to: pa.to } : {}),
-      label: actionLabel({ kind, to: pa.to }),
+      label: bbLabel(actionLabel({ kind, to: pa.to })),
     },
-    bestLabel: best ? actionLabel(best.action) : "",
+    bestLabel: best ? bbLabel(actionLabel(best.action)) : "",
     reason,
     evLossBb100,
     evLossPotPct,

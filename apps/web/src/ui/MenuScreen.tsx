@@ -7,6 +7,10 @@ import { dueSpots, listDecisionLogs } from "../training/store";
 import { LeakReport } from "../training/LeakReport";
 import type { DecisionLog } from "../training/types";
 import { readDailyProgress, type DailyStep } from "../training/DailyScreen";
+import { listHandRecords, type HandRecord } from "../review/record";
+import { heroNet } from "../review/steps";
+import { Card } from "../table/Card";
+import { signedBb } from "../table/format";
 import "./menu.css";
 
 interface Props {
@@ -15,7 +19,9 @@ interface Props {
   onSettings: () => void;
   onLearn: () => void;
   onPractice: (focusConceptIds?: string[]) => void;
-  onAbility: () => void;
+  onWrongbook: () => void;
+  /** 打开某一手的复盘（listHandRecords 的下标，最新 = 0）。 */
+  onReviewHand?: (index: number) => void;
   onHandbook: () => void;
   onOnline: () => void;
   onAbout: () => void;
@@ -26,7 +32,7 @@ interface Props {
 const TRUSTED = new Set(["L1", "L2", "L3"]);
 const lossOf = (row: DecisionLog): number => row.evLossBb ?? (row.grade === "blunder" ? 1.5 : row.grade === "mistake" ? 0.5 : 0);
 
-export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, onAbility, onHandbook, onOnline, onAbout, onReview, onlineUnavailable = false }: Props) {
+export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, onWrongbook, onReviewHand, onHandbook, onOnline, onAbout, onReview, onlineUnavailable = false }: Props) {
   const [roster, setRoster] = useState<TableRoster>(() => loadTableRoster());
   const [resetStacksEachHand, setResetStacksEachHand] = useState(loadResetStacksEachHand);
   const [picking, setPicking] = useState(false);
@@ -73,16 +79,17 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, 
           <Trend logs={logs} />
         </div>
         <LeakReport logs={logs} onPractice={onPractice} />
+        <RecentHands onOpen={onReviewHand ?? (() => onReview())} onAll={onReview} />
         <nav className="hm-nav" aria-label="训练工具">
           <button type="button" data-testid="start-game" onClick={() => setPicking(true)}><b>自由桌</b><span>和 5 个风格 AI 打</span></button>
           <button type="button" data-testid="open-practice" onClick={() => onPractice()}><b>快练</b><span>一题一个决策</span></button>
           <button type="button" data-testid="open-review" onClick={onReview}><b>复盘</b><span>整手放回桌上重放</span></button>
-          <button type="button" data-testid="open-ability" onClick={onAbility}><b>错题本</b><span>{due ? `${due} 题待复习` : "能力和错题"}</span></button>
+          <button type="button" data-testid="open-wrongbook" onClick={onWrongbook}><b>错题本</b><span>{due ? `${due} 题待复习` : "做错的局面再练"}</span></button>
           <button type="button" data-testid="open-handbook" onClick={onHandbook}><b>手册</b><span>赔率、范围、牌面</span></button>
           <a data-testid="open-calc" href="/calc.html"><b>算牌器</b><span>胜率、心算、速查</span></a>
         </nav>
         <footer className="hm-foot">
-          <button type="button" data-testid="open-learn" onClick={onLearn}>旧题库</button>
+          <button type="button" data-testid="open-learn" onClick={onLearn}>训练营 · 我的能力</button>
           <button type="button" data-testid="open-online" onClick={onOnline}>联机对战</button>
           <button type="button" data-testid="open-about" onClick={onAbout}>关于 · 致谢</button>
         </footer>
@@ -105,7 +112,7 @@ function Today({ step, hands, due, onDaily }: { step: DailyStep; hands: number; 
   const at = DAILY_STEPS.findIndex((s) => s.id === step);
   const started = at > 0 || hands > 0;
   const vis = [
-    <span className="hm-vis" key="w">{[0, 1].map((i) => <i key={i} className="hm-vis-card" />)}</span>,
+    <span className="hm-vis hm-vis-cards" key="w" aria-hidden="true"><Card card={null} /><Card card={null} /></span>,
     <span className="hm-vis" key="l">{Array.from({ length: 8 }, (_, i) => <i key={i} className={`hm-vis-dot${i < 3 ? " on" : ""}`} />)}</span>,
     <span className="hm-vis" key="h"><i className="hm-vis-felt" /></span>,
     <span className="hm-vis" key="s">{[10, 18, 14, 24].map((h, i) => <i key={i} className="hm-vis-bar" style={{ height: h }} />)}</span>,
@@ -174,6 +181,36 @@ function Trend({ logs }: { logs: DecisionLog[] | null }): ReactNode {
           ) : null}
         </>
       )}
+    </section>
+  );
+}
+
+/** 最近几手：底牌 + 输赢，点开直接复盘（填满桌面首页下方的空白，也是最常用的回看入口）。 */
+function RecentHands({ onOpen, onAll }: { onOpen: (index: number) => void; onAll: () => void }): ReactNode {
+  const [records] = useState<HandRecord[]>(() => {
+    try {
+      return listHandRecords().slice(0, 6);
+    } catch {
+      return [];
+    }
+  });
+  if (records.length === 0) return null;
+  return (
+    <section className="hm-recent" data-testid="recent-hands">
+      <div className="hm-sec-h"><h3>最近几手</h3><button type="button" className="hm-recent-all" onClick={onAll}>全部复盘 →</button></div>
+      <div className="hm-recent-row">
+        {records.map((r, i) => {
+          const net = heroNet(r) / Math.max(1, r.history.config.bigBlind);
+          const cards = r.history.holeCards[r.heroSeat];
+          return (
+            <button type="button" key={`${r.savedAt}-${r.history.id}`} className="hm-recent-hand" data-testid={`recent-hand-${i}`} onClick={() => onOpen(i)}>
+              <span className="pt-cardrow">{cards ? cards.map((c) => <Card key={c} card={c} />) : null}</span>
+              <span className={`hm-recent-net ${net > 0 ? "is-up" : net < 0 ? "is-down" : ""}`}>{signedBb(net)}<small>bb</small></span>
+              <span className="hm-recent-go">复盘</span>
+            </button>
+          );
+        })}
+      </div>
     </section>
   );
 }

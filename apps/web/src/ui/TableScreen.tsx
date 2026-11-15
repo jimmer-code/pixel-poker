@@ -44,6 +44,7 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
   const [l2Revealed, setL2Revealed] = useState(false);
   const [frozen, setFrozen] = useState<Frozen | null>(null);
   const [amount, setAmount] = useState(0);
+  const [rejected, setRejected] = useState<string | null>(null);
   const lastBoard = useRef(0);
 
   useEffect(() => {
@@ -71,6 +72,7 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
     if (decisionKey === null) return;
     setFrozen((f) => (f && `${f.handId}:${f.at}` === decisionKey ? f : null));
     setL2Revealed(false);
+    setRejected(null);
     if (view.legal?.betRange) setAmount(view.legal.betRange.min);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [decisionKey]);
@@ -84,8 +86,14 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
 
   const choose = (choice: Choice): void => {
     if (!view.waitingForHero) return;
+    // 先交给引擎，接受了才冻结按钮；被拒绝时留一行提示，按钮保持可点，牌局不会卡住。
+    const ok = controller.act(choice.action);
+    if (!ok) {
+      setRejected(`「${choice.label}」现在不合法，换一个动作`);
+      return;
+    }
+    setRejected(null);
     setFrozen({ handId: view.handId, at: eventCount, choices: liveChoices, key: choice.key, revealed: liveChoices.some((c) => c.freq !== null) });
-    controller.act(choice.action);
   };
 
   const result = view.phase === "hand-end" ? view.result : null;
@@ -122,6 +130,7 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
         <span className="muted">{result.byFold ? "没到摊牌" : "摊牌"}</span>
         <span className="bar-sp" />
         <button type="button" className="ap-chip" data-testid="review-this-hand" onClick={() => globalThis.dispatchEvent(new CustomEvent(OPEN_REVIEW_EVENT))}>复盘这手</button>
+        <button type="button" className="ap-chip is-on" data-testid="next-hand" onClick={() => controller.nextHand()}>下一手 →</button>
       </div>
     );
   } else {
@@ -183,7 +192,6 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
 
       {!side ? (
         <>
-          {sheetOpen ? <div className="sheet-scrim" onClick={() => setSheetOpen(false)} /> : null}
           <div className={`sheet${sheetOpen ? " is-open" : ""}`} data-testid="coach-drawer" data-expanded={sheetOpen}>
             <button type="button" className="sheet-grab" aria-label="收起" onClick={() => setSheetOpen(false)} />
             <div className="sheet-body">{coach}</div>
@@ -204,6 +212,7 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
         </div>
       ) : null}
 
+      {rejected ? <div className="error-banner" role="alert" data-testid="illegal-action">{rejected}</div> : null}
       {view.errors.length > 0 ? <div className="error-banner" data-testid="error-banner">错误 {view.errors.length}：{view.errors[view.errors.length - 1]}</div> : null}
 
       {view.done ? (
@@ -232,6 +241,7 @@ function AssistSwitch({ assist, auto, onAssist }: { assist: AssistLevel; auto: b
   ];
   return (
     <span className="seg2" role="group" aria-label="提示" data-testid="assist-switch" data-assist={assist} data-assist-mode={auto ? "auto" : "manual"}>
+      <span className="seg2-label" aria-hidden="true">提示</span>
       {items.map((item) => (
         <button
           key={item.id}

@@ -32,6 +32,8 @@ export interface RangeCompareProps {
   /** 没有逐组合策略时隐藏「范围优势」（那是按动作配比算的，权重-only 算不出来）。 */
   hideAggression?: boolean;
   testid?: string;
+  /** 大盲（筹码）：动作金额按 bb 显示。 */
+  bigBlind?: number;
 }
 
 function totalCombos(buckets: readonly TierBucket[]): number {
@@ -72,6 +74,7 @@ export function RangeCompare({
   actions,
   hideAggression = false,
   testid = "viz-compare",
+  bigBlind,
 }: RangeCompareProps): ReactNode {
   const keys = left.buckets
     .map((b) => b.key)
@@ -159,12 +162,13 @@ export function RangeCompare({
             board={board}
             mode={mode}
             actions={actions}
+            {...(bigBlind ? { bigBlind } : {})}
           />
           <div className="vz-tier-table" data-testid="viz-tier-table">
             <div className="vz-tt-head">
               <span>档位</span>
-              <span>{left.label}</span>
-              <span>{right.label}</span>
+              <span>{left.label}<small> 组合数 · 动作配比</small></span>
+              <span>{right.label}<small> 组合数 · 动作配比</small></span>
             </div>
             {keys.map((k) => {
               const a = left.buckets.find((b) => b.key === k);
@@ -173,12 +177,12 @@ export function RangeCompare({
                 <div className="vz-tt-row" key={k}>
                   <span>{a?.label ?? b?.label ?? k}</span>
                   <span>
-                    {combosText(a?.combos ?? 0)}
-                    <small>{mixText(a?.mix, actions, mode)}</small>
+                    <b>{combosText(a?.combos ?? 0)}</b> 组合
+                    {a?.mix ? <small className="vz-tt-mix">{mixText(a.mix, actions, mode, bigBlind)}</small> : null}
                   </span>
                   <span>
-                    {combosText(b?.combos ?? 0)}
-                    <small>{mixText(b?.mix, actions, mode)}</small>
+                    <b>{combosText(b?.combos ?? 0)}</b> 组合
+                    {b?.mix ? <small className="vz-tt-mix">{mixText(b.mix, actions, mode, bigBlind)}</small> : null}
                   </span>
                 </div>
               );
@@ -194,6 +198,7 @@ function mixText(
   mix: readonly number[] | null | undefined,
   actions: readonly StrategyActionView[],
   mode: "simple" | "pro",
+  bigBlind?: number,
 ): string {
   if (!mix) return "";
   const parts: string[] = [];
@@ -201,9 +206,9 @@ function mixText(
     const v = mix[i] ?? 0;
     const a = actions[i];
     if (!a || v <= 0.02) continue;
-    parts.push(`${actionName(a)} ${freqText(v, mode)}`);
+    parts.push(`${actionName(a, bigBlind)} ${freqText(v, mode)}`);
   }
-  return parts.length ? ` ${parts.join(" · ")}` : "";
+  return parts.join(" · ");
 }
 
 function EquityPanel({
@@ -212,12 +217,14 @@ function EquityPanel({
   board,
   mode,
   actions,
+  bigBlind,
 }: {
   left: RangeCompareSide;
   right: RangeCompareSide;
   board: readonly Card[];
   mode: "simple" | "pro";
   actions: readonly StrategyActionView[];
+  bigBlind?: number;
 }): ReactNode {
   const key = useMemo(
     () => equityCacheKey(left.range, right.range, board),
@@ -334,7 +341,7 @@ function EquityPanel({
         {actions.map((a, i) => (
           <span key={i}>
             <i className={actionClass(a)} />
-            {actionName(a)}
+            {actionName(a, bigBlind)}
           </span>
         ))}
       </div>

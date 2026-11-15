@@ -20,7 +20,7 @@ export function Handbook({ meta, volume, initialSection, onOpenVolume, onProgres
         <div className="learn-section-head">
           <div>
             <h2 className="learn-h2">扑克手册</h2>
-            <p className="learn-sub">7 册，从底池赔率到剥削。术语会从 HUD / 点评 / 复盘跳到对应页。</p>
+            <p className="learn-sub">7 册，从底池赔率到剥削。术语会从教练点评、复盘和专业视图跳到对应页。</p>
           </div>
           <span className="learn-tag">Markdown · docs/handbook</span>
         </div>

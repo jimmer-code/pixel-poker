@@ -419,6 +419,18 @@ export function suggestActionL4(
       if (freqs.has(k)) freqs.set(k, freqs.get(k)! * v);
     }
   }
+  // 合法性：面对下注不能过牌（并到跟注）；无人下注时没有跟注/弃牌（并到过牌）。
+  const merge = (from: string, to: string): void => {
+    const v = freqs.get(from);
+    if (v === undefined) return;
+    freqs.delete(from);
+    freqs.set(to, (freqs.get(to) ?? 0) + v);
+  };
+  if (facing === "bet") merge("check", "call");
+  else {
+    merge("call", "check");
+    merge("fold", "check");
+  }
   // 归一化：清零负值、缩放和为 1
   for (const [k, v] of freqs) if (v <= 0) freqs.delete(k);
   let sum = 0;

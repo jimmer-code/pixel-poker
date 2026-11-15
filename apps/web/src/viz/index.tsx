@@ -1,18 +1,19 @@
-// 专业视图（PLAN 6.5.1 第③层 / 6.5.7 拍板）：T-30 实现，T-29 的 HUD「专业视图」按钮打开它。
+// 专业视图（PLAN 6.5.1 第③层 / 6.5.7 拍板）：教练栏的「专业视图」按钮打开它。
 // 内容：13×13 范围热力图（当前手牌高亮、点格看组合频率/EV）、简明档位条、
 // 范围对比（简明档位对照 / 专业权益分布）。
 // 数据只来自 advice（rangeStrategy、ranges）；牌力来自 @pp/evaluator；不自己求解。
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Advice } from "@pp/advisor";
 import type { Observation } from "@pp/engine";
-import { handClassOf, type Card, type HandClass, type WeightedCombo } from "@pp/evaluator";
+import { handClassOf, seededRng, type Card, type HandClass, type WeightedCombo } from "@pp/evaluator";
 import type { ExplainMode } from "@pp/explain";
 import { RangeHeatmap } from "./RangeHeatmap";
 import { RangeCompare, type RangeCompareSide } from "./RangeCompare";
 import { classCellsFromRange, classMapOf, type ClassMap } from "./ranges";
 import { tierBuckets, type TierBucket } from "./tiers";
 import { cardText } from "./format";
-import { preflopEquityTable } from "./preflopEquity";
+import { fmtBb } from "../table/format";
+import { ensurePreflopEquityTable, preflopEquityTable } from "./preflopEquity";
 import { ensureExplainData } from "./explainData";
 import "./viz.css";
 
@@ -75,6 +76,17 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
   // 浮层自己也能切换简明/专业（PLAN 6.5.1「每个面板也可以单独展开或收起」）；
   // 初值跟随打开时的全局模式。
   const [panelMode, setPanelMode] = useState<ExplainMode>(mode);
+  // 翻前档位要用「对随机手牌的胜率」表：第一次打开时在后台算好（约 65ms），算完重新分档。
+  // 以前浮层不触发计算，翻前范围会全部落进「弱牌」一档（2026-11-15 试玩）。
+  const [preflopReady, setPreflopReady] = useState(() => preflopEquityTable() !== null);
+  useEffect(() => {
+    if (preflopReady || obs.board.length >= 3) return;
+    let alive = true;
+    void ensurePreflopEquityTable(seededRng(20261114)).then(() => alive && setPreflopReady(true));
+    return () => {
+      alive = false;
+    };
+  }, [preflopReady, obs.board.length]);
   const opponentSeat = opponentSeatOf(obs);
   const heroSeat = obs.seat;
   const board = obs.board;
@@ -109,9 +121,9 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
       );
     }
     return bucketsOf(heroRange, board);
-  }, [advice, actions.length, board, heroRange]);
+  }, [advice, actions.length, board, heroRange, preflopReady]);
 
-  const oppBuckets = useMemo(() => bucketsOf(oppRange, board), [oppRange, board]);
+  const oppBuckets = useMemo(() => bucketsOf(oppRange, board), [oppRange, board, preflopReady]);
 
   const compareLeft: RangeCompareSide = {
     label: `你（${seatName(obs, heroSeat)}）`,
@@ -124,7 +136,8 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
     buckets: oppBuckets,
   };
 
-  const handle: string = advice.layer === "L4" || advice.approx ? "启发式近似" : "求解器";
+  const handle = sourceLabel(advice, board.length);
+  const bb = Math.max(1, obs.bigBlind);
 
   return (
     <div
@@ -139,9 +152,8 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
         <header className="vz-head">
           <div className="vz-head-left">
             <b>专业视图</b>
-            <span className="vz-tag">PLAN 6.5.1 ③</span>
-            <span className="vz-tag" data-testid="pro-overlay-layer">
-              {advice.layer} · {handle}
+            <span className="vz-tag" data-testid="pro-overlay-layer" data-layer={advice.layer}>
+              {handle}
             </span>
           </div>
           <div className="vz-head-right">
@@ -185,7 +197,7 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
               <b>—</b>
             )}
           </span>
-          <span>底池 {obs.pot}</span>
+          <span>底池 {fmtBb(obs.pot, bb)}bb</span>
           <span>牌面 {board.length > 0 ? board.map(cardText).join(" ") : "—"}</span>
           <span className="vz-muted">{streetLabel(obs.street)}</span>
         </div>
@@ -231,6 +243,7 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
               simpleBuckets={heroBuckets}
               {...(panelMode === "simple" ? { onShowPro: () => setPanelMode("pro") } : {})}
               title="13×13 范围热力图"
+              bigBlind={bb}
             />
           ) : (
             <RangeCompare
@@ -242,12 +255,21 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
               {...(heroBuckets.some((b) => b.mix !== null) && oppBuckets.some((b) => b.mix !== null)
                 ? {}
                 : { hideAggression: true })}
+              bigBlind={bb}
             />
           )}
         </div>
       </div>
     </div>
   );
+}
+
+/** 策略来源的白话标签（不暴露 L1–L4 内部编号）。 */
+function sourceLabel(advice: Advice, boardLen: number): string {
+  if (advice.layer === "L4") return "启发式近似";
+  if (advice.layer === "L1" || boardLen < 3) return advice.approx ? "翻前表 · 近似" : "翻前表";
+  if (advice.layer === "L2") return advice.approx ? "翻牌解库 · 近似" : "翻牌解库";
+  return advice.approx ? "实时求解 · 近似" : "实时求解";
 }
 
 function streetLabel(street: Observation["street"]): string {

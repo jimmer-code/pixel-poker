@@ -62,3 +62,7 @@
 .cz-modal-head { display: flex; justify-content: space-between; align-items: center; }
 .cz-modal-head button { font-size: 22px; width: 36px; height: 36px; }
 .cz-modal-big { font-family: var(--font-num); font-size: 30px; font-weight: 700; }
+
+/* 触控目标 ≥ 44px */
+.cz-seg button { min-height: 44px; }
+.cz-why > .cz-link { min-height: 44px; }

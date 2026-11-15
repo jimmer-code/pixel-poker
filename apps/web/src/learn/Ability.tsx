@@ -40,7 +40,9 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
   const rootId = group?.roots[0] ?? group?.id ?? "";
   const tier = assistTier(state, rootId);
   const manual = state.assist.manual[rootId] !== undefined;
-  const groupScore = slices.find((s) => s.id === group?.id)?.score ?? 0;
+  const groupSlice = slices.find((s) => s.id === group?.id);
+  const groupScore = groupSlice?.score ?? 0;
+  const groupTested = (groupSlice?.samples ?? 0) > 0;
 
   return (
     <div className="learn-ability" data-testid="ability">
@@ -71,7 +73,7 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
               <h3>{group?.label ?? "—"}</h3>
             </div>
             <div className="learn-ability-score">
-              <b>{Math.round(groupScore)}</b>
+              <b>{groupTested ? Math.round(groupScore) : "—"}</b>
               <span>/ 100</span>
             </div>
           </div>
@@ -112,11 +114,13 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
             {nodes.map((n) => {
               const score = masteryOf(state, n.id, ctx);
               const t = assistTier(state, n.id);
+              const sub = conceptSubtree(CONCEPTS, n.id);
+              const tested = state.mastery.events.some((e) => e.conceptIds.some((c) => sub.has(c)));
               return (
                 <li key={n.id} className="learn-concept" data-testid={`concept-${n.id}`}>
                   <div className="learn-concept-line">
                     <span className="learn-concept-name">{conceptName(n.name)}</span>
-                    <span className="learn-concept-score">{Math.round(score)}</span>
+                    <span className="learn-concept-score">{tested ? Math.round(score) : "未测"}</span>
                     <span className="learn-concept-tier" title="当前辅助档位">
                       {t}
                     </span>
@@ -147,7 +151,7 @@ function Radar({
   selected,
   onSelect,
 }: {
-  slices: { id: string; label: string; score: number }[];
+  slices: { id: string; label: string; score: number; samples: number }[];
   selected: string;
   onSelect: (id: string) => void;
 }): ReactNode {
@@ -211,7 +215,7 @@ function Radar({
             data-testid={`ability-group-${s.id}`}
             role="button"
             tabIndex={0}
-            aria-label={`${s.label} ${Math.round(s.score)} 分`}
+            aria-label={s.samples > 0 ? `${s.label} ${Math.round(s.score)} 分` : `${s.label} 未测`}
             style={{ cursor: "pointer" }}
             onClick={() => onSelect(s.id)}
             onKeyDown={(e) => {
@@ -230,7 +234,7 @@ function Radar({
               {s.label}
             </text>
             <text x={lx} y={ly + 14} textAnchor={anchor} fontSize="12" fill="#a49e91">
-              {Math.round(s.score)}
+              {s.samples > 0 ? Math.round(s.score) : "未测"}
             </text>
           </g>
         );

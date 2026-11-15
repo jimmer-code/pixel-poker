@@ -150,9 +150,13 @@ export function App() {
             setPracticeSpotIds([]);
             setScreen("practice");
           }}
-          onAbility={() => {
-            setLearnTab("ability");
+          onWrongbook={() => {
+            setLearnTab("wrongbook");
             setScreen("learn");
+          }}
+          onReviewHand={(index) => {
+            setReviewIndex(index);
+            setScreen("review");
           }}
           onHandbook={() => {
             setLearnTab("handbook");

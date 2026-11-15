@@ -44,11 +44,12 @@ test("Art Deco 字阶与移动端可读字号守门：首页、每日训练、�
   await assertSalonTypeScale(page, "table");
   await page.getByTestId("back-menu").click();
 
-  await page.getByTestId("open-ability").click();
+  await page.getByTestId("open-wrongbook").click();
+  await page.getByTestId("wrongbook").waitFor();
+  await assertSalonTypeScale(page, "wrongbook");
+  await page.getByTestId("tab-ability").click();
   await page.getByTestId("ability").waitFor();
   await assertSalonTypeScale(page, "ability");
-  await page.getByTestId("tab-wrongbook").click();
-  await assertSalonTypeScale(page, "wrongbook");
   await page.getByTestId("learn-exit").click();
 
   await page.getByTestId("open-handbook").click();

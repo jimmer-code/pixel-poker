@@ -1,7 +1,7 @@
 // 动作按钮（PLAN 10.1）：GTO 的答案直接长在按钮上——按钮按频率填色，最常选的标 ★，
 // 下面一行写这个动作比最佳少赚多少。实战、快练、联机共用。
 import { useEffect, useState, type ReactNode } from "react";
-import type { Choice } from "./choices";
+import { NEED_SEP, type Choice } from "./choices";
 import "./pad.css";
 
 export interface Sizer {
@@ -115,7 +115,7 @@ export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disable
               <span className="ap-fill" style={{ width: reveal && choice.freq !== null ? `${Math.round(freq * 100)}%` : "0%" }} />
               <span className="ap-key">{KEY_HINT[choice.kind]}</span>
               <span className="ap-label">{isArmed ? "确认全下" : choice.label}</span>
-              <span className="ap-detail">{choice.detail || " "}</span>
+              <span className="ap-detail">{detailParts(choice)}</span>
               {reveal && choice.freq !== null ? (
                 <>
                   <span className="ap-freq">{Math.round(freq * 100)}%</span>
@@ -156,4 +156,12 @@ export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disable
       ) : null}
     </div>
   );
+}
+
+/** 跟注的副标签「金额 · 需 xx%」：胜率那段单独包一层，窄屏时隐藏，免得和频率挤在一起。 */
+function detailParts(choice: Choice): ReactNode {
+  if (!choice.detail) return " ";
+  if (choice.kind !== "call" || !choice.detail.includes(NEED_SEP)) return choice.detail;
+  const [amount, need] = choice.detail.split(NEED_SEP);
+  return <>{amount}<span className="ap-need" title="跟注需要的胜率（底池赔率）">{NEED_SEP}{need}</span></>;
 }

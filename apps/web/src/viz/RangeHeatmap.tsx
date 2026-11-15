@@ -10,13 +10,13 @@ import {
   actionLetter,
   actionName,
   actionShort,
-  chipsText,
+  evText,
   combosText,
   freqText,
   pct,
   signedChips,
 } from "./format";
-import { TIER_NOTE, type TierBucket } from "./tiers";
+import { tierNoteFor, type TierBucket } from "./tiers";
 import type { ClassCell, ClassMap } from "./ranges";
 
 const GUIDE_KEY = "pp.viz.guide.heatmap.v1";
@@ -72,6 +72,8 @@ export interface HeatmapProps {
   /** 简明模式底部的「切到专业看完整 13×13」（可选）。 */
   onShowPro?: () => void;
   testid?: string;
+  /** 大盲（筹码）：金额和 EV 按 bb 显示。 */
+  bigBlind?: number;
 }
 
 export function RangeHeatmap({
@@ -86,6 +88,7 @@ export function RangeHeatmap({
   onTierClick,
   onShowPro,
   testid = "viz-heatmap",
+  bigBlind,
 }: HeatmapProps): ReactNode {
   const [selected, setSelected] = useState<HandClass | null>(heroClass ?? null);
   const [hover, setHover] = useState<HandClass | null>(null);
@@ -142,7 +145,7 @@ export function RangeHeatmap({
                       key={i}
                       className={actionClass(a)}
                       style={{ width: `${v * 100}%` }}
-                      title={`${actionName(a)} ${freqText(v, mode)}`}
+                      title={`${actionName(a, bigBlind)} ${freqText(v, mode)}`}
                     />
                   );
                 })}
@@ -150,7 +153,7 @@ export function RangeHeatmap({
               <span className="vz-tier-n">{combosText(t.combos)} 组</span>
             </button>
           ))}
-          <p className="vz-note">{TIER_NOTE}</p>
+          <p className="vz-note">{tierNoteFor(simpleBuckets)}</p>
           {onShowPro ? (
             <button
               type="button"
@@ -181,7 +184,7 @@ export function RangeHeatmap({
                   onFocus={() => setHover(hc)}
                   onBlur={() => setHover(null)}
                   onClick={() => setSelected(hc)}
-                  aria-label={`${hc}${c.inRange ? `，${actions.map((x, i) => `${actionName(x)} ${pct(c.freqs[i] ?? 0)}`).join("，")}` : "，不在范围"}`}
+                  aria-label={`${hc}${c.inRange ? `，${actions.map((x, i) => `${actionName(x, bigBlind)} ${pct(c.freqs[i] ?? 0)}`).join("，")}` : "，不在范围"}`}
                 >
                   {c.inRange ? (
                     <span className="vz-gfill">
@@ -212,6 +215,7 @@ export function RangeHeatmap({
             actions={actions}
             mode={mode}
             hasStrategy={hasStrategy}
+            {...(bigBlind ? { bigBlind } : {})}
           />
         </div>
       ) : (
@@ -244,7 +248,7 @@ export function RangeHeatmap({
         {actions.map((a, i) => (
           <span key={i}>
             <i className={actionClass(a)} />
-            {actionName(a)} <b>{actionLetter(a.kind)}</b>
+            {actionName(a, bigBlind)} <b>{actionLetter(a.kind)}</b>
           </span>
         ))}
         <span>
@@ -261,12 +265,14 @@ function CellDetail({
   actions,
   mode,
   hasStrategy,
+  bigBlind,
 }: {
   hc: HandClass | null;
   cell: ClassCell | null;
   actions: StrategyActionView[];
   mode: "simple" | "pro";
   hasStrategy: boolean;
+  bigBlind?: number;
 }): ReactNode {
   if (!hc) return null;
   return (
@@ -287,12 +293,12 @@ function CellDetail({
           <div className="vz-cd-actions">
             {actions.map((a, i) => (
               <div className="vz-cd-row" key={i}>
-                <span className="vz-cd-name">{actionName(a)}</span>
+                <span className="vz-cd-name">{actionName(a, bigBlind)}</span>
                 <span className="vz-cd-bar">
                   <i className={actionClass(a)} style={{ width: `${(cell.freqs[i] ?? 0) * 100}%` }} />
                 </span>
                 <span className="vz-cd-freq">{freqText(cell.freqs[i] ?? 0, mode)}</span>
-                <span className="vz-cd-ev">{cell.evs ? chipsText(cell.evs[i] ?? 0) : "—"}</span>
+                <span className="vz-cd-ev">{cell.evs ? evText(cell.evs[i] ?? 0, bigBlind) : "—"}</span>
               </div>
             ))}
           </div>
@@ -306,7 +312,7 @@ function CellDetail({
                     {actions
                       .map((a, i) => `${actionShort(a)} ${pct(c.freqs[i] ?? 0)}`)
                       .join(" · ")}
-                    {c.evs ? ` · EV ${chipsText(weightedEv(c.evs, c.freqs))}` : ""}
+                    {c.evs ? ` · EV ${evText(weightedEv(c.evs, c.freqs), bigBlind)}` : ""}
                   </span>
                 ))}
               </div>

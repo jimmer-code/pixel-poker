@@ -53,6 +53,16 @@ export const TIER_LABEL: Record<TierKey, string> = {
 export const TIER_NOTE =
   "成手牌按 @pp/evaluator 的牌型分档：顺子及以上=超强牌，三条/两对=强牌，一对拆成顶对（含超对）和对中及以下；还没成牌但有同花/顺子听牌=听牌，其余=空气。";
 
+/** 翻前档位口径。 */
+export const PREFLOP_TIER_NOTE =
+  "翻前还没有公共牌：按这类起手牌对随机手牌的胜率分档（≥70% 超强、≥62% 强、≥55% 中等、≥47% 边缘，其余弱牌）。";
+
+/** 按档位桶选口径说明：翻前桶用翻前说明，翻后用牌型说明。 */
+export function tierNoteFor(buckets: readonly { key: TierKey }[]): string {
+  const preflopOnly = new Set<string>(["premium", "medium", "marginal", "weak"]);
+  return buckets.some((b) => preflopOnly.has(b.key)) ? PREFLOP_TIER_NOTE : TIER_NOTE;
+}
+
 /** 翻前权益 → 档位（阈值是经验值；权益由 @pp/evaluator 对随机手牌算出）。 */
 export function preflopTierOf(equity: number): PreflopTier {
   if (!Number.isFinite(equity)) throw new Error("preflopTierOf: equity must be finite");

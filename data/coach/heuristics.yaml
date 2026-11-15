@@ -111,11 +111,19 @@ rules:
       reason: giveup.weak
   # 12. 低 SPR：顶对级别（权益过半）直接全下
   - id: spr-low-jam
-    note: 低 SPR 强牌别慢打，直接全下
-    when: { sprBelow: 1.5, equityAtLeast: 0.55 }
+    note: 低 SPR 强牌别慢打，直接全下（无人下注：偶尔过牌）
+    when: { facing: none, sprBelow: 1.5, equityAtLeast: 0.55 }
     effect:
       reset: true
       setFreq: { allin: 0.8, check: 0.2 }
+      suggest: allin
+      reason: spr.low
+  - id: spr-low-jam-facing
+    note: 低 SPR 强牌面对下注：以全下为主，偶尔跟注（不能过牌）
+    when: { facing: bet, sprBelow: 1.5, equityAtLeast: 0.55 }
+    effect:
+      reset: true
+      setFreq: { allin: 0.8, call: 0.2 }
       suggest: allin
       reason: spr.low
   # 13. 低 SPR：弱牌面对下注直接弃牌

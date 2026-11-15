@@ -47,7 +47,7 @@ templates:
   pf.pos: "你在 {s:pos}，{s:situation}。"
   pf.table.pure: "查 {s:tableTitle}：这手牌 {n:freqTop} 是{s:topLabel}。"
   pf.table.mixed: "查 {s:tableTitle}：这手牌 {n:freqTop} 是{s:topLabel}、{n:freqSecond} 是{s:secondLabel}。"
-  pf.note: "翻前表只有频率没有 EV，不给 EV 数字。"
+  pf.note: "翻前表只给频率、不给 EV：频率高说明这手牌在这个位置的范围里，接近 0 说明后面还有人要行动、它翻牌后太难打，不值得进池。"
 
   # ---------- L4 启发式 ----------
   l4.note: "这个局面没有精确的求解结果（{s:why}），下面是启发式近似建议，不给求解器数字。"
@@ -72,7 +72,7 @@ templates:
   r.pa.evCheck: "{s:checkLabel}平均每次比{s:betLabel}多赚约 {n:evDiff} 筹码。"
   r.pa.evClose: "{s:betLabel}和{s:checkLabel}赚得差不多，混合着打。"
   r.pa.freq: "策略以{s:top}为主。"
-  r.pf.table: "这手牌在 {s:pos} 的表里 {n:freqTop} 是{s:topLabel}——翻前表没有 EV，只有频率。"
+  r.pf.table: "这手牌在 {s:pos} 的翻前表里 {n:freqTop} 是{s:topLabel}。"
   r.l4.approx: "启发式近似：{s:why}，不给求解器数字。"
 
   # ---------- headline 拼装 ----------

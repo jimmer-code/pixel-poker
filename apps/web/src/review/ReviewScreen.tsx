@@ -8,7 +8,7 @@ import type { Grade } from "@pp/coach";
 import { ProOverlay } from "../viz";
 import { ensureExplainData } from "../viz/explainData";
 import { explainForHud } from "../hud/explain";
-import { PokerTable } from "../table/PokerTable";
+import { ACT_TEXT, PokerTable } from "../table/PokerTable";
 import { ActionPad } from "../table/ActionPad";
 import { adviceChoices, betContextOf, legalChoices, type Choice } from "../table/choices";
 import { fmtBb } from "../table/format";
@@ -352,7 +352,6 @@ function ReplayView({ record, onBack, onExit }: { record: HandRecord; onBack: ()
         <span className="bar-title">第 {record.history.id} 手</span>
         <span className={`bar-num${net > 0 ? " is-up" : net < 0 ? " is-down" : ""}`} data-testid="review-result">{signed(net, bb)}bb</span>
         <span className="bar-sp" />
-        <button type="button" className="bar-back" data-testid="review-exit" onClick={onExit}>首页</button>
       </header>
       <div className={`play${side ? " has-side" : ""}`}>
         <div className="play-main rv-main">
@@ -469,18 +468,22 @@ function Timeline({
           const d = s.decision !== null ? decisions.find((x) => x.index === s.decision) : undefined;
           const g = d ? gradeOf(d) : null;
           const hero = s.seat === heroSeat;
+          const actor = s.frame.seats.find((x) => x.seat === s.seat);
+          const label = d ? `你的决策 · ${d.actionText}` : `${hero ? "你" : actor?.name ?? "对手"} · ${actor?.lastAct ? ACT_TEXT[actor.lastAct] : "动作"}`;
           return (
             <button
               key={i}
               type="button"
               className={`rv-tl-dot${hero ? " is-hero" : ""}${d ? ` is-dec ${g ? `g-${g}` : "g-none"}` : ""}${cur}${past}`}
               data-testid={d ? `review-dot-${d.index}` : undefined}
-              aria-label={d ? `你的决策 · ${d.actionText}` : "动作"}
+              aria-label={label}
+              title={label}
               onClick={() => onGo(i)}
             />
           );
         })}
       </div>
+      <p className="rv-tl-legend">每个点是一次动作：带颜色的大点是你的决策（颜色 = 评级），小点是其他人；点一下跳到那一步。</p>
     </div>
   );
 }

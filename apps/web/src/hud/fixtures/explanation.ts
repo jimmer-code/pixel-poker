@@ -26,8 +26,8 @@ export const FIXTURE_EXPLANATION: Explanation = {
   headline: "跟注为主，偶尔加注，别弃牌。",
   reason: "15 张 outs 让你的胜算略高于需要的胜算。",
   freqBar: [
-    { action: { kind: "call", to: 150 }, kind: "call", label: "跟注 150", freq: 0.943, ev: 151.022 },
-    { action: { kind: "raise", to: 450 }, kind: "raise", label: "加注到 450", freq: 0.057, ev: 151.519 },
+    { action: { kind: "call", to: 150 }, kind: "call", label: "跟注 150", freq: 0.943, ev: 151.022, evBb: 1.51022 },
+    { action: { kind: "raise", to: 450 }, kind: "raise", label: "加注到 450", freq: 0.057, ev: 151.519, evBb: 1.51519 },
   ],
   mixed: true,
   mantra: { id: "odds.pot-odds", text: "我的胜算 > 需要的胜算 → 可以跟" },

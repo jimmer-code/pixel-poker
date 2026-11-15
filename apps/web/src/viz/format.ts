@@ -4,7 +4,9 @@
 import type { ActionKind, StrategyActionView } from "@pp/coach";
 
 /** 算法动作（StrategyActionView 的 kind）→ 文案。L1 只有 fold/call/raise/allin。 */
-export function actionName(a: StrategyActionView): string {
+export function actionName(a: StrategyActionView, bigBlind?: number): string {
+  // 定数额统一显示成 bb（和牌桌、按钮同一口径）；不给 bigBlind 时按原始筹码。
+  const amt = a.to === undefined ? "" : bigBlind ? `${chipsText(a.to / Math.max(1, bigBlind))}bb` : String(a.to);
   switch (a.kind) {
     case "fold":
       return "弃牌";
@@ -13,9 +15,9 @@ export function actionName(a: StrategyActionView): string {
     case "call":
       return "跟注";
     case "bet":
-      return a.to !== undefined ? `下注 ${a.to}` : "下注";
+      return a.to !== undefined ? `下注到 ${amt}` : a.potPct !== undefined ? `下注 ${Math.round(a.potPct * 100)}%` : "下注";
     case "raise":
-      return a.to !== undefined ? `加注 ${a.to}` : "加注";
+      return a.to !== undefined ? `加注到 ${amt}` : a.potPct !== undefined ? `加注 ${Math.round(a.potPct * 100)}%` : "加注";
     case "allin":
       return "全下";
   }
@@ -94,6 +96,13 @@ export function combosText(n: number): string {
 export function chipsText(n: number): string {
   if (Math.abs(n - Math.round(n)) < 0.05) return String(Math.round(n));
   return (Math.round(n * 10) / 10).toFixed(1);
+}
+
+/** EV 文本：给了 bigBlind 时换成 bb（两位小数），否则按筹码。 */
+export function evText(chips: number, bigBlind?: number): string {
+  if (!bigBlind) return chipsText(chips);
+  const v = chips / Math.max(1, bigBlind);
+  return `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}bb`;
 }
 
 export function signedChips(n: number): string {

@@ -81,8 +81,12 @@ test("review6 牌桌文字与牌面通用间距回归", async ({ page }) => {
     const pre = await audit(page);
     await waitForFlop(page);
     const flop = await audit(page);
-    await page.goto("/?autoplay=5&speed=max&seed=5&hold=showdown");
-    await page.waitForFunction(() => (document.querySelector("[data-testid=board]")?.getAttribute("data-cards") ?? "").split(",").filter(Boolean).length >= 5, undefined, { timeout: 60_000 });
+    // 停在第一个摊牌上；要的是 hero 还在局里的摊牌——AI 打法会随调参变化，所以按顺序试几个种子
+    for (const seed of [5, 6, 7, 8, 9, 10, 11, 12]) {
+      await page.goto(`/?autoplay=30&speed=max&seed=${seed}&hold=showdown`);
+      await page.waitForSelector("[data-testid=result-panel][data-showdown]:not([data-showdown='0'])", { timeout: 60_000 });
+      if (await page.locator("[data-testid=hero-seat] .pt-hole .pt-card").count() === 2) break;
+    }
     const showdown = await audit(page);
     for (const [label, value] of [["preflop", pre], ["flop", flop], ["showdown", showdown]] as const) {
       expect(value.collisions, `${viewport.width} ${label} collisions`).toEqual([]);

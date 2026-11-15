@@ -25,3 +25,7 @@
 }
 .op-stage .pt-hole { display: none; }
 .op-side > * { flex-shrink: 0; }
+
+/* 触控目标 ≥ 44px */
+.op-x { min-height: 44px; }
+.op-toggle { min-height: 44px; }

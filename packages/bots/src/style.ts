@@ -156,8 +156,15 @@ interface PostflopCfg {
   riverBluff: number;
   /** 湿润牌面诈唬加成（疯子专属） */
   wetBluff: number;
-  /** 河牌跟注加成（鱼跟到底 → WTSD 高） */
+  /** 河牌跟注加成（鱼跟到底 → WTSD 高）；加在 riverCall 上。 */
   callDown: number;
+  /**
+   * 河牌面对下注时各强度的跟注率（单独建模，不再借用转牌系数）。
+   * monster 永远不弃（跟注 = 1 − 加注），大注折扣也不作用于 monster。
+   */
+  riverCall: Record<Strength, number>;
+  /** 河牌纯空气跟注上限（再鱼也不会拿空气一直跟大注）。 */
+  riverAirCap: number;
   /** 转牌圈跟注系数（翻牌没弃、转牌顶不住就丢：控 WTSD） */
   turnCallFactor: number;
   /** 鱼：顶对当强牌打 */
@@ -259,7 +266,9 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
       },
       riverBluff: 0.12, // 河牌几乎不诈唬（角色绑定错误）
       wetBluff: 0,
-      callDown: -0.48,
+      callDown: 0,
+      riverCall: { monster: 1, strong: 0.62, medium: 0.3, weak: 0.08, air: 0.01 },
+      riverAirCap: 0.03,
       turnCallFactor: 0.27,
       topPairOvervalue: false,
       chaseDraws: false,
@@ -315,6 +324,8 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
       riverBluff: 0.75,
       wetBluff: 0.3, // 湿面过度诈唬（角色绑定错误）
       callDown: 0,
+      riverCall: { monster: 1, strong: 0.72, medium: 0.48, weak: 0.28, air: 0.12 },
+      riverAirCap: 0.18,
       turnCallFactor: 0.45,
       topPairOvervalue: false,
       chaseDraws: false,
@@ -369,7 +380,9 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
       },
       riverBluff: 0.15,
       wetBluff: 0,
-      callDown: 0.1, // 河牌跟注站：WTSD 高
+      callDown: 0.05, // 河牌跟注站：WTSD 高
+      riverCall: { monster: 1, strong: 0.82, medium: 0.68, weak: 0.45, air: 0.1 },
+      riverAirCap: 0.15,
       turnCallFactor: 0.6,
       topPairOvervalue: true, // 角色绑定错误：顶对当强牌
       chaseDraws: true, // 角色绑定错误：不看赔率追听牌
@@ -422,7 +435,9 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
       },
       riverBluff: 0.4, // 接近平衡的河牌诈唬
       wetBluff: 0.1,
-      callDown: -0.2,
+      callDown: 0,
+      riverCall: { monster: 1, strong: 0.72, medium: 0.42, weak: 0.16, air: 0.03 },
+      riverAirCap: 0.06,
       turnCallFactor: 0.36,
       topPairOvervalue: false,
       chaseDraws: false,
@@ -608,8 +623,11 @@ function analyze(hole: [Card, Card], board: Card[]): Postflop {
   const flushDraw = [...holeSuits].some((s) => suitCnt[s] === 4);
   const sOuts = straightOuts(new Set(all.map(rankIndex)));
   let draw: 0 | 1 | 2 = 0;
-  if (flushDraw || sOuts >= 7) draw = 2;
-  else if (sOuts >= 4) draw = 1;
+  // 河牌（5 张公共牌）没有后续牌，不算听牌：避免「幽灵听牌」把高牌升级去抓诈
+  if (board.length < 5) {
+    if (flushDraw || sOuts >= 7) draw = 2;
+    else if (sOuts >= 4) draw = 1;
+  }
 
   if (strength === "air" && draw === 2) strength = "medium";
   else if (strength === "air" && draw === 1) strength = "weak";
@@ -998,10 +1016,19 @@ export function createStyleBot(opts: {
       // 听牌：鱼不看赔率硬追；其他人按普通加成
       call = clamp01(call + (cfg.chaseDraws ? 0.28 : 0.1) * pf.draw);
     }
-    if (obs.street === "turn") call *= cfg.turnCallFactor; // 转牌顶不住就丢
-    if (isRiver) call = clamp01(call * cfg.turnCallFactor + cfg.callDown + tiltBoost * 0.1);
+    // 转牌顶不住就丢（坚果不丢；强牌只打一半折扣）
+    if (obs.street === "turn" && strength !== "monster") call *= strength === "strong" ? (1 + cfg.turnCallFactor) / 2 : cfg.turnCallFactor;
+    if (isRiver) {
+      // 河牌单独建模：按牌力分档；坚果不弃（跟注 = 1 − 加注）
+      call = strength === "monster"
+        ? 1 - raise
+        : clamp01(cfg.riverCall[strength] + cfg.callDown + tiltBoost * 0.1);
+      // 尺度越大越不敢跟：半池以上每多 1 倍底池跟注率降约 35%
+      if (strength !== "monster") call *= Math.max(0.35, 1 - 0.35 * Math.max(0, ctx.callAmount / Math.max(1, ctx.pot - ctx.callAmount) - 0.5));
+      if (strength === "air") call = Math.min(call, cfg.riverAirCap);
+    }
     // 大注折扣（chaseDraws 的鱼对听牌部分不折扣）
-    if (ctx.callAmount >= cfg.bigBet * ctx.pot && strength !== "monster") {
+    if (ctx.callAmount >= cfg.bigBet * ctx.pot && strength !== "monster" && !isRiver) {
       const factor = cfg.chaseDraws && pf.draw > 0 ? Math.max(cfg.bigBetFactor, 0.85) : cfg.bigBetFactor;
       call *= factor;
       raise *= cfg.bigBetFactor;

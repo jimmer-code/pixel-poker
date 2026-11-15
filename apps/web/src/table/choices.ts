@@ -21,6 +21,9 @@ export interface Choice {
   stat: ActionStat | null;
 }
 
+/** 跟注副标签里金额和「需要胜率」之间的分隔符；ActionPad 按它拆成两段（窄屏只显示金额）。 */
+export const NEED_SEP = " · ";
+
 const KIND_LABEL: Record<ActionKind, string> = { fold: "弃牌", check: "过牌", call: "跟注", bet: "下注", raise: "加注", allin: "全下" };
 
 export interface BetContext {
@@ -45,8 +48,8 @@ function rank(kind: ActionKind): number {
 export function engineAction(stat: ActionStat, ctx: BetContext): Action {
   const { legal } = ctx;
   if (stat.action.kind === "fold") return { type: "fold" };
-  if (stat.action.kind === "check") return { type: "check" };
-  if (stat.action.kind === "call") return { type: "call" };
+  // 过牌 / 跟注按当前局面落到合法的那一个（面对下注不能过牌；没人下注时没有跟注）。
+  if (stat.action.kind === "check" || stat.action.kind === "call") return legal.canCheck ? { type: "check" } : { type: "call" };
   const range = legal.betRange;
   const type = stat.action.kind === "bet" ? "bet" : stat.action.kind === "raise" ? "raise" : range?.kind ?? "raise";
   const max = range?.max ?? stat.action.to ?? 0;
@@ -58,7 +61,11 @@ export function engineAction(stat: ActionStat, ctx: BetContext): Action {
 }
 
 function detailOf(kind: ActionKind, action: Action, ctx: BetContext, potPct?: number): string {
-  if (kind === "call") return fmtBb(ctx.legal.callAmount, ctx.bigBlind);
+  if (kind === "call") {
+    // 跟注旁边给出需要的胜率（底池赔率）：call / (底池 + call)，底池含本街注
+    const need = ctx.legal.callAmount / Math.max(1, ctx.pot + ctx.legal.callAmount);
+    return `${fmtBb(ctx.legal.callAmount, ctx.bigBlind)}${NEED_SEP}需 ${Math.round(need * 100)}%`;
+  }
   if (action.type === "bet" || action.type === "raise") {
     const amount = fmtBb(action.to, ctx.bigBlind);
     if (kind === "allin") return amount;
@@ -71,22 +78,45 @@ function keyOf(action: Action): string {
   return action.type === "bet" || action.type === "raise" ? `${action.type}:${action.to}` : action.type;
 }
 
+/** 建议里的这类动作在当前局面下是否可能合法（过牌/跟注互相映射，所以都放行）。 */
+function legalKind(kind: ActionKind, legal: LegalActions): boolean {
+  if (kind === "fold") return legal.canFold && !legal.canCheck;
+  if (kind === "check" || kind === "call") return legal.canCheck || legal.callAmount > 0;
+  return legal.betRange !== null && legal.betRange !== undefined;
+}
+
+/** 引擎动作是否合法（按钮上绝不出现引擎会拒绝的动作）。 */
+export function isLegal(action: Action, legal: LegalActions): boolean {
+  switch (action.type) {
+    case "fold": return legal.canFold && !legal.canCheck;
+    case "check": return legal.canCheck;
+    case "call": return !legal.canCheck && legal.callAmount > 0;
+    default: return !!legal.betRange && legal.betRange.kind === action.type && action.to >= legal.betRange.min && action.to <= legal.betRange.max;
+  }
+}
+
 /** 有建议：GTO 动作列表 + 补齐必要的合法动作（频率 0）。 */
 export function adviceChoices(advice: Advice, ctx: BetContext): Choice[] {
   const { legal } = ctx;
-  const stats = advice.spot.actions.filter((item) => !(legal.canCheck && item.action.kind === "fold"));
+  const stats = advice.spot.actions.filter((item) => legalKind(item.action.kind, legal));
   const evs = stats.map((s) => s.ev).filter((v): v is number => v !== null);
   const bestEv = evs.length ? Math.max(...evs) : null;
   const out: Choice[] = [];
   const seen = new Set<string>();
   const add = (stat: ActionStat, fromAdvice: boolean): void => {
     const action = engineAction(stat, ctx);
+    if (!isLegal(action, legal)) return;
     const key = keyOf(action);
-    if (seen.has(key)) return;
+    if (seen.has(key)) {
+      // 同一个引擎动作（例如建议里的过牌在面对下注时并到跟注）：频率合并到已有按钮上。
+      const prev = out.find((c) => c.key === key);
+      if (prev && fromAdvice && prev.freq !== null) prev.freq += stat.freq;
+      return;
+    }
     seen.add(key);
-    const kind = action.type === "bet" || action.type === "raise"
+    const kind: ActionKind = action.type === "bet" || action.type === "raise"
       ? (legal.betRange && action.to >= legal.betRange.max ? "allin" : stat.action.kind === "allin" ? "allin" : action.type)
-      : stat.action.kind;
+      : action.type;
     out.push({
       key,
       kind,

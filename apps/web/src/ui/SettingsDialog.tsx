@@ -67,15 +67,15 @@ export function SettingsDialog({ speed, onChange, onClose }: Props) {
             </button>
           ))}
         </div>
-        <h4>辅助档位</h4>
+        <h4>提示档位</h4>
         <div className="seg-group" data-testid="coach-settings-assist">
           {(["L1", "L2", "L3"] as AssistLevel[]).map((value) => (
             <button type="button" key={value} className={`seg-btn${assist === value ? " on" : ""}`} aria-pressed={assist === value} onClick={() => changeAssist(value)}>
-              {value}
+              {value === "L1" ? "无" : value === "L2" ? "半" : "全"}
             </button>
           ))}
         </div>
-        <p className="hint">L3 全辅助，L2 先估胜率，L1 行动后才点评。</p>
+        <p className="hint">和牌桌顶栏的「提示」是同一个开关：全 = 按钮上直接显示 GTO 频率；半 = 先估胜率再看答案；无 = 行动后才点评。</p>
         <div className="dialog-actions">
           <button type="button" className="btn btn-primary" onClick={onClose}>
             完成

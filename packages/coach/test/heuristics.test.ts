@@ -141,6 +141,18 @@ describe("逐条规则", () => {
     expect(freqOf(r, "allin")).toBeGreaterThan(0.7);
   });
 
+  it("spr-low-jam-facing：面对下注时不给过牌（PLAYTEST P0）", () => {
+    const r = run({
+      hero: ["Ah", "As"],
+      pot: 200,
+      heroStack: 150,
+      toCall: 100,
+    });
+    expect(r.firedRules).toContain("spr-low-jam-facing");
+    expect(freqOf(r, "check")).toBe(0);
+    expect(freqOf(r, "allin")).toBeGreaterThan(0.7);
+  });
+
   it("spr-low-fold：低 SPR 弱牌面对下注弃牌", () => {
     const r = run({
       hero: ["8c", "9c"],

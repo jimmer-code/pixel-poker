@@ -254,6 +254,7 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
         <div className="wb-empty" data-testid="wrongbook-empty">
           <span className="hm-thumb-felt" aria-hidden="true" />
           <p>还没有错题。做错的题会自动进来，按「明天 → 6 天后 → 更久」安排复习。</p>
+          {onPracticeSpots ? <button type="button" className="ap-chip is-on" data-testid="wrongbook-empty-go" onClick={() => onPracticeSpots([])}>去做一组快练</button> : null}
         </div>
       ) : null}
 
