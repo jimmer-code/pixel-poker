@@ -3190,7 +3190,7 @@ input[type="text"], input[type="number"], input[type="search"], select, textarea
 /* review2: compact coach sheet stays collapsed until the user pulls it up. */
 @media (max-width: 639px) {
   .mobile-drawer { position: relative; min-height: 96px; max-height: 96px; overflow: hidden; }
-  .mobile-drawer[data-expanded="true"] { position: relative; inset: auto; height: auto; max-height: min(46vh, 420px); margin: 0; padding-bottom: 0; overflow: hidden auto; }
+  .game-screen[data-layout="mobile"] .mobile-drawer[data-expanded="true"] { position: absolute; top: auto; left: 8px; right: 8px; bottom: clamp(176px, 22vh, 210px); z-index: 5; height: auto; max-height: min(46vh, 420px); margin: 0; padding-bottom: 0; overflow: hidden auto; }
   .mobile-drawer[data-expanded="true"] .hud-panel { flex: 0 0 auto; }
 }
 
