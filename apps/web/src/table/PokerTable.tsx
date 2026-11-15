@@ -74,7 +74,12 @@ const STYLE_COLOR: [string, string][] = [
 export function seatColor(name: string): string {
   return STYLE_COLOR.find(([k]) => name.startsWith(k))?.[1] ?? "#5d6b66";
 }
+/** 训练题里的座位没有真名（"BTN"、"p3"）：不显示名字，头像留空。 */
+export function isAnonymousSeat(name: string): boolean {
+  return /^(UTG(\+\d)?|LJ|HJ|CO|BTN|SB|BB|p\d+|座位 ?\d+)$/i.test(name.trim());
+}
 export function seatInitial(name: string): string {
+  if (isAnonymousSeat(name)) return "";
   if (name.startsWith("GTO")) return "G";
   return Array.from(name.trim())[0] ?? "?";
 }
@@ -117,7 +122,7 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
     const posName = positions.get(s.seat);
     // 印在台呢上的位置名
     if (!mini && posName) {
-      const [px, py] = isHero ? [a[0], a[1] - (shape === "wide" ? 22 : 18)] : toward(a, 0.3);
+      const [px, py] = isHero ? [a[0] - (shape === "wide" ? 10 : 22), a[1] - (shape === "wide" ? 13 : 9)] : toward(a, 0.33);
       items.push(<span key={`pm${s.seat}`} className="pt-abs pt-posmark" style={pos(px, py)}>{posName}</span>);
     }
     // 面前的下注
@@ -131,13 +136,16 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
     }
     // 庄家按钮
     if (s.seat === frame.button) {
-      const [dx, dy] = isHero ? [a[0] + (shape === "wide" ? 11 : 22), a[1] - (shape === "wide" ? 12 : 9)] : toward(a, 0.27);
-      items.push(<span key="btn" className="pt-abs pt-dealer" style={pos(isHero ? dx : dx + (a[0] < 50 ? 3 : a[0] > 50 ? -3 : 5), dy)} aria-label="庄家按钮">D</span>);
+      const side = shape === "wide" ? 9.5 : 18;
+      const [dx, dy] = isHero
+        ? [a[0] - (shape === "wide" ? 10 : 22), a[1] - (shape === "wide" ? 5 : 3)]
+        : [a[0] + (a[0] > 55 ? -side : side), a[1] + (a[1] < 30 ? (shape === "wide" ? 9 : 6) : a[1] > 60 ? -(shape === "wide" ? 9 : 6) : 0)];
+      items.push(<span key="btn" className="pt-abs pt-dealer" style={pos(dx, dy)} aria-label="庄家按钮" data-testid="dealer-button">D</span>);
     }
     items.push(<Seat key={`s${s.seat}`} seat={s} isHero={isHero} mini={mini} style={pos(a[0], a[1])} acting={!mini && frame.toAct === s.seat && !frame.finished} bigBlind={frame.bigBlind} showLabel={handLabels?.get(s.seat)} />);
     if (isHero && grade && !mini) {
-      const gx = shape === "wide" ? a[0] + 15 : a[0];
-      const gy = shape === "wide" ? a[1] - 7 : a[1] - 24;
+      const gx = shape === "wide" ? a[0] + 15 : a[0] + 31;
+      const gy = shape === "wide" ? a[1] - 7 : a[1] - 6;
       const loss = grade.lossBb != null && grade.lossBb > 0.005 && !grade.mixed ? ` −${grade.lossBb < 0.1 ? grade.lossBb.toFixed(2) : grade.lossBb.toFixed(1)}bb` : "";
       items.push(
         <span key="grade" className={`pt-abs pt-grade g-${grade.grade}`} style={pos(gx, gy)} data-testid="table-grade" data-grade={grade.grade}>
@@ -187,7 +195,7 @@ function Seat({ seat, isHero, mini, style, acting, bigBlind, showLabel }: { seat
         {act ? <span className={`pt-act a-${act}`}>{ACT_TEXT[act]}</span> : null}
         <span className="pt-ava" style={{ background: isHero ? "var(--brass)" : seatColor(seat.name) }}>{isHero ? "你" : seatInitial(seat.name)}</span>
         <span className="pt-who">
-          {!mini && !isHero ? <span className="pt-name">{seat.name}</span> : null}
+          {!mini && !isHero && !isAnonymousSeat(seat.name) ? <span className="pt-name">{seat.name}</span> : null}
           <span className="pt-stk">{seat.allIn && seat.stack === 0 ? "全下" : fmtBb(seat.stack, bigBlind)}</span>
         </span>
         {acting ? <span className="pt-timer" /> : null}

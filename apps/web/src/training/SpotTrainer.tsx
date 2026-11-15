@@ -1,14 +1,22 @@
+// 局面快练（PLAN 6.7 + 10.1）：每道题都是一张真实的牌桌。
+// 进题先快放这一手的行动，停在轮到你；选完以后 GTO 频率直接画在按钮上，评级显示在牌桌上，
+// 教练只讲为什么。进度是一排筹码，答完一题染成评级颜色。
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Advice, Advisor } from "@pp/advisor";
-import type { Action, Observation } from "@pp/engine";
-import { actionLabel, type ActionStat, type Grade, type PlayerAction } from "@pp/coach";
-import type { DecisionReview, Explanation, TextSeg } from "@pp/explain";
+import type { Action } from "@pp/engine";
+import type { Grade, PlayerAction } from "@pp/coach";
+import type { DecisionReview, Explanation } from "@pp/explain";
 import { ProOverlay } from "../viz";
 import { ensureExplainData } from "../viz/explainData";
 import { explainForHud, reviewForHud } from "../hud/explain";
 import { browserGtoAdvisor } from "../game/gto";
-import { MiniCard } from "../ui/MiniCard";
-import { InlayBar } from "../ui/InlayBar";
+import { PokerTable } from "../table/PokerTable";
+import { ActionPad } from "../table/ActionPad";
+import { adviceChoices, betContextOf, type Choice } from "../table/choices";
+import { framesFromObservation, frameFromObservation } from "../table/frame";
+import { useReplay } from "../table/useReplay";
+import { Coach } from "../coach/Coach";
+import { useLayoutMode } from "../ui/useLayoutMode";
 import type { TrainingSpot } from "./types";
 import "./spot-trainer.css";
 
@@ -36,172 +44,25 @@ export interface SpotTrainerProps {
   onDecision?: (spot: TrainingSpot, advice: Advice, action: Action) => void | Promise<void>;
   onFinish: (summary: SpotSummary) => void;
   title?: string;
+  /** 传了就自己画顶栏（返回 + 标题 + 进度筹码）。 */
+  onExit?: () => void;
+  /** 顶栏右侧附加内容（每日训练的步骤）。 */
+  barExtra?: ReactNode;
 }
 
-interface Choice {
-  stat: ActionStat;
-  action: Action;
-  key: string;
-}
-
-const GRADE_TEXT: Record<Grade, string> = {
-  best: "最佳",
-  ok: "可接受",
-  mistake: "失误",
-  blunder: "大错",
+export const GRADE_COLOR: Record<Grade, string> = {
+  best: "var(--g-best)",
+  ok: "var(--g-ok)",
+  mistake: "var(--g-mistake)",
+  blunder: "var(--g-blunder)",
 };
 
-const GRADE_CLASS: Record<Grade, string> = {
-  best: "is-best",
-  ok: "is-ok",
-  mistake: "is-mistake",
-  blunder: "is-blunder",
-};
-
-function actionKey(kind: string, to?: number): string {
-  return `${kind}:${to ?? ""}`;
-}
-
-function actionText(stat: ActionStat, obs: Observation): string {
-  const a = stat.action;
-  if ((a.kind === "bet" || a.kind === "raise" || a.kind === "allin") && a.to !== undefined) {
-    const base = a.potPct !== undefined ? actionLabel(a) : a.kind === "allin" ? "全下" : a.kind === "raise" ? "加注" : "下注";
-    return `${base} · ${formatBb(a.to, obs.bigBlind)}`;
-  }
-  return actionLabel(a);
-}
-
-function engineAction(stat: ActionStat, obs: Observation): Action {
-  const legal = obs.legal;
-  if (!legal) throw new Error("训练题当前没有合法动作");
-  if (stat.action.kind === "fold") return { type: "fold" };
-  if (stat.action.kind === "check") return { type: "check" };
-  if (stat.action.kind === "call") return { type: "call" };
-  const range = legal.betRange;
-  const kind = stat.action.kind === "bet" ? "bet" : stat.action.kind === "raise" ? "raise" : range?.kind ?? "raise";
-  const max = range?.max ?? stat.action.to ?? 0;
-  const min = range?.min ?? stat.action.to ?? max;
-  const requested = stat.action.kind === "allin"
-    ? max
-    : stat.action.to ?? Math.round((stat.action.potPct ?? 0.5) * Math.max(legal.callAmount, obs.pot));
-  return { type: kind, to: Math.max(min, Math.min(max, requested)) };
-}
-
-function normalizedAdvice(advice: Advice, obs: Observation): Advice {
-  const max = obs.legal?.betRange?.max;
-  if (max === undefined) return advice;
-  return {
-    ...advice,
-    spot: {
-      ...advice.spot,
-      actions: advice.spot.actions.map((item) => item.action.kind === "allin" && item.action.to === undefined
-        ? { ...item, action: { ...item.action, to: max, potPct: obs.pot > 0 ? max / obs.pot : undefined } }
-        : item),
-    },
-  };
-}
-
-function choiceList(advice: Advice, obs: Observation): Choice[] {
-  const out: Choice[] = [];
-  const seen = new Set<string>();
-  const add = (stat: ActionStat): void => {
-    const action = engineAction(stat, obs);
-    const key = actionKey(stat.action.kind, stat.action.to);
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push({ stat, action, key });
-  };
-  const legal = obs.legal;
-  if (!legal) return out;
-  advice.spot.actions.filter((item) => !(legal.canCheck && item.action.kind === "fold")).forEach(add);
-  if (legal.canFold && !legal.canCheck) add({ action: { kind: "fold" }, freq: 0, ev: null });
-  if (legal.canCheck) add({ action: { kind: "check" }, freq: 0, ev: null });
-  else if (legal.callAmount > 0) add({ action: { kind: "call" }, freq: 0, ev: null });
-  if (legal.betRange) {
-    const { kind, min, max } = legal.betRange;
-    const known = advice.spot.actions.some((item) => item.action.kind === kind || item.action.kind === "allin");
-    if (!known) add({ action: { kind, to: min }, freq: 0, ev: null });
-    if (max > min && !advice.spot.actions.some((item) => item.action.to === max)) add({ action: { kind: "allin", to: max }, freq: 0, ev: null });
-  }
-  const rank = (choice: Choice): number => {
-    if (choice.stat.action.kind === "fold") return 0;
-    if (choice.stat.action.kind === "check" || choice.stat.action.kind === "call") return 1;
-    if (choice.stat.action.kind === "allin") return 3;
-    return 2;
-  };
-  return out.sort((a, b) => rank(a) - rank(b) || (a.stat.action.to ?? 0) - (b.stat.action.to ?? 0));
-}
-
-function textOf(segments: readonly TextSeg[] | undefined, explanation?: Explanation, reviewNumbers?: Record<string, { display: { simple: string } }>): string {
-  if (!segments) return "";
-  return segments.map((segment) => {
-    if (segment.t === "text" || segment.t === "term") return segment.text;
-    return reviewNumbers?.[segment.id]?.display.simple ?? explanation?.numbers[segment.id]?.display.simple ?? segment.id;
-  }).join("");
-}
-
-function boardCards(obs: Observation): ReactNode {
-  return obs.board.length > 0
-    ? <div className="st-board" aria-label="公共牌">{obs.board.map((card) => <MiniCard key={card} card={card} />)}</div>
-    : <div className="st-board st-board-empty">翻前 · 尚无公共牌</div>;
-}
-
-function handCards(obs: Observation): ReactNode {
-  return <div className="st-hand" aria-label="你的手牌">{obs.holeCards?.map((card) => <MiniCard key={card} card={card} />)}</div>;
-}
-
-function seatLabel(obs: Observation, seat: number): string {
-  const name = obs.seats.find((item) => item.seat === seat)?.name;
-  return name && !name.startsWith("p") ? name : ["BTN", "SB", "BB", "UTG", "HJ", "CO"][seat] ?? `玩家${seat + 1}`;
-}
-
-function formatBb(chips: number, bigBlind: number): string {
-  const bb = chips / Math.max(1, bigBlind);
-  return `${Math.abs(bb - Math.round(bb)) < 0.005 ? Math.round(bb) : bb.toFixed(1)}bb`;
-}
-
-function actionLine(obs: Observation): string {
-  const events = obs.events.filter((event): event is Extract<typeof event, { type: "action" }> => event.type === "action").slice(-7);
-  if (events.length === 0) return "还没有行动";
-  const chunks: string[] = [];
-  for (let i = 0; i < events.length; i++) {
-    const event = events[i]!;
-    if (event.action.type === "fold") {
-      const folded = [seatLabel(obs, event.seat)];
-      while (events[i + 1]?.action.type === "fold") folded.push(seatLabel(obs, events[++i]!.seat));
-      chunks.push(`${folded.join("、")}弃牌`);
-      continue;
-    }
-    const actor = event.seat === obs.seat ? "你" : seatLabel(obs, event.seat);
-    const a = event.action.type === "call"
-      ? "跟注"
-      : event.action.type === "check"
-        ? "过牌"
-        : `${event.action.type === "raise" ? "加注到" : "下注到"} ${formatBb(event.action.to, obs.bigBlind)}`;
-    chunks.push(`${actor}${a}`);
-  }
-  return chunks.join(" · ");
-}
-
-function effectiveStackText(obs: Observation): string {
-  const allInEvent = [...obs.events].reverse().find((event) => event.type === "action" && event.allIn && event.seat !== obs.seat);
-  if (allInEvent && allInEvent.type === "action") return `对手全下 ${formatBb(allInEvent.committed, obs.bigBlind)}`;
-  const live = obs.seats.filter((seat) => seat.inHand && !seat.allIn);
-  const chips = live.length > 0
-    ? Math.min(...live.map((seat) => seat.stack))
-    : obs.seats.find((seat) => seat.seat === obs.seat)?.stack ?? 0;
-  return formatBb(chips, obs.bigBlind);
-}
-
-function summaryFrom(
-  spots: readonly TrainingSpot[],
-  results: readonly { spot: TrainingSpot; review: DecisionReview }[],
-  skipped = 0,
-): SpotSummary {
+function summaryFrom(spots: readonly TrainingSpot[], results: readonly { spot: TrainingSpot; review: DecisionReview }[], skipped = 0): SpotSummary {
   const count = (grade: Grade) => results.filter((item) => item.review.grade === grade).length;
   const totalEvLossBb = results.reduce((sum, item) => sum + (item.review.evLossBb100?.value ?? 0) / 100, 0);
   const totalEvLossPotPct = results.reduce((sum, item) => sum + (item.review.evLossPotPct?.value ?? 0), 0);
   const worst = [...results]
+    .filter((item) => item.review.grade !== "best")
     .sort((a, b) => (b.review.evLossPotPct?.value ?? gradeRank(b.review.grade)) - (a.review.evLossPotPct?.value ?? gradeRank(a.review.grade)))
     .slice(0, 3)
     .map((item) => ({
@@ -210,34 +71,37 @@ function summaryFrom(
       evLossBb: item.review.evLossBb100 ? item.review.evLossBb100.value / 100 : null,
       evLossPotPct: item.review.evLossPotPct?.value ?? null,
     }));
-  return {
-    answered: results.length,
-    total: spots.length,
-    skipped,
-    best: count("best"),
-    acceptable: count("ok"),
-    mistakes: count("mistake"),
-    blunders: count("blunder"),
-    totalEvLossBb,
-    totalEvLossPotPct,
-    worst,
-  };
+  return { answered: results.length, total: spots.length, skipped, best: count("best"), acceptable: count("ok"), mistakes: count("mistake"), blunders: count("blunder"), totalEvLossBb, totalEvLossPotPct, worst };
 }
 
 function gradeRank(grade: Grade): number {
   return grade === "blunder" ? 100 : grade === "mistake" ? 40 : grade === "ok" ? 10 : 0;
 }
 
-export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFinish, title = "局面快练" }: SpotTrainerProps): ReactNode {
-  const advisor = suppliedAdvisor ?? browserGtoAdvisor();
+/** 一排筹码：答过的按评级染色，当前题描金边。 */
+export function ChipProgress({ total, results, current }: { total: number; results: readonly Grade[]; current: number }) {
+  return (
+    <span className="chips-progress" data-testid="chip-progress" aria-label={`第 ${Math.min(current + 1, total)} 题，共 ${total} 题`}>
+      {Array.from({ length: total }, (_, i) => {
+        const g = results[i];
+        return <i key={i} className={g ? "is-done" : i === current ? "is-cur" : ""} style={g ? { background: GRADE_COLOR[g] } : undefined} />;
+      })}
+    </span>
+  );
+}
+
+export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFinish, title = "快练", onExit, barExtra }: SpotTrainerProps): ReactNode {
+  const advisor = useMemo(() => suppliedAdvisor ?? browserGtoAdvisor(), [suppliedAdvisor]);
+  const mode = useLayoutMode();
   const [index, setIndex] = useState(0);
   const [advice, setAdvice] = useState<Advice | null>(null);
   const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState<Choice | null>(null);
+  const [picked, setPicked] = useState<Choice | null>(null);
   const [review, setReview] = useState<DecisionReview | null>(null);
   const [explanation, setExplanation] = useState<Explanation | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [heatmapOpen, setHeatmapOpen] = useState(false);
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [results, setResults] = useState<{ spot: TrainingSpot; review: DecisionReview }[]>([]);
   const [skipped, setSkipped] = useState(0);
   const [finished, setFinished] = useState(false);
@@ -245,6 +109,8 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
   const replayId = useRef<string | null>(null);
 
   const spot = spots[index] ?? null;
+  const frames = useMemo(() => (spot ? framesFromObservation(spot.obs) : []), [spot]);
+  const play = useReplay(frames, spot?.obs.events ?? [], spot && !finished ? `${index}:${spot.id}` : null);
 
   useEffect(() => {
     ensureExplainData();
@@ -252,73 +118,75 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
 
   useEffect(() => {
     let cancelled = false;
-    setSelected(null);
+    setPicked(null);
     setReview(null);
     setExplanation(null);
     setLoadError(null);
-    setHeatmapOpen(false);
+    setRangeOpen(false);
+    setSheetOpen(false);
     if (!spot) {
       setLoading(false);
       return;
     }
-    const cached = cache.current.get(index);
     const previous = results.find((item) => item.spot.id === spot.id);
     const replaying = replayId.current === spot.id && previous !== undefined;
-    if (cached) {
-      setAdvice(cached);
-      setLoading(false);
-      if (replaying) {
-        setReview(previous.review);
-        void explainForHud(cached, spot.obs, "simple").then(setExplanation).catch(() => {});
-      }
-      return;
-    }
-    setLoading(true);
-    const task = advisor.advise(spot.obs, spot.heroSeat);
-    const timeout = spot.origin === "hand" ? window.setTimeout(() => {
-      setLoadError("这道实战题计算超时，已跳过，不计入本组成绩。");
-      setLoading(false);
-    }, 3000) : null;
-    void task.then((next) => {
-      if (cancelled) return;
-      if (timeout !== null) window.clearTimeout(timeout);
-      cache.current.set(index, next);
+    const settle = (next: Advice): void => {
       setAdvice(next);
       setLoading(false);
       if (replaying) {
         setReview(previous.review);
-        void explainForHud(next, spot.obs, "simple").then(setExplanation).catch(() => {});
+        void explainForHud(next, spot.obs, "simple").then((e) => !cancelled && setExplanation(e)).catch(() => {});
       }
+    };
+    const cached = cache.current.get(index);
+    if (cached) {
+      settle(cached);
+      return;
+    }
+    setAdvice(null);
+    setLoading(true);
+    const timeout = spot.origin === "hand" ? window.setTimeout(() => {
+      setLoadError("这道实战题计算超时，已跳过，不计入成绩。");
+      setLoading(false);
+    }, 3000) : null;
+    void advisor.advise(spot.obs, spot.heroSeat).then((next) => {
+      if (cancelled) return;
+      if (timeout !== null) window.clearTimeout(timeout);
+      cache.current.set(index, next);
+      settle(next);
     }).catch(() => {
-      if (!cancelled) {
-        if (timeout !== null) window.clearTimeout(timeout);
-        setLoadError(spot.origin === "hand" ? "这道实战题暂时无法计算，已跳过，不计入本组成绩。" : "这道题暂时无法取得建议，请重试。");
-        setLoading(false);
-      }
+      if (cancelled) return;
+      if (timeout !== null) window.clearTimeout(timeout);
+      setLoadError(spot.origin === "hand" ? "这道实战题暂时算不出来，已跳过，不计入成绩。" : "这道题暂时取不到建议。");
+      setLoading(false);
     });
     return () => {
       cancelled = true;
       if (timeout !== null) window.clearTimeout(timeout);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [advisor, index, spot]);
 
+  // 预取下一题
   useEffect(() => {
-    if (!spot || !advice || index + 1 >= spots.length || cache.current.has(index + 1)) return;
-    void advisor.advise(spots[index + 1]!.obs, spots[index + 1]!.heroSeat).then((next) => cache.current.set(index + 1, next)).catch(() => {});
-  }, [advisor, advice, index, spot, spots]);
+    if (!advice || index + 1 >= spots.length || cache.current.has(index + 1)) return;
+    const next = spots[index + 1]!;
+    void advisor.advise(next.obs, next.heroSeat).then((a) => cache.current.set(index + 1, a)).catch(() => {});
+  }, [advisor, advice, index, spots]);
 
-  const uiAdvice = useMemo(() => advice && spot ? normalizedAdvice(advice, spot.obs) : null, [advice, spot]);
-  const choices = useMemo(() => uiAdvice && spot ? choiceList(uiAdvice, spot.obs) : [], [uiAdvice, spot]);
+  const ctx = spot ? betContextOf(spot.obs) : null;
+  const choices = useMemo(() => (advice && ctx ? adviceChoices(advice, ctx) : []), [advice, ctx?.legal]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function choose(choice: Choice): void {
-    if (!spot || !uiAdvice || review) return;
+    if (!spot || !advice || review) return;
     replayId.current = null;
-    setSelected(choice);
-    const nextReview = reviewForHud(uiAdvice, spot.obs, choice.action, "simple");
-    setReview(nextReview);
-    void explainForHud(uiAdvice, spot.obs, "simple").then(setExplanation).catch(() => {});
-    setResults((previous) => [...previous, { spot, review: nextReview }]);
-    void onDecision?.(spot, advice!, choice.action);
+    play.skip();
+    setPicked(choice);
+    const next = reviewForHud(advice, spot.obs, choice.action, "simple");
+    setReview(next);
+    void explainForHud(advice, spot.obs, "simple").then(setExplanation).catch(() => {});
+    setResults((prev) => [...prev, { spot, review: next }]);
+    void onDecision?.(spot, advice, choice.action);
   }
 
   function next(): void {
@@ -328,83 +196,170 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
       onFinish(summaryFrom(spots, [...results], skipped));
       return;
     }
-    setIndex((value) => value + 1);
+    setIndex((v) => v + 1);
   }
 
   function skipCurrent(): void {
-    setSkipped((value) => value + 1);
+    setSkipped((v) => v + 1);
     if (index + 1 >= spots.length) {
       setFinished(true);
       onFinish(summaryFrom(spots, results, skipped + 1));
-    } else {
-      setIndex((value) => value + 1);
-    }
+    } else setIndex((v) => v + 1);
   }
+
+  // Enter / 空格 = 下一题
+  useEffect(() => {
+    if (!review) return;
+    const handler = (e: KeyboardEvent): void => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        next();
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  });
+
+  const grades = results.map((r) => r.review.grade);
+  const bar = onExit ? (
+    <header className="bar">
+      <button type="button" className="bar-back" data-testid="practice-exit" onClick={onExit}>← 首页</button>
+      <span className="bar-title">{title}</span>
+      {barExtra}
+      <span className="bar-sp" />
+    </header>
+  ) : null;
 
   if (finished) {
     const summary = summaryFrom(spots, results, skipped);
     return (
-      <main className="st-shell" data-testid="spot-summary">
-        <section className="st-summary">
-          <p className="st-eyebrow">本组完成</p>
-          <h1>{title}</h1>
-          <p className="st-summary-lead">答了 {summary.answered}/{summary.total} 题{summary.skipped > 0 ? ` · 跳过 ${summary.skipped} 题` : ""} · 总 EV 损失 {summary.totalEvLossBb.toFixed(2)}bb</p>
-          <div className="st-score-grid">
-            {(Object.entries(GRADE_TEXT) as [Grade, string][]).map(([grade, label]) => <div key={grade} className={`st-score ${GRADE_CLASS[grade]}`}><b>{summary[grade === "best" ? "best" : grade === "ok" ? "acceptable" : grade === "mistake" ? "mistakes" : "blunders"]}</b><span>{label}</span></div>)}
-          </div>
-          <div className="st-worst"><h2>最值得重看</h2>{summary.worst.length === 0 ? <p>还没有答题记录。</p> : summary.worst.map((item) => <button type="button" key={item.spot.id} onClick={() => { const i = spots.findIndex((candidate) => candidate.id === item.spot.id); if (i >= 0) { replayId.current = item.spot.id; setFinished(false); setIndex(i); } }}><span>{item.spot.label}</span><b className={GRADE_CLASS[item.grade]}>{GRADE_TEXT[item.grade]}</b></button>)}</div>
-          <InlayBar
-            className="st-summary-inlay"
-            segments={[{ label: "正确", value: summary.best + summary.acceptable, color: "var(--a-call)" }, { label: "失误", value: summary.mistakes + summary.blunders, color: "var(--vermilion)" }]}
-            ariaLabel={`本组正确 ${summary.best + summary.acceptable} 题，失误 ${summary.mistakes + summary.blunders} 题`}
-          />
-        </section>
-      </main>
+      <div className="scr" data-testid="spot-summary">
+        {bar}
+        <SummaryView
+          summary={summary}
+          grades={grades}
+          onReplay={(id) => {
+            const i = spots.findIndex((s) => s.id === id);
+            if (i >= 0) {
+              replayId.current = id;
+              setFinished(false);
+              setIndex(i);
+            }
+          }}
+        />
+      </div>
     );
   }
 
-  if (!spot) return <main className="st-shell"><section className="st-summary"><h1>{title}</h1><p>暂无训练题。</p></section></main>;
+  if (!spot) return <div className="scr">{bar}<div className="center-note">暂无训练题。</div></div>;
+
+  const side = mode === "pc";
+  const frame = play.frame ?? frameFromObservation(spot.obs);
+  const grade = review ? { grade: review.grade, lossBb: review.evLossBb100 ? review.evLossBb100.value / 100 : null, mixed: review.mixed } : null;
+  const coach = (
+    <Coach
+      explanation={review ? explanation : null}
+      review={review}
+      pending={false}
+      hidden={!review}
+      mode="simple"
+      onOpenRange={review && advice ? () => setRangeOpen(true) : null}
+      testId="spot-coach"
+    />
+  );
+
+  let pad: ReactNode;
+  if (loadError) {
+    pad = (
+      <div className="result-strip" data-testid="spot-skip">
+        <span className="muted">{loadError}</span>
+        <span className="bar-sp" />
+        <button type="button" className="ap-chip is-on" onClick={skipCurrent}>跳过 →</button>
+      </div>
+    );
+  } else if (loading || !advice) {
+    pad = <div className="result-strip" data-testid="spot-loading"><span className="muted">正在算这道题…</span></div>;
+  } else {
+    pad = (
+      <ActionPad
+        choices={choices}
+        onChoose={choose}
+        reveal={review !== null}
+        pickedKey={picked?.key ?? null}
+        disabled={review !== null}
+        testId="spot-actions"
+        footer={review ? (
+          <>
+            <button type="button" className="ap-chip is-on" data-testid="spot-next" onClick={next}>{index + 1 >= spots.length ? "看这组结果" : "下一题 →"}</button>
+            {!side ? <button type="button" className="ap-chip" data-testid="spot-why" onClick={() => setSheetOpen(true)}>为什么 ▴</button> : null}
+          </>
+        ) : null}
+      />
+    );
+  }
 
   return (
-    <main className="st-shell" data-testid="spot-trainer" data-origin={spot.origin} data-index={index} data-concepts={spot.conceptIds.join(",")}>
-      <header className="st-header">
-        <div><p className="st-eyebrow">{spot.origin === "preflop" ? "翻前范围" : "翻牌解库"} · 第 {index + 1}/{spots.length} 题</p><h1>{title}</h1></div>
-        <span className={`st-layer ${uiAdvice?.layer ?? ""}`}>{uiAdvice?.layer ?? (loading ? "…" : "—")}</span>
-      </header>
-      <section className="st-table" aria-label="局面示意">
-        <div className="st-table-top"><span className="st-pot">底池 {formatBb(spot.obs.pot, spot.obs.bigBlind)} · 有效筹码 {effectiveStackText(spot.obs)}</span><span className="st-position">你在 {seatLabel(spot.obs, spot.heroSeat)}</span></div>
-        {boardCards(spot.obs)}
-        <div className="st-hole-row"><span>你的手牌</span>{handCards(spot.obs)}</div>
-        <p className="st-label">{spot.label}</p>
-        <p className="st-action-line">{actionLine(spot.obs)}</p>
-      </section>
-      {loading ? <section className="st-loading" data-testid="spot-loading">正在计算建议…</section> : null}
-      {!loading && loadError ? <section className="st-loading" data-testid="spot-skip"><span>{loadError}</span><button type="button" className="st-next" onClick={skipCurrent}>跳过本题 →</button></section> : null}
-      {!loading && !loadError && uiAdvice ? (
-        <section className="st-answer" aria-label="选择动作">
-          <p className="st-question">这一刻你怎么打？</p>
-          <div className="st-actions" role="group" aria-label="动作选项">
-            {choices.map((choice) => <button key={choice.key} type="button" data-testid={`spot-action-${choice.stat.action.kind}`} className={`st-action st-action-${choice.stat.action.kind}${selected?.key === choice.key ? " is-selected" : ""}`} disabled={review !== null} onClick={() => choose(choice)}><b>{actionText(choice.stat, spot.obs)}</b></button>)}
+    <div className="scr" data-testid="spot-trainer" data-origin={spot.origin} data-index={index} data-concepts={spot.conceptIds.join(",")} data-layer={advice?.layer ?? ""}>
+      {bar}
+      <div className={`play${side ? " has-side" : ""}`}>
+        <div className="play-main has-top">
+          <div className="play-top"><ChipProgress total={spots.length} results={grades} current={index} /></div>
+          <div className="pt-stage play-stage">
+            <PokerTable frame={frame} shape={mode === "mobile" ? "tall" : "wide"} grade={grade} dealt={play.dealt} testId="spot-table" />
+            <button type="button" className="stage-btn" data-testid="replay" onClick={play.replay} disabled={play.playing}>↺ 重看</button>
           </div>
-        </section>
+          <div className="play-pad" data-testid="spot-reveal-pad" data-revealed={review !== null}>
+            {review ? <span hidden data-testid="spot-reveal" data-grade={review.grade} /> : null}
+            {pad}
+          </div>
+        </div>
+        {side ? <aside className="play-side">{coach}</aside> : null}
+      </div>
+      {!side ? (
+        <>
+          {sheetOpen ? <div className="sheet-scrim" onClick={() => setSheetOpen(false)} /> : null}
+          <div className={`sheet${sheetOpen ? " is-open" : ""}`} data-expanded={sheetOpen}>
+            <button type="button" className="sheet-grab" aria-label="收起" onClick={() => setSheetOpen(false)} />
+            <div className="sheet-body">{coach}</div>
+          </div>
+        </>
       ) : null}
-      {review && uiAdvice ? (
-        <section className={`st-reveal ${GRADE_CLASS[review.grade]}`} data-testid="spot-reveal">
-          <div className="st-reveal-head"><span className="st-grade">{GRADE_TEXT[review.grade]}</span>{review.mixed ? <span className="st-mixed">混合策略内，正常</span> : null}</div>
-          <InlayBar
-            className="st-frequency-inlay"
-            segments={uiAdvice.spot.actions.map((item) => ({ label: actionText(item, spot.obs), value: item.freq, color: item.action.kind === "fold" ? "var(--a-fold)" : item.action.kind === "call" || item.action.kind === "check" ? "var(--a-call)" : item.action.kind === "allin" ? "var(--a-allin)" : "var(--a-raise)" }))}
-            selectedIndex={selected ? uiAdvice.spot.actions.findIndex((item) => actionKey(item.action.kind, item.action.to) === actionKey(selected.stat.action.kind, selected.stat.action.to)) : undefined}
-            ariaLabel="本题 GTO 动作频率"
-          />
-          {review.evLossPotPct ? <p className="st-loss">EV 损失 {review.evLossBb100?.value ? `${(review.evLossBb100.value / 100).toFixed(2)}bb · ` : ""}{review.evLossPotPct.display.simple}</p> : <p className="st-loss">翻前按频率评级，暂不计算 EV</p>}
-          <p className="st-reason">{textOf(review.reason, explanation ?? undefined, review.numbers)}</p>
-          {explanation?.chain?.length ? <details className="st-chain"><summary>展开推理链</summary>{explanation.chain.map((step) => <p key={step.id}>{textOf(step.text, explanation)}</p>)}</details> : null}
-          <div className="st-reveal-actions"><button type="button" className="st-link" onClick={() => setHeatmapOpen(true)}>打开 13×13 范围策略</button><button type="button" className="st-next" data-testid="spot-next" onClick={next}>{index + 1 >= spots.length ? "看本组结果" : "下一题 →"}</button></div>
-        </section>
-      ) : null}
-      {heatmapOpen && uiAdvice ? <ProOverlay advice={uiAdvice} obs={spot.obs} mode="simple" layout={window.innerWidth < 700 ? "mobile" : "pc"} onClose={() => setHeatmapOpen(false)} /> : null}
-    </main>
+      {rangeOpen && advice ? <ProOverlay advice={advice} obs={spot.obs} mode="simple" layout={side ? "pc" : "mobile"} onClose={() => setRangeOpen(false)} /> : null}
+    </div>
+  );
+}
+
+function SummaryView({ summary, grades, onReplay }: { summary: SpotSummary; grades: Grade[]; onReplay: (spotId: string) => void }) {
+  const right = summary.best + summary.acceptable;
+  return (
+    <div className="st-sum">
+      <div className="st-sum-head">
+        <div className="st-sum-big">
+          <b>{right}</b>
+          <span>/ {summary.answered}</span>
+        </div>
+        <ChipProgress total={summary.total} results={grades} current={-1} />
+        <p className="st-sum-loss">这组一共少赚 <b>{summary.totalEvLossBb.toFixed(2)}bb</b>{summary.skipped ? `　跳过 ${summary.skipped} 题` : ""}</p>
+      </div>
+      {summary.worst.length > 0 ? (
+        <div className="st-sum-worst">
+          <h3>再看一遍这几题</h3>
+          <div className="thumbs">
+            {summary.worst.map((item) => (
+              <button type="button" key={item.spot.id} className="thumb" onClick={() => onReplay(item.spot.id)}>
+                <span className="pt-stage thumb-stage"><PokerTable frame={frameFromObservation(item.spot.obs)} shape="wide" mini /></span>
+                <span className="thumb-meta">
+                  <span className={`badge g-${item.grade}`}>{({ best: "最佳", ok: "可接受", mistake: "失误", blunder: "大错" } as const)[item.grade]}</span>
+                  {item.evLossBb !== null && item.evLossBb > 0 ? <span className="thumb-loss">−{item.evLossBb.toFixed(2)}bb</span> : null}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p className="center-note">这组没有失误。</p>
+      )}
+    </div>
   );
 }
 

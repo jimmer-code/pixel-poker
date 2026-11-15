@@ -483,3 +483,22 @@ small {
 .dialog { border-radius: 12px; }
 .dialog h3 { font-size: 16px; }
 .dialog p { font-size: 14px; line-height: 1.6; }
+
+/* 小牌桌缩略图（错题本、漏洞、复盘列表、快练小结共用） */
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.thumb { display: flex; flex-direction: column; text-align: left; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: rgba(22, 35, 28, 0.55); padding: 0; transition: border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .thumb:hover { border-color: var(--brass-soft); } }
+.thumb:active { transform: translateY(1px); }
+.thumb-stage { height: 150px; background: rgba(0, 0, 0, 0.18); padding: 4px; }
+.thumb-meta { display: flex; align-items: center; gap: 8px; padding: 9px 12px 11px; font-size: 13px; min-height: 42px; flex-wrap: wrap; }
+.thumb-meta .sp { flex: 1; }
+.thumb-name { font-weight: 600; font-size: 14px; }
+.thumb-loss { font-family: var(--font-num); font-weight: 600; font-size: 15px; color: var(--ivory-2); }
+.thumb-dim { color: var(--ivory-3); font-size: 12.5px; }
+.badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 12px; line-height: 1.5; white-space: nowrap; }
+.badge.g-best { background: var(--g-best); } .badge.g-ok { background: var(--g-ok); } .badge.g-mistake { background: var(--g-mistake); } .badge.g-blunder { background: var(--g-blunder); }
+@media (max-width: 640px) {
+  .thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .thumb-stage { height: 112px; }
+  .thumb-meta { padding: 7px 9px 9px; }
+}

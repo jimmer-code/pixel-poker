@@ -34,22 +34,26 @@ export function PracticeScreen({ focusConceptIds = [], spotIds = [], onExit }: P
     return () => { alive = false; };
   }, [focusConceptIds, spotIds]);
 
+  if (!spots) {
+    return (
+      <div className="scr" data-testid="practice-screen">
+        <header className="bar">
+          <button type="button" className="bar-back" data-testid="practice-exit" onClick={onExit}>← 首页</button>
+          <span className="bar-title">快练</span>
+        </header>
+        {error ? <div className="center-note" data-testid="practice-error">暂时出不了题：{error}</div> : <div className="center-note" data-testid="practice-loading">正在发牌…</div>}
+      </div>
+    );
+  }
   return (
-    <div className="practice-screen" data-testid="practice-screen">
-      <header className="practice-topbar">
-        <button type="button" className="btn btn-ghost" data-testid="practice-exit" onClick={onExit}>← 菜单</button>
-        <span>快练 · 20 题</span>
-      </header>
-      {error ? <div className="practice-error" data-testid="practice-error">暂时无法生成题目：{error}</div> : null}
-      {!error && !spots ? <div className="practice-loading" data-testid="practice-loading">正在准备局面…</div> : null}
-      {spots ? (
-        <SpotTrainer
-          spots={spots}
-          title="快练"
-          onDecision={(spot, advice, action) => { void recordDecision({ kind: "drill", spot, advice, action }); }}
-          onFinish={() => undefined}
-        />
-      ) : null}
+    <div className="scr" data-testid="practice-screen">
+      <SpotTrainer
+        spots={spots}
+        title={spotIds.length > 0 ? "错题重练" : "快练"}
+        onExit={onExit}
+        onDecision={(spot, advice, action) => { void recordDecision({ kind: "drill", spot, advice, action }); }}
+        onFinish={() => undefined}
+      />
     </div>
   );
 }
