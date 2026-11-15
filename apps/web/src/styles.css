@@ -502,3 +502,4 @@ small {
   .thumb-stage { height: 112px; }
   .thumb-meta { padding: 7px 9px 9px; }
 }
+.contents { display: contents; }
