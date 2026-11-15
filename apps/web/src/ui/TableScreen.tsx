@@ -80,10 +80,6 @@ export function TableScreen({ controller, speed, onExit, onOpenSettings }: Props
     };
   }, []);
 
-  useEffect(() => {
-    if (view.decisionReview && mode !== "pc") setDrawerExpanded(true);
-  }, [mode, view.decisionReview]);
-
   const chooseCoachMode = (next: CoachMode): void => {
     setCoachMode(next);
     saveCoachMode(next);
