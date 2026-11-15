@@ -3077,6 +3077,14 @@ input[type="text"], input[type="number"], input[type="search"], select, textarea
   .action-body { grid-template-columns: 1fr; gap: var(--space-2); }
   .bet-controls { order: -1; }
 }
+@media (min-width: 640px) and (max-width: 980px) {
+  .action-body { grid-template-columns: minmax(340px, 1fr) minmax(360px, 1.1fr); gap: var(--space-3); }
+  .bet-controls { order: initial; }
+  .action-bar { padding-block: 6px; }
+  .action-status { margin-bottom: 2px; font-size: var(--text-xs); line-height: 1.1; }
+  .act-btn { min-height: 52px; }
+  .preset-btn { min-height: 32px; padding-block: 4px; }
+}
 @media (max-width: 639px) {
   .action-body { display: flex; flex-direction: column; gap: var(--space-2); }
   .bet-controls { width: 100%; order: -1; }
