@@ -1,0 +1,757 @@
+<title>牌桌优先 原型</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* 布局：牌桌是唯一主角；一切局面信息画在桌上，文字只留给"为什么"。
+   三个方向共用同一套组件，只换下面这组 token。动作配色三套一致（求解器惯例）。 */
+:root {
+  color-scheme: dark;
+  --fold: #5d7c9c; --call: #2e9d6b; --bet1: #d0564a; --bet2: #a52d2b; --allin: #6b1a22;
+  --best: #2e9d6b; --ok: #8fae3e; --miss: #d9902b; --blunder: #d0443a;
+  --f-num: "Barlow Condensed", "DIN Alternate", "Arial Narrow", sans-serif;
+  --f-ui: "Space Grotesk", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --chrome: #101513; --chrome-fg: #e9e6dc; --chrome-dim: #8d918a; --chrome-line: #2a302d;
+}
+/* ---------- 方向 A：俱乐部绒布（写实） ---------- */
+[data-dir="A"] {
+  --bg: #0c100e; --bg-2: #141a17; --line: #27302b; --fg: #efe9da; --dim: #9a9c90; --accent: #d6b46a; --accent-fg: #1c160a;
+  --felt-1: #2a7a55; --felt-2: #0f3f2b; --felt-line: rgba(255,255,255,.07);
+  --rail-1: #3a2417; --rail-2: #1a0f09; --rail-edge: #5a3b25;
+  --card: #f7f2e6; --card-edge: #d8cfb9; --back-1: #7b1f23; --back-2: #4a1015;
+  --s-s: #1b1d1c; --s-h: #cf3a32; --s-d: #2f6fc0; --s-c: #23864f;
+  --plate: rgba(10,14,12,.86); --plate-line: rgba(214,180,106,.35); --plate-fg: #f1ead8;
+  --print: rgba(255,255,255,.16); --pot-fg: #f6e7bf;
+  --radius: 10px; --card-r: 5px; --shadow: 0 10px 30px rgba(0,0,0,.45);
+  --felt-tex: radial-gradient(ellipse at 50% 38%, var(--felt-1), var(--felt-2) 78%);
+  --font-d: var(--f-ui);
+}
+/* ---------- 方向 B：转播（扁平、强对比、数据叠层） ---------- */
+[data-dir="B"] {
+  --bg: #0a0e1a; --bg-2: #111729; --line: #232b44; --fg: #f3f5fb; --dim: #8b93ad; --accent: #ffb21f; --accent-fg: #1a1203;
+  --felt-1: #134e5a; --felt-2: #0f3c47; --felt-line: rgba(140,230,255,.12);
+  --rail-1: #070a13; --rail-2: #070a13; --rail-edge: #2c3a5c;
+  --card: #ffffff; --card-edge: #ffffff; --back-1: #2b3d72; --back-2: #18244b;
+  --s-s: #11131a; --s-h: #e5343a; --s-d: #1f74e0; --s-c: #12935a;
+  --plate: #0d1324; --plate-line: #2c3a5c; --plate-fg: #f3f5fb;
+  --print: rgba(160,230,255,.22); --pot-fg: #ffffff;
+  --radius: 4px; --card-r: 4px; --shadow: 0 6px 18px rgba(0,0,0,.5);
+  --felt-tex: linear-gradient(180deg, var(--felt-1), var(--felt-2));
+  --font-d: var(--f-num);
+}
+/* ---------- 方向 C：白昼研习（浅色、图解式） ---------- */
+[data-dir="C"] {
+  color-scheme: light;
+  --bg: #ecebe4; --bg-2: #f6f5f0; --line: #d3d1c6; --fg: #1d2421; --dim: #6a6f68; --accent: #24489b; --accent-fg: #ffffff;
+  --felt-1: #b7cdb9; --felt-2: #a5c0a8; --felt-line: rgba(29,36,33,.12);
+  --rail-1: #2f3a35; --rail-2: #2f3a35; --rail-edge: #2f3a35;
+  --card: #ffffff; --card-edge: #2f3a35; --back-1: #24489b; --back-2: #1b3778;
+  --s-s: #1d2421; --s-h: #c7362f; --s-d: #2860c4; --s-c: #1d8a52;
+  --plate: #fbfaf6; --plate-line: #2f3a35; --plate-fg: #1d2421;
+  --print: rgba(29,36,33,.32); --pot-fg: #1d2421;
+  --radius: 8px; --card-r: 6px; --shadow: 0 2px 0 rgba(29,36,33,.18);
+  --felt-tex: radial-gradient(ellipse at 50% 40%, var(--felt-1), var(--felt-2) 80%);
+  --font-d: var(--f-ui);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--chrome); color: var(--chrome-fg); font-family: var(--f-ui); -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent, #d6b46a); outline-offset: 2px; }
+
+/* ---------- 原型外壳（不属于产品） ---------- */
+.proto { min-height: 100%; display: flex; flex-direction: column; }
+.pbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50; background: #0a0d0c; border-bottom: 1px solid var(--chrome-line);
+  padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 60; background: #0a0d0c; }
+.pbar .brand { font-weight: 700; letter-spacing: .02em; font-size: 15px; }
+.pbar .brand small { color: var(--chrome-dim); font-weight: 500; margin-left: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--chrome-line); border-radius: 8px; overflow: hidden; }
+.seg button { background: transparent; border: 0; padding: 7px 11px; font-size: 13px; color: var(--chrome-dim); white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: #e9e6dc; color: #0c0f0e; font-weight: 600; }
+.seg-label { font-size: 11px; color: var(--chrome-dim); letter-spacing: .08em; margin-right: 6px; }
+.grp { display: inline-flex; align-items: center; }
+.stage { flex: 1; display: flex; justify-content: center; align-items: flex-start; padding: 22px max(16px, env(safe-area-inset-left, 0px)) 40px max(16px, env(safe-area-inset-right, 0px)); }
+.dirnote { width: 100%; max-width: 1280px; margin: 0 auto 14px; font-size: 13px; color: var(--chrome-dim); }
+.dirnote b { color: var(--chrome-fg); font-weight: 600; }
+.stage-inner { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.screen-host { width: 100%; max-width: 1280px; height: min(820px, calc(100vh - 150px)); min-height: 620px; border-radius: 14px; overflow: hidden; border: 1px solid var(--chrome-line); }
+.screen-host.phone { width: 390px; max-width: 100%; height: 844px; min-height: 0; border-radius: 44px; border: 10px solid #1d211f; box-shadow: 0 0 0 1px #333, 0 30px 60px rgba(0,0,0,.5); }
+@media (max-width: 700px) {
+  .stage { padding: 0; }
+  .screen-host, .screen-host.phone { width: 100%; height: calc(100vh - 110px); height: calc(100dvh - 110px); min-height: 560px; border: 0; border-radius: 0; box-shadow: none; }
+  .dirnote { display: none; }
+  .grp-device { display: none; }
+}
+
+/* ---------- 产品本体 ---------- */
+.app { container-type: inline-size; height: 100%; background: var(--bg); color: var(--fg); display: flex; flex-direction: column; position: relative; overflow: hidden; font-size: 14px; }
+[data-dir="A"] .app { background: radial-gradient(ellipse at 50% 0%, #1b2420, var(--bg) 70%); }
+.topbar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); min-height: 50px; }
+.topbar .back { background: none; border: 0; color: var(--dim); padding: 6px 4px; font-size: 14px; }
+.topbar .ttl { font-weight: 600; font-family: var(--font-d); font-size: 17px; letter-spacing: .01em; }
+.topbar .sp { flex: 1; }
+.pill { font-size: 12px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); background: transparent; }
+.pill[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+.body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.body > * { min-width: 0; }
+
+/* ---------- 牌桌 ---------- */
+.tbl-wrap { position: relative; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; container-type: size; padding: 6px; }
+.tbl { position: relative; --cw: 6.2cqmin; }
+.tbl.wide { width: min(100cqw, 160cqh); aspect-ratio: 1.6; }
+.tbl.tall { width: min(100cqw, 66cqh); aspect-ratio: .66; }
+.tbl .rail { position: absolute; inset: 9% 6%; border-radius: 999px; background: linear-gradient(160deg, var(--rail-1), var(--rail-2)); box-shadow: var(--shadow), inset 0 0 0 1px var(--rail-edge); }
+.tbl.tall .rail { inset: 6% 9%; }
+.tbl .felt { position: absolute; inset: 4.5%; border-radius: 999px; background: var(--felt-tex); box-shadow: inset 0 0 0 1.5px var(--felt-line), inset 0 6px 30px rgba(0,0,0,.25); overflow: hidden; }
+.tbl.tall .felt { inset: 3.5%; }
+.tbl .felt::after { content: ""; position: absolute; inset: 14%; border-radius: 999px; border: 1.5px solid var(--felt-line); }
+[data-dir="A"] .tbl .rail { background: radial-gradient(ellipse at 50% 20%, #4a2e1d, #1d110a 80%); box-shadow: 0 18px 50px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,220,180,.12), inset 0 0 0 1px #5a3b25; }
+[data-dir="C"] .tbl .rail { background: var(--bg-2); box-shadow: inset 0 0 0 2px var(--rail-edge); }
+[data-dir="C"] .tbl .felt { box-shadow: inset 0 0 0 2px var(--rail-edge); }
+[data-dir="B"] .tbl .rail { box-shadow: inset 0 0 0 2px var(--rail-edge), 0 0 0 1px #000; }
+.abs { position: absolute; transform: translate(-50%, -50%); }
+
+.card { width: var(--cw); aspect-ratio: .7; border-radius: var(--card-r); background: var(--card); box-shadow: 0 1px 0 var(--card-edge) inset, 0 0 0 1px var(--card-edge), 0 3px 8px rgba(0,0,0,.28); position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; font-family: var(--f-num); font-weight: 700; flex: none; }
+[data-dir="C"] .card { box-shadow: 0 0 0 1.5px var(--card-edge), 0 2px 0 rgba(29,36,33,.25); }
+.card .r { font-size: calc(var(--cw) * .56); letter-spacing: -.03em; }
+.card .s { font-size: calc(var(--cw) * .42); margin-top: calc(var(--cw) * .02); }
+[data-dir="B"] .card { justify-content: flex-start; align-items: flex-start; padding: calc(var(--cw)*.08) calc(var(--cw)*.1); }
+[data-dir="B"] .card .r { font-size: calc(var(--cw) * .66); }
+[data-dir="B"] .card .s { font-size: calc(var(--cw) * .5); position: absolute; right: calc(var(--cw)*.1); bottom: calc(var(--cw)*.06); }
+.card.s-s { color: var(--s-s); } .card.s-h { color: var(--s-h); } .card.s-d { color: var(--s-d); } .card.s-c { color: var(--s-c); }
+.card.back { background: repeating-linear-gradient(45deg, var(--back-1) 0 4px, var(--back-2) 4px 8px); box-shadow: 0 0 0 1.5px var(--card), 0 3px 8px rgba(0,0,0,.3); }
+[data-dir="B"] .card.back { background: var(--back-1); box-shadow: 0 0 0 1.5px #3d5498; }
+[data-dir="C"] .card.back { background: var(--back-1); box-shadow: 0 0 0 1.5px var(--card-edge); }
+.card.slot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--felt-line); }
+.card.hl { box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--accent); }
+.card.dim { filter: brightness(.55) saturate(.5); }
+.card.deal { animation: deal .28s ease-out both; }
+@keyframes deal { from { transform: translateY(-14px) scale(.9); opacity: 0; } }
+
+.seat { display: flex; flex-direction: column; align-items: center; gap: 0; z-index: 3; }
+.seat .hole { display: flex; gap: 3%; margin-bottom: -10%; z-index: 1; --cw: calc(var(--seatw) * .3); }
+.seat .hole .card + .card { margin-left: calc(var(--cw) * -.3); transform: rotate(6deg); }
+.seat .hole .card:first-child { transform: rotate(-4deg); }
+.seat.hero .hole { --cw: calc(var(--seatw) * var(--heroc, .5)); margin-bottom: -6%; gap: 6%; }
+.tbl.tall .seat.hero .hole { --heroc: .44; }
+.tbl.mini .seat.hero .hole { --heroc: .46; }
+.tbl.mini .seat .hole { --cw: calc(var(--seatw) * .22); }
+.seat.hero .hole .card + .card { margin-left: 0; transform: none; }
+.seat.hero .hole .card:first-child { transform: none; }
+.plate { --seatw: inherit; width: var(--seatw); background: var(--plate); border: 1px solid var(--plate-line); border-radius: var(--radius); padding: 3px 6px 4px; display: flex; align-items: center; gap: 6px; color: var(--plate-fg); position: relative; z-index: 2; }
+.plate .ava { width: calc(var(--seatw) * .26); aspect-ratio: 1; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: calc(var(--seatw) * .13); font-weight: 700; color: #fff; }
+.plate .who { min-width: 0; display: flex; flex-direction: column; line-height: 1.1; }
+.plate .nm { font-size: calc(var(--seatw) * .12); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-dir="C"] .plate .nm { color: #5a5f58; }
+.plate .stk { font-family: var(--f-num); font-weight: 600; font-size: calc(var(--seatw) * .17); font-variant-numeric: tabular-nums; }
+.seat.folded .plate { opacity: .45; }
+.seat.folded .hole { visibility: hidden; }
+.seat.acting .plate { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 0 22px color-mix(in srgb, var(--accent) 50%, transparent); }
+.seat.hero .plate { border-color: var(--accent); }
+.timer { position: absolute; left: 0; bottom: -1px; height: 3px; background: var(--accent); border-radius: 2px; animation: tick 12s linear forwards; }
+@keyframes tick { from { width: 100%; } to { width: 0; } }
+.say { position: absolute; top: -10px; right: -8px; font-size: calc(var(--seatw) * .12); padding: 1px 6px; border-radius: 999px; color: #fff; font-weight: 600; white-space: nowrap; z-index: 4; animation: pop .2s ease-out both; }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } }
+.say.fold { background: var(--fold); } .say.call, .say.check { background: var(--call); } .say.bet, .say.raise { background: var(--bet1); } .say.allin { background: var(--allin); }
+.posmark { font-family: var(--f-num); font-weight: 700; letter-spacing: .12em; color: var(--print); font-size: calc(var(--cw) * .36); z-index: 1; pointer-events: none; }
+.btn-d { width: calc(var(--cw) * .5); aspect-ratio: 1; border-radius: 50%; background: #fbf8ef; color: #111; display: grid; place-items: center; font-weight: 800; font-family: var(--f-num); font-size: calc(var(--cw) * .3); box-shadow: 0 2px 0 #b7b0a0, 0 3px 6px rgba(0,0,0,.4); z-index: 2; transition: left .4s, top .4s; }
+[data-dir="C"] .btn-d { box-shadow: 0 0 0 1.5px var(--card-edge); }
+.chips { display: flex; align-items: center; gap: 4px; z-index: 2; transition: left .35s ease, top .35s ease, opacity .3s; }
+.chips .stack { position: relative; width: calc(var(--cw) * .5); height: calc(var(--cw) * .5); }
+.chips .chip { position: absolute; left: 0; width: 100%; aspect-ratio: 1; border-radius: 50%; border: calc(var(--cw) * .06) dashed rgba(255,255,255,.85); box-shadow: 0 1px 0 rgba(0,0,0,.45); }
+[data-dir="C"] .chips .chip { border-color: #fff; box-shadow: 0 0 0 1px var(--rail-edge); }
+.chips .amt { font-family: var(--f-num); font-weight: 600; font-size: calc(var(--cw) * .34); color: var(--pot-fg); background: rgba(0,0,0,.35); padding: 0 5px; border-radius: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-dir="C"] .chips .amt { background: rgba(255,255,255,.7); }
+.board { display: flex; gap: calc(var(--cw) * .12); z-index: 2; }
+.pot { z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pot .amt { font-size: calc(var(--cw) * .42); }
+.gradechip { z-index: 6; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: #fff; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.35); animation: pop .25s ease-out both; font-family: var(--f-ui); }
+.g-best { background: var(--best); } .g-ok { background: var(--ok); } .g-miss { background: var(--miss); } .g-blunder { background: var(--blunder); }
+.handrank { z-index: 6; font-size: calc(var(--cw) * .3); padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; white-space: nowrap; }
+[data-dir="C"] .handrank { background: var(--fg); color: var(--bg-2); }
+.replay { position: absolute; left: 10px; top: 10px; z-index: 8; }
+.iconbtn { background: color-mix(in srgb, var(--bg) 70%, transparent); border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; font-size: 12px; color: var(--dim); }
+
+/* ---------- 动作区：答案直接长在按钮上 ---------- */
+.actions { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 14px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 85%, #000); }
+[data-dir="C"] .actions { background: var(--bg-2); }
+.arow { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 8px; }
+.act { position: relative; overflow: hidden; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg-2); padding: 12px 10px 10px; text-align: left; min-height: 58px; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.act .lbl { font-weight: 600; font-size: 15px; position: relative; z-index: 1; }
+.act .sub { font-family: var(--f-num); font-size: 14px; color: var(--dim); position: relative; z-index: 1; font-variant-numeric: tabular-nums; }
+.act .kbd { position: absolute; right: 8px; top: 7px; font-family: var(--f-mono); font-size: 10px; color: var(--dim); opacity: .7; z-index: 1; }
+.act::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+.act .fill { position: absolute; left: 0; bottom: 0; height: 100%; width: 0; background: var(--c); opacity: .26; transition: width .5s cubic-bezier(.2,.8,.2,1); }
+.act .freq { position: absolute; right: 10px; bottom: 8px; font-family: var(--f-num); font-weight: 700; font-size: 20px; z-index: 1; opacity: 0; transition: opacity .3s; font-variant-numeric: tabular-nums; }
+.act .ev { font-size: 11px; color: var(--dim); position: relative; z-index: 1; opacity: 0; font-family: var(--f-num); letter-spacing: .02em; }
+.actions.shown .act .freq, .actions.shown .act .ev { opacity: 1; }
+.act.picked { outline: 2px solid var(--fg); outline-offset: -2px; }
+.act.top .lbl::after { content: " ★"; color: var(--accent); }
+.act:disabled { cursor: default; }
+.sizes { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.sizes .pill { padding: 6px 11px; font-size: 13px; }
+
+/* ---------- 教练面板 ---------- */
+.coach { border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; overflow: auto; background: color-mix(in srgb, var(--bg) 80%, var(--bg-2)); }
+.coach .sec { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.coach h3 { margin: 0; font-size: 12px; letter-spacing: .1em; color: var(--dim); font-weight: 600; }
+.verdict { font-size: 18px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.mantra { font-size: 13px; color: var(--accent); }
+.freqbar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; }
+.freqbar span { display: grid; place-items: center; font-family: var(--f-num); font-weight: 700; font-size: 14px; color: #fff; min-width: 0; overflow: hidden; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--dim); }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.chain { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; line-height: 1.5; }
+.chain li { display: grid; grid-template-columns: 18px 1fr; gap: 6px; }
+.chain li::before { content: "→"; color: var(--dim); }
+.why { background: none; border: 0; padding: 0; color: var(--accent); font-size: 13px; text-align: left; }
+.empty-hint { color: var(--dim); font-size: 13px; line-height: 1.6; }
+.grid13 { display: grid; grid-template-columns: repeat(13, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.grid13 div { aspect-ratio: 1; position: relative; font-family: var(--f-num); font-size: 9px; color: rgba(255,255,255,.92); display: grid; place-items: center; background: #333; }
+.grid13 div.me { outline: 2px solid var(--accent); outline-offset: -2px; z-index: 1; }
+.grid13 div.out { opacity: .22; }
+
+/* ---------- 手机：抽屉 ---------- */
+.drawer { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--bg-2); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.35); transform: translateY(100%); transition: transform .3s cubic-bezier(.2,.8,.2,1); max-height: 78%; display: flex; flex-direction: column; }
+.drawer.open { transform: translateY(0); }
+.drawer .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: 8px auto 2px; }
+.drawer .inner { overflow: auto; padding: 4px 16px calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; }
+
+/* ---------- 进度：20 枚筹码 ---------- */
+.progress { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.progress i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px dashed var(--line); }
+.progress i.done { border-style: solid; border-color: transparent; }
+.progress i.cur { border-color: var(--accent); border-style: solid; }
+
+/* ---------- 时间轴（复盘） ---------- */
+.tl { display: flex; align-items: center; gap: 0; padding: 10px 16px 12px; border-top: 1px solid var(--line); overflow-x: auto; }
+.tl .st { display: flex; align-items: center; gap: 4px; padding: 0 10px; border-left: 1px solid var(--line); }
+.tl .st:first-child { border-left: 0; padding-left: 0; }
+.tl .st-name { display: flex; gap: 2px; margin-right: 4px; }
+.tl .st-name .mini { width: 10px; height: 14px; border-radius: 2px; background: var(--card); box-shadow: 0 0 0 1px var(--card-edge); }
+.tl .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--dim); opacity: .45; border: 0; padding: 0; flex: none; }
+.tl .dot.hero { width: 20px; height: 20px; opacity: 1; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px currentColor; }
+.tl .dot.on { outline: 2px solid var(--fg); outline-offset: 3px; opacity: 1; }
+.tlctl { display: flex; gap: 8px; align-items: center; }
+
+/* ---------- 首页 ---------- */
+.home { overflow: auto; padding: 22px 22px 30px; display: flex; flex-direction: column; gap: 22px; }
+.today { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; align-items: stretch; }
+.today-main { border-radius: calc(var(--radius) + 4px); padding: 22px; background: var(--bg-2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px; }
+[data-dir="A"] .today-main { background: linear-gradient(160deg, #1d2a23, #121915); border-color: #3a3424; }
+.today-main h2 { margin: 0; font-family: var(--font-d); font-size: 30px; line-height: 1.05; letter-spacing: -.01em; }
+.steps4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.steps4 .stp { border-top: 3px solid var(--line); padding-top: 8px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+.steps4 .stp.on { border-color: var(--accent); }
+.steps4 .vis { height: 34px; display: flex; align-items: flex-end; gap: 2px; }
+.cta { align-self: flex-start; background: var(--accent); color: var(--accent-fg); border: 0; padding: 13px 20px; border-radius: var(--radius); font-weight: 700; font-size: 15px; }
+.trend { border-radius: calc(var(--radius) + 4px); padding: 18px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.trend .big { font-family: var(--f-num); font-size: 44px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.trend .big small { font-size: 16px; color: var(--dim); margin-left: 4px; }
+.sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.sec-h h3 { margin: 0; font-size: 17px; font-family: var(--font-d); }
+.sec-h span { font-size: 12px; color: var(--dim); }
+.leaks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.leak { border: 1px solid var(--line); border-radius: calc(var(--radius) + 2px); overflow: hidden; display: flex; flex-direction: column; background: var(--bg-2); text-align: left; padding: 0; }
+.leak .thumb { height: 150px; position: relative; background: var(--bg); }
+.leak .meta { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; }
+.leak .name { font-weight: 600; font-size: 14px; }
+.leak .lossbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.leak .lossbar b { display: block; height: 100%; background: var(--blunder); }
+.leak .row { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; font-size: 12px; color: var(--dim); font-family: var(--f-num); letter-spacing: .02em; }
+.nav6 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.nav6 button { background: transparent; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 12px; text-align: left; display: flex; flex-direction: column; gap: 4px; }
+.nav6 b { font-size: 14px; }
+.nav6 span { font-size: 12px; color: var(--dim); }
+
+/* ---------- 错题本 ---------- */
+.wb { overflow: auto; padding: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; align-content: start; }
+.wbi { border: 1px solid var(--line); border-radius: calc(var(--radius) + 2px); overflow: hidden; background: var(--bg-2); padding: 0; text-align: left; display: flex; flex-direction: column; }
+.wbi .thumb { height: 150px; position: relative; background: var(--bg); }
+.wbi .meta { padding: 8px 10px 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.wbi .meta .sp { flex: 1; }
+.wbi .due { color: var(--accent); font-weight: 600; }
+.wbfilter { padding: 12px 18px 0; display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ---------- 说明页 ---------- */
+.notes { overflow: auto; padding: 26px clamp(16px, 4cqw, 48px) 40px; }
+.notes > div { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; line-height: 1.7; font-size: 14.5px; }
+.notes h2 { font-family: var(--font-d); font-size: 26px; margin: 0; line-height: 1.2; }
+.notes h4 { margin: 8px 0 0; font-size: 15px; color: var(--accent); }
+.notes p, .notes ul { margin: 0; }
+.notes ul { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.notes .rule { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; background: var(--bg-2); }
+.notes table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.notes td, .notes th { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: left; vertical-align: top; }
+.notes th { color: var(--dim); font-weight: 600; }
+.tw { overflow-x: auto; }
+
+/* ---------- 窄屏（手机）布局：用容器查询，不看视口 ---------- */
+@container (max-width: 640px) {
+  .topbar { padding: 8px 12px; }
+  .today { grid-template-columns: 1fr; }
+  .steps4 { grid-template-columns: repeat(4, 1fr); }
+  .leaks { grid-template-columns: 1fr; }
+  .leak .thumb { height: 170px; }
+  .nav6 { grid-template-columns: repeat(2, 1fr); }
+  .home { padding: 16px; gap: 18px; }
+  .today-main h2 { font-size: 25px; }
+  .actions { padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .act { min-height: 56px; padding: 10px 8px 8px; }
+  .act .lbl { font-size: 15px; }
+  .act .kbd { display: none; }
+  .act .freq { font-size: 17px; right: 8px; }
+  .wb { grid-template-columns: 1fr 1fr; padding: 12px; gap: 10px; }
+  .wbi .thumb { height: 128px; }
+  .trend .big { font-size: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="proto" id="proto">
+  <div class="pbar">
+    <div class="brand">pixel-poker · 前端重做原型<small>示例数据</small></div>
+    <div class="grp"><span class="seg-label">方向</span><div class="seg" id="segDir"></div></div>
+    <div class="grp"><span class="seg-label">页面</span><div class="seg" id="segScreen"></div></div>
+    <div class="grp grp-device"><span class="seg-label">设备</span><div class="seg" id="segDev"></div></div>
+  </div>
+  <div class="stage"><div class="stage-inner">
+    <div class="dirnote" id="dirnote"></div>
+    <div class="screen-host" id="host"></div>
+  </div></div>
+</div>
+
+<script>
+"use strict";
+// ======================= 数据 =======================
+const POS = ["UTG", "HJ", "CO", "BTN", "SB", "BB"]; // 顺时针
+const SUIT = { s: "♠", h: "♥", d: "♦", c: "♣" };
+const NAMES = { UTG: ["岩石", "#6f7d8c"], HJ: ["老手", "#8a6d3b"], CO: ["疯子", "#b24a3d"], BTN: ["鱼", "#3f7fb2"], SB: ["新手", "#6a8f4e"], BB: ["老手", "#8a6d3b"] };
+const ACOL = { fold: "var(--fold)", check: "var(--call)", call: "var(--call)", bet1: "var(--bet1)", bet2: "var(--bet2)", allin: "var(--allin)" };
+const GR = { best: ["最佳", "g-best", "var(--best)"], ok: ["可接受", "g-ok", "var(--ok)"], miss: ["失误", "g-miss", "var(--miss)"], blunder: ["大错", "g-blunder", "var(--blunder)"] };
+
+// 一手牌 = 英雄位置 + 底牌 + 事件流。事件：{p,a,to} 行动（to = 本街累计下注），{deal:[..]} 发公共牌，{show:{pos:[c,c]}} 摊牌。
+// d = 英雄的决策（GTO 选项、频率、EV 损失、讲解），挂在英雄那一步上。
+const HAND = {
+  id: "H1", hero: "BTN", cards: ["Kd", "8d"],
+  villains: { BB: ["Qh", "Tc"] },
+  ev: [
+    { p: "UTG", a: "fold" }, { p: "HJ", a: "fold" }, { p: "CO", a: "fold" },
+    { p: "BTN", a: "raise", to: 2.5, d: { opts: [["fold", "弃牌", 0, -0.0], ["call", "溜入", 0, null], ["bet1", "加注 2.5", 100, 0]].filter(o => o[1] !== "溜入"), pick: 2, grade: "best", loss: 0,
+        verdict: "BTN 拿 K8 同花，所有人弃到你：标准开池。", mantra: "口诀：前面都弃，后位同花 K 就开", chain: ["后面只剩两个盲注，开池能直接偷到 1.5bb", "被跟注时你有位置，翻后更好打", "K8s 在 BTN 开池范围里，频率 100%"] } },
+    { p: "SB", a: "fold" }, { p: "BB", a: "call", to: 2.5 },
+    { deal: ["Td", "9d", "6h"] },
+    { p: "BB", a: "check" },
+    { p: "BTN", a: "bet", to: 4.1, d: { opts: [["check", "过牌", 31, 0.05], ["bet1", "下注 33%", 64, 0], ["bet2", "下注 75%", 5, 0.42]], pick: 2, grade: "miss", loss: 0.42,
+        verdict: "这个牌面更适合小注：大注把对手的弱牌都吓跑了。", mantra: "口诀：牌面连得紧 + 范围没优势 → 小注或过牌",
+        chain: ["T96 两张同花，BB 的跟注范围里有很多两对和顺子", "你的范围在这里没有明显优势，大注会被强牌反打", "你的听牌（同花 + 卡顺）用小注就能拿到弃牌收益", "下注 75% 比最佳选择每次少赚约 0.42bb"] } },
+    { p: "BB", a: "call", to: 4.1 },
+    { deal: ["Qc"] },
+    { p: "BB", a: "bet", to: 10.3 },
+    { p: "BTN", a: "call", to: 10.3, d: { opts: [["fold", "弃牌", 15, 1.10], ["call", "跟注 10.3", 58, 0], ["bet2", "加注到 31", 27, 0.08]], pick: 1, grade: "best", loss: 0,
+        verdict: "跟注：你的胜算比需要的胜算高。", mantra: "口诀：我的胜算 > 需要的胜算 → 可以跟",
+        chain: ["对手下注 10.3 → 你出 10.3 争 34.3 的底池", "10 次里赢 3 次就不亏", "你有 15 张牌能成牌，10 次里约赢 3.3 次", "3.3 > 3，跟注不亏；加注也可以，是混合策略"] } },
+    { deal: ["2s"] },
+    { p: "BB", a: "check" },
+    { p: "BTN", a: "bet", to: 17.2, d: { opts: [["check", "过牌", 54, 0.01], ["bet1", "下注 50%", 46, 0], ["allin", "全下", 0, 1.9]], pick: 1, grade: "best", loss: 0,
+        verdict: "听牌没中，用诈唬拿回底池；过牌也行。", mantra: "口诀：没摊牌价值 + 有好阻断 → 可以诈唬",
+        chain: ["K 高赢不了任何对子，过牌几乎必输", "你拿着 ♦K，挡掉了对手的部分同花", "对手过牌，范围里弱对子多", "GTO 在这里下注和过牌大约各一半"], mixed: true } },
+    { p: "BB", a: "call", to: 17.2 },
+    { show: true },
+  ],
+};
+
+// 快练题：给出局面（前面的事件）+ 一个英雄决策。
+const SPOTS = [
+  { id: "S1", hero: "BB", cards: ["Ac", "5c"], ev: [{ p: "UTG", a: "fold" }, { p: "HJ", a: "fold" }, { p: "CO", a: "raise", to: 2.5 }, { p: "BTN", a: "fold" }, { p: "SB", a: "fold" }],
+    d: { opts: [["fold", "弃牌", 0, 0.62], ["call", "跟注 1.5", 52, 0], ["bet1", "加注到 11", 48, 0]], grade: null,
+      verdict: "A5 同花面对 CO 开池：跟注和 3bet 都对。", mantra: "口诀：同花 A 小牌在大盲 → 不弃",
+      chain: ["你已经投了 1bb，只要再补 1.5 争 5.5", "A5s 能做坚果同花和轮子顺，翻后好打", "3bet 时它挡掉了对手的 AA、AK，是很好的诈唬牌", "所以跟和加大约各一半"], mixed: true }, concept: "大盲防守 vs CO" },
+  { id: "S2", hero: "BB", cards: ["Qc", "Jh"], ev: [{ p: "UTG", a: "fold" }, { p: "HJ", a: "fold" }, { p: "CO", a: "raise", to: 2.5 }, { p: "BTN", a: "fold" }, { p: "SB", a: "fold" }, { p: "BB", a: "call", to: 2.5 }, { deal: ["8c", "7d", "3c"] }],
+    d: { opts: [["check", "过牌", 88, 0], ["bet1", "下注 33%", 9, 0.06], ["bet2", "下注 75%", 3, 0.21]], grade: null,
+      verdict: "先过牌：这个牌面你不该抢先下注。", mantra: "口诀：不在位置 + 没有范围优势 → 先过牌",
+      chain: ["你在对手前面行动", "对手开池范围里大牌多，这个低牌面对谁都一般", "QJ 只有两张高牌，过牌后看对手怎么做"] }, concept: "大盲 翻牌领打" },
+  { id: "S3", hero: "SB", cards: ["Ah", "Jh"], ev: [{ p: "UTG", a: "fold" }, { p: "HJ", a: "fold" }, { p: "CO", a: "fold" }, { p: "BTN", a: "raise", to: 2.5 }, { p: "SB", a: "raise", to: 11.5 }, { p: "BB", a: "fold" }, { p: "BTN", a: "call", to: 11.5 }, { deal: ["5h", "4d", "3c"] }],
+    d: { opts: [["check", "过牌", 70, 0], ["bet1", "下注 33%", 22, 0.03], ["bet2", "下注 75%", 8, 0.19]], grade: null,
+      verdict: "低连张牌面打中了对手：3bet 方多数过牌。", mantra: "口诀：牌面帮跟注方 → 加注方降频",
+      chain: ["543 连张，BTN 跟注范围里有 66、76s、A2s", "你的 AA、KK 没变强，对手的同花小连张变强了", "AJ 有后门同花和一张 A，过牌保留摊牌价值"] }, concept: "3bet 底池 低牌面" },
+  { id: "S4", hero: "HJ", cards: ["Ad", "9c"], ev: [{ p: "UTG", a: "fold" }],
+    d: { opts: [["fold", "弃牌", 59, 0], ["bet1", "加注到 2.5", 41, 0]], grade: null,
+      verdict: "A9 不同花在 HJ：开和弃都可以，偏弃。", mantra: "口诀：前位不同花 A 小 → 边缘牌",
+      chain: ["后面还有 4 个人没说话", "被 3bet 时 A9o 只能弃，被跟注时常被更大的 A 压住", "GTO 在这里一半多弃牌"], mixed: true }, concept: "HJ 开池范围" },
+];
+// 错题本条目：引用题目 + 当时选了什么。
+const WRONG = [
+  { spot: 1, pick: 2, grade: "miss", loss: 0.21, due: "今天" },
+  { spot: 0, pick: 0, grade: "blunder", loss: 0.62, due: "今天" },
+  { spot: 2, pick: 2, grade: "miss", loss: 0.19, due: "明天" },
+  { spot: 3, pick: 1, grade: "ok", loss: 0.04, due: "3 天后" },
+  { spot: 1, pick: 1, grade: "ok", loss: 0.06, due: "5 天后" },
+  { spot: 2, pick: 1, grade: "ok", loss: 0.03, due: "6 天后" },
+];
+const LEAKS = [
+  { spot: 1, name: "大盲 翻牌领打", lost: 6.8, n: 31, mis: 9 },
+  { spot: 0, name: "大盲防守 vs CO", lost: 4.1, n: 44, mis: 7 },
+  { spot: 2, name: "3bet 底池 低牌面", lost: 2.6, n: 12, mis: 4 },
+];
+const TREND = [0.42, 0.38, 0.41, 0.33, 0.30, 0.27, 0.24];
+
+// ======================= 状态机：重放事件得到某一步的桌面 =======================
+function buildState(hand, k) {
+  const heroIdx = POS.indexOf(hand.hero);
+  const seats = POS.map((p, i) => ({ pos: p, name: p === hand.hero ? "你" : NAMES[p][0], col: p === hand.hero ? "var(--accent)" : NAMES[p][1], stack: 100, bet: 0, folded: false, hero: p === hand.hero, say: null, cards: p === hand.hero ? hand.cards : null }));
+  const S = { seats, board: [], pot: 0, street: 0, acting: null, show: false, heroIdx, lastDeal: -1, lastStep: null };
+  const by = p => seats[POS.indexOf(p)];
+  by("SB").bet = .5; by("SB").stack -= .5; by("BB").bet = 1; by("BB").stack -= 1;
+  for (let i = 0; i < k && i < hand.ev.length; i++) {
+    const e = hand.ev[i];
+    if (e.deal) { seats.forEach(s => { S.pot += s.bet; s.bet = 0; s.say = null; }); S.board = S.board.concat(e.deal); S.street++; S.lastDeal = i; continue; }
+    if (e.show) { S.show = true; seats.forEach(s => { S.pot += s.bet; s.bet = 0; }); Object.entries(hand.villains || {}).forEach(([p, c]) => by(p).cards = c); continue; }
+    const s = by(e.p);
+    if (e.a === "fold") s.folded = true;
+    if (e.to != null) { const add = +(e.to - s.bet).toFixed(2); s.stack = +(s.stack - add).toFixed(2); s.bet = e.to; }
+    s.say = e.a; S.lastStep = i;
+  }
+  // 下一个要行动的人
+  const nxt = hand.ev[k];
+  if (nxt && nxt.p) S.acting = nxt.p;
+  return S;
+}
+
+// ======================= 渲染：牌桌 =======================
+const ANCH = {
+  wide: [[50, 86], [14, 72], [14, 27], [50, 12], [86, 27], [86, 72]],
+  tall: [[50, 88], [13, 64], [13, 30], [50, 9], [87, 30], [87, 64]],
+};
+const C = [50, 48];
+function cardEl(c, cls = "") {
+  if (!c) return `<div class="card back ${cls}"></div>`;
+  const r = c[0] === "T" ? "10" : c[0], s = c[1];
+  return `<div class="card s-${s} ${cls}"><span class="r">${r}</span><span class="s">${SUIT[s]}</span></div>`;
+}
+function chipsEl(amt, big) {
+  if (!(amt > 0)) return "";
+  const n = Math.min(big ? 6 : 4, 1 + Math.floor(Math.log2(1 + amt)));
+  const cols = ["#c2392f", "#2f6fbf", "#2a8a52", "#1c1c1c", "#7a3fa0", "#d9a531"];
+  let st = "";
+  for (let i = 0; i < n; i++) st += `<span class="chip" style="bottom:${i * 14}%;background:${cols[(i + Math.round(amt)) % cols.length]}"></span>`;
+  return `<span class="stack">${st}</span><span class="amt">${fmt(amt)}</span>`;
+}
+const fmt = x => (Math.round(x * 10) / 10).toString().replace(/\.0$/, "");
+const SAYTXT = { fold: "弃牌", check: "过牌", call: "跟注", bet: "下注", raise: "加注", allin: "全下" };
+
+function renderTable(S, o = {}) {
+  const shape = o.shape || "wide";
+  const A = ANCH[shape];
+  const seatw = o.mini ? 15 : (shape === "wide" ? 13 : 25);
+  let h = `<div class="rail"><div class="felt"></div></div>`;
+  const rot = i => (i - S.heroIdx + 6) % 6;
+  S.seats.forEach((s, i) => {
+    const r = rot(i), [x, y] = A[r];
+    const lerp = (f) => [x + (C[0] - x) * f, y + (C[1] - y) * f];
+    // 印在台呢上的位置名
+    const [px, py] = lerp(r === 0 ? .2 : .3);
+    if (!o.mini) h += `<div class="abs posmark" style="left:${px}%;top:${py + (r === 0 ? -8 : 0)}%">${s.pos}</div>`;
+    // 下注筹码
+    if (s.bet > 0) { const [bx, by] = r === 0 ? [50, 63] : lerp(.45); h += `<div class="abs chips" style="left:${bx}%;top:${by}%">${chipsEl(s.bet)}</div>`; }
+    // 庄家按钮
+    if (s.pos === "BTN") { const [dx, dy] = r === 0 ? [62, 70] : lerp(.28); h += `<div class="abs btn-d" style="left:${dx + (r === 0 ? 0 : 4)}%;top:${dy}%">D</div>`; }
+    // 座位
+    const showCards = s.cards && (s.hero || S.show);
+    const hole = s.folded ? "" : showCards ? s.cards.map(c => cardEl(c, o.hlCards && s.hero ? "" : "")).join("") : (o.mini ? cardEl(null) + cardEl(null) : cardEl(null) + cardEl(null));
+    const cls = ["seat", s.hero ? "hero" : "", s.folded ? "folded" : "", S.acting === s.pos && !o.mini ? "acting" : ""].join(" ");
+    const say = s.say && !o.mini && !s.folded ? `<span class="say ${s.say}">${SAYTXT[s.say]}</span>` : (s.say === "fold" && !o.mini ? `<span class="say fold">弃牌</span>` : "");
+    const plate = o.mini && !s.hero
+      ? `<div class="plate" style="justify-content:center;padding:2px"><span class="stk">${s.pos}</span></div>`
+      : `<div class="plate">${say}<span class="ava" style="background:${s.col}">${s.hero ? "你" : s.name[0]}</span><span class="who">${o.mini ? "" : `<span class="nm">${s.hero ? "" : s.name}</span>`}<span class="stk">${fmt(s.stack)}</span></span>${S.acting === s.pos && !o.mini ? '<span class="timer"></span>' : ""}</div>`;
+    h += `<div class="abs ${cls}" style="left:${x}%;top:${y}%;--seatw:${seatw}cqw"><div class="hole">${hole}</div>${plate}</div>`;
+    if (s.hero && o.grade && !o.mini) h += `<div class="abs gradechip ${GR[o.grade][1]}" style="left:${x + (shape === "wide" ? 15 : 0)}%;top:${y - (shape === "wide" ? 8 : 21)}%">${GR[o.grade][0]}${o.loss ? " −" + (o.loss < .1 ? o.loss.toFixed(2) : fmt(o.loss)) + "bb" : ""}</div>`;
+    if (S.show && s.cards && !s.folded && o.rankText && o.rankText[s.pos]) h += `<div class="abs handrank" style="left:${x}%;top:${y + (r === 0 ? 10 : (shape === "wide" ? 14 : 9))}%">${o.rankText[s.pos]}</div>`;
+  });
+  // 公共牌 + 底池
+  const board = [0, 1, 2, 3, 4].map(i => S.board[i] ? cardEl(S.board[i], i >= S.board.length - (o.fresh || 0) ? "deal" : "") : (o.mini ? "" : `<div class="card slot"></div>`)).join("");
+  h += `<div class="abs board" style="left:50%;top:${shape === "wide" ? 47 : 47}%">${board}</div>`;
+  if (S.pot > 0) h += `<div class="abs pot chips" style="left:50%;top:${shape === "wide" ? 31 : 37}%">${chipsEl(S.pot, true)}</div>`;
+  const cw = o.mini ? 6.4 : (shape === "wide" ? 5.4 : 11);
+  return `<div class="tbl ${shape} ${o.mini ? "mini" : ""}" style="--cw:${cw}cqw">${h}</div>`;
+}
+
+// ======================= 公共部件 =======================
+function actButtons(d, opt) {
+  const shown = opt.shown, n = d.opts.length;
+  const keys = { fold: "F", check: "C", call: "C", bet1: "R", bet2: "R", allin: "A" };
+  const top = Math.max(...d.opts.map(o => o[2]));
+  return `<div class="actions ${shown ? "shown" : ""}"><div class="arow" style="--n:${n}">${d.opts.map((o, i) => {
+    const [k, lbl, f, ev] = o; const sp = lbl.split(" ");
+    return `<button class="act ${opt.pick === i ? "picked" : ""} ${shown && f === top ? "top" : ""}" data-i="${i}" style="--c:${ACOL[k]}" ${shown ? "disabled" : ""}>
+      <span class="fill" style="width:${shown ? f : 0}%"></span><span class="kbd">${keys[k]}</span>
+      <span class="lbl">${sp[0]}</span><span class="sub">${sp.slice(1).join(" ") || "&nbsp;"}</span>
+      <span class="ev">${shown ? (ev === 0 ? "EV 最高" : `少赚 ${fmt(ev)}bb`) : ""}</span><span class="freq">${f}%</span></button>`;
+  }).join("")}</div>${opt.extra || ""}</div>`;
+}
+function freqBar(d) {
+  return `<div class="freqbar">${d.opts.filter(o => o[2] > 0).map(o => `<span style="width:${o[2]}%;background:${ACOL[o[0]]}">${o[2] >= 12 ? o[2] + "%" : ""}</span>`).join("")}</div>
+  <div class="legend">${d.opts.map(o => `<span><i style="background:${ACOL[o[0]]}"></i>${o[1]} ${o[2]}%</span>`).join("")}</div>`;
+}
+// 示例热力图：按手牌强度生成频率（原型用，正式版读 advisor）
+const RK = "AKQJT98765432";
+function heat(d, heroCards) {
+  const kinds = d.opts.map(o => o[0]);
+  const hr = heroCards.map(c => c[0]).sort((a, b) => RK.indexOf(a) - RK.indexOf(b));
+  const hs = heroCards[0][1] === heroCards[1][1];
+  const heroKey = hr[0] === hr[1] ? hr[0] + hr[1] : hr.join("") + (hs ? "s" : "o");
+  let g = "";
+  for (let r = 0; r < 13; r++) for (let c = 0; c < 13; c++) {
+    const a = RK[Math.min(r, c)], b = RK[Math.max(r, c)];
+    const key = r === c ? a + b : a + b + (r < c ? "s" : "o");
+    const str = (26 - r - c) / 26 + (r === c ? .35 : 0) + (r < c ? .08 : -.05);
+    const inR = str > .18;
+    const w = d.opts.map((o, i) => Math.max(0, o[2] / 100 + (i === d.opts.length - 1 ? (str - .5) * .6 : i === 0 ? (.5 - str) * .5 : 0)));
+    const sum = w.reduce((x, y) => x + y, 0) || 1; let acc = 0;
+    const stops = w.map((x, i) => { const s0 = acc; acc += x / sum * 100; return `${ACOL[kinds[i]]} ${s0}% ${acc}%`; }).join(",");
+    g += `<div class="${inR ? "" : "out"} ${key === heroKey ? "me" : ""}" style="background:linear-gradient(90deg,${stops})" title="${key}">${key.length > 2 ? key.slice(0, 2) : key}</div>`;
+  }
+  return `<div class="grid13">${g}</div>`;
+}
+function coachBody(d, { open, heroCards, pending }) {
+  if (pending) return `<div class="sec"><h3>教练</h3><p class="empty-hint">想好了就点按钮。<br>选完以后，答案会直接出现在你按下的按钮上：每个按钮被填满的长度就是 GTO 选它的频率。</p></div>`;
+  return `<div class="sec"><div class="verdict">${d.verdict}</div>${freqBar(d)}<div class="mantra">${d.mantra}</div>
+    ${open ? `<ul class="chain">${d.chain.map(x => `<li><span>${x}</span></li>`).join("")}</ul>` : `<button class="why" data-why>为什么 ▸</button>`}</div>
+    <div class="sec"><h3>对手看你的范围</h3>${heat(d, heroCards)}<div class="legend">${d.opts.map(o => `<span><i style="background:${ACOL[o[0]]}"></i>${o[1].split(" ")[0]}</span>`).join("")}<span><i style="outline:2px solid var(--accent);background:transparent"></i>你这手</span></div></div>`;
+}
+
+// ======================= 页面 =======================
+const st = { dir: "A", screen: "play", dev: "pc", play: null, drill: { i: 0, pick: null, results: [] }, review: { k: 0 }, why: false, drawer: false, assist: "L3", wbFilter: "all" };
+try { const s = JSON.parse(localStorage.getItem("pp-proto") || "{}"); if (s.dir) st.dir = s.dir; if (s.screen) st.screen = s.screen; if (s.dev) st.dev = s.dev; } catch (e) {}
+const isPhone = () => st.dev === "m" || window.matchMedia("(max-width: 700px)").matches;
+const host = document.getElementById("host");
+let timers = [];
+const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+
+function shell(title, inner, right = "") {
+  return `<div class="app" data-dir="${st.dir}"><div class="topbar">${st.screen !== "home" ? `<button class="back" data-go="home">← 首页</button>` : ""}<span class="ttl">${title}</span><span class="sp"></span>${right}</div>${inner}</div>`;
+}
+
+// ---------- 首页 ----------
+function viewHome() {
+  const phone = isPhone();
+  const trend = (() => {
+    const w = 260, hgt = 70, max = .5, pts = TREND.map((v, i) => [10 + i * (w - 20) / 6, hgt - 8 - v / max * (hgt - 16)]);
+    return `<svg viewBox="0 0 ${w} ${hgt}" width="100%" height="${hgt}" preserveAspectRatio="none" aria-label="近 7 天每个决策平均少赚"><path d="M${pts.map(p => p.join(",")).join("L")}L${pts[6][0]},${hgt}L${pts[0][0]},${hgt}Z" fill="var(--accent)" opacity=".15"/><path d="M${pts.map(p => p.join(",")).join("L")}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${pts[6][0]}" cy="${pts[6][1]}" r="4" fill="var(--accent)"/></svg>`;
+  })();
+  const stepVis = [
+    `<span class="vis">${[0, 1].map(() => `<span style="width:16px;height:22px;border-radius:3px;background:var(--card);box-shadow:0 0 0 1px var(--card-edge)"></span>`).join("")}</span>`,
+    `<span class="vis">${Array.from({ length: 8 }, (_, i) => `<span style="width:7px;height:7px;border-radius:50%;background:${i < 3 ? "var(--best)" : "var(--line)"}"></span>`).join("")}</span>`,
+    `<span class="vis"><span style="width:44px;height:22px;border-radius:99px;background:var(--felt-2);box-shadow:inset 0 0 0 2px var(--rail-2)"></span></span>`,
+    `<span class="vis">${[10, 18, 14, 24].map(hh => `<span style="width:6px;height:${hh}px;background:var(--dim);border-radius:1px"></span>`).join("")}</span>`,
+  ];
+  const leaks = LEAKS.map((l, i) => {
+    const sp = SPOTS[l.spot];
+    const S = buildState(sp, sp.ev.length); S.acting = null;
+    return `<button class="leak" data-drill="${l.spot}"><div class="thumb tbl-wrap">${renderTable(S, { mini: true, shape: "wide", posmark: true })}</div>
+      <div class="meta"><span class="name">${l.name}</span><span class="lossbar"><b style="width:${l.lost / 7 * 100}%"></b></span>
+      <span class="row"><span>近 7 天少赚 ${l.lost}bb</span><span>${l.mis}/${l.n} 次失误</span></span></div></button>`;
+  }).join("");
+  const inner = `<div class="home">
+    <div class="today">
+      <div class="today-main"><h2>今天练 15 分钟</h2>
+        <div class="steps4">${["错题 2", "快练 20", "实战 30", "小结"].map((t, i) => `<div class="stp ${i === 0 ? "on" : ""}">${stepVis[i]}<span>${t}</span></div>`).join("")}</div>
+        <button class="cta" data-go="drill">开始</button></div>
+      <div class="trend"><div class="sec-h"><h3>平均每个决策少赚</h3><span>近 7 天</span></div><div class="big">0.24<small>bb</small></div>${trend}<span style="font-size:12px;color:var(--dim)">比上周少亏 43%</span></div>
+    </div>
+    <div><div class="sec-h" style="margin-bottom:10px"><h3>亏得最多的 3 个局面</h3><span>点开直接快练</span></div><div class="leaks">${leaks}</div></div>
+    <div class="nav6">${[["play", "自由桌", "和 5 个风格 AI 打"], ["drill", "快练", "一题一个决策"], ["review", "复盘", "上一手逐街回放"], ["wrong", "错题本", "6 题待复习"], ["notes", "设计说明", "这版原型的思路"]].map(([k, a, b]) => `<button data-go="${k}"><b>${a}</b><span>${b}</span></button>`).join("")}</div>
+  </div>`;
+  return shell("牌室", inner, `<span class="pill">本地进度</span>`);
+}
+
+// ---------- 实战 ----------
+function heroStepIdx(hand, from) { for (let i = from; i < hand.ev.length; i++) if (hand.ev[i].d) return i; return -1; }
+function viewPlay() {
+  if (!st.play) st.play = { k: heroStepIdx(HAND, 9), picked: null, fresh: 1 };
+  const P = st.play, step = HAND.ev[P.k], d = step.d;
+  const S = buildState(HAND, P.k);
+  const phone = isPhone();
+  const shown = P.picked != null || st.assist === "L3+";
+  const grade = P.picked != null ? (d.opts[P.picked][3] <= 0.01 || d.opts[P.picked][2] >= 10 ? "best" : d.opts[P.picked][3] < .3 ? "ok" : d.opts[P.picked][3] < 1 ? "miss" : "blunder") : null;
+  const loss = P.picked != null ? (grade === "best" ? 0 : d.opts[P.picked][3]) : 0;
+  const tbl = `<div class="tbl-wrap">${renderTable(S, { shape: phone ? "tall" : "wide", grade, loss, fresh: P.fresh })}<div class="replay"><button class="iconbtn" data-replay="play">↺ 重看这手</button></div></div>`;
+  const extra = P.picked != null ? `<div class="sizes"><button class="pill" aria-pressed="true" data-next="play">下一手 →</button>${phone ? `<button class="pill" data-drawer>看讲解 ▴</button>` : ""}</div>`
+    : `<div class="sizes">${phone ? `<button class="pill" data-drawer>提示 ▴</button>` : ""}<span style="font-size:12px;color:var(--dim)">选完立刻看到 GTO 的选择</span></div>`;
+  const acts = actButtons(d, { shown: P.picked != null, pick: P.picked, extra });
+  const coach = coachBody(d, { open: st.why || !phone && false, heroCards: HAND.cards, pending: P.picked == null });
+  const right = `<div class="seg" style="border-color:var(--line)">${["L1", "L3"].map(l => `<button class="pill" style="border:0;border-radius:0" aria-pressed="${(st.assist === "L3" && l === "L3") || (st.assist === "L1" && l === "L1")}" data-assist="${l}">${l === "L1" ? "无提示" : "全提示"}</button>`).join("")}</div>`;
+  if (phone) {
+    return shell("自由桌", `<div class="body" style="grid-template-rows:1fr auto">${tbl}${acts}</div>
+      <div class="drawer ${st.drawer ? "open" : ""}"><div class="grab"></div><div class="inner">${coach}</div></div>`, right);
+  }
+  return shell("自由桌", `<div class="body" style="grid-template-columns:minmax(0,1fr) 360px"><div style="display:grid;grid-template-rows:1fr auto;min-height:0">${tbl}${acts}</div><aside class="coach">${coach}</aside></div>`, right);
+}
+
+// ---------- 快练 ----------
+function viewDrill() {
+  const D = st.drill, sp = SPOTS[D.i % SPOTS.length], d = sp.d;
+  const k = D.k == null ? sp.ev.length : D.k;
+  const S = buildState(sp, k); if (k >= sp.ev.length) S.acting = sp.hero;
+  const phone = isPhone();
+  const picked = D.pick;
+  const ev = picked != null ? d.opts[picked][3] : 0;
+  const grade = picked != null ? (d.opts[picked][2] >= 10 || ev <= .01 ? "best" : ev < .1 ? "ok" : ev < .5 ? "miss" : "blunder") : null;
+  const prog = `<div class="progress" aria-label="第 ${D.results.length + 1} 题，共 20 题">${Array.from({ length: 20 }, (_, i) => i < D.results.length ? `<i class="done" style="background:${GR[D.results[i]][2]}"></i>` : `<i class="${i === D.results.length ? "cur" : ""}"></i>`).join("")}</div>`;
+  const tbl = `<div class="tbl-wrap">${renderTable(S, { shape: phone ? "tall" : "wide", grade, loss: grade === "best" ? 0 : ev, fresh: D.fresh })}<div class="replay"><button class="iconbtn" data-replay="drill">↺ 重看前面的行动</button></div></div>`;
+  const extra = picked != null ? `<div class="sizes"><button class="pill" aria-pressed="true" data-next="drill">下一题 →</button>${phone ? `<button class="pill" data-drawer>为什么 ▴</button>` : ""}</div>` : "";
+  const acts = actButtons(d, { shown: picked != null, pick: picked, extra });
+  const coach = coachBody(d, { open: st.why, heroCards: sp.cards, pending: picked == null });
+  if (phone) return shell("快练", `<div class="body" style="grid-template-rows:auto 1fr auto"><div style="padding:8px 12px 0">${prog}</div>${tbl}${acts}</div><div class="drawer ${st.drawer ? "open" : ""}"><div class="grab"></div><div class="inner">${coach}</div></div>`);
+  return shell("快练", `<div class="body" style="grid-template-columns:minmax(0,1fr) 360px"><div style="display:grid;grid-template-rows:auto 1fr auto;min-height:0"><div style="padding:12px 16px 0">${prog}</div>${tbl}${acts}</div><aside class="coach">${coach}</aside></div>`);
+}
+
+// ---------- 复盘 ----------
+function viewReview() {
+  const R = st.review, phone = isPhone();
+  const total = HAND.ev.length;
+  const k = R.k;
+  const S = buildState(HAND, k);
+  // 当前选中的是不是英雄决策点（显示决策前的桌面 + 点评）
+  const e = HAND.ev[k]; const d = e && e.d;
+  const grade = d ? d.grade : null;
+  const rankText = { BTN: "K 高", BB: "两对" };
+  const tbl = `<div class="tbl-wrap">${renderTable(S, { shape: phone ? "tall" : "wide", grade: d ? grade : null, loss: d ? d.loss : 0, rankText, fresh: R.fresh })}</div>`;
+  let tl = "", street = -1, buf = "";
+  const stName = ["翻前", "翻牌", "转牌", "河牌"];
+  HAND.ev.forEach((x, i) => {
+    if (x.deal || i === 0) { if (i) tl += `<div class="st">${buf}</div>`; street++; buf = `<span class="st-name" title="${stName[street]}">${street === 0 ? `<span style="font-size:11px;color:var(--dim)">翻前</span>` : x.deal.map(() => `<span class="mini"></span>`).join("")}</span>`; if (x.deal) return; }
+    if (x.show) { buf += `<button class="dot" data-k="${i + 1}" title="摊牌" style="background:var(--accent);opacity:1;border-radius:3px"></button>`; return; }
+    const col = x.d ? GR[x.d.grade][2] : ACOL[x.a === "raise" || x.a === "bet" ? "bet1" : x.a === "fold" ? "fold" : "call"];
+    buf += `<button class="dot ${x.d ? "hero" : ""} ${i === k ? "on" : ""}" data-k="${i}" title="${x.p} ${SAYTXT[x.a]}" style="background:${col};color:${col}"></button>`;
+  });
+  tl += `<div class="st">${buf}</div>`;
+  const ctl = `<div class="tlctl"><button class="iconbtn" data-step="-1">◀</button><button class="iconbtn" data-step="1">▶</button><button class="iconbtn" data-jump="hero">下个决策 ⇥</button></div>`;
+  const coach = d ? coachBody(d, { open: st.why, heroCards: HAND.cards }) : `<div class="sec"><p class="empty-hint">时间轴上的大圆点是你的决策，颜色就是评级。<br>点一个大圆点，牌桌会停在你当时看到的样子。</p>
+    <div class="legend">${Object.values(GR).map(g => `<span><i style="background:${g[2]};border-radius:50%"></i>${g[0]}</span>`).join("")}</div></div>`;
+  const tlbar = `<div style="border-top:1px solid var(--line)"><div class="tl">${tl}</div><div style="padding:0 16px 12px">${ctl}</div></div>`;
+  const right = `<span class="pill">−0.4bb · 本手 4 个决策</span>`;
+  if (phone) return shell("复盘", `<div class="body" style="grid-template-rows:1fr auto">${tbl}${tlbar}</div><div class="drawer ${st.drawer ? "open" : ""}"><div class="grab"></div><div class="inner">${coach}</div></div>`, `<button class="pill" data-drawer>${d ? "点评 ▴" : "说明 ▴"}</button>`);
+  return shell("复盘", `<div class="body" style="grid-template-columns:minmax(0,1fr) 360px"><div style="display:grid;grid-template-rows:1fr auto;min-height:0">${tbl}${tlbar}</div><aside class="coach">${coach}</aside></div>`, right);
+}
+
+// ---------- 错题本 ----------
+function viewWrong() {
+  const items = WRONG.map((w, i) => {
+    const sp = SPOTS[w.spot]; const S = buildState(sp, sp.ev.length); S.acting = null;
+    if (st.wbFilter === "due" && w.due !== "今天") return "";
+    return `<button class="wbi" data-drill="${w.spot}"><div class="thumb tbl-wrap">${renderTable(S, { mini: true, shape: "wide", grade: w.grade, loss: w.loss, posmark: true })}</div>
+      <div class="meta"><span style="color:var(--dim)">你选了</span><span class="gradechip ${GR[w.grade][1]}" style="animation:none;box-shadow:none;padding:2px 8px;font-size:11px">${sp.d.opts[w.pick][1].split(" ")[0]}</span><span style="font-family:var(--f-num);color:${GR[w.grade][2]}">−${w.loss.toFixed(2)}bb</span><span class="sp"></span><span class="${w.due === "今天" ? "due" : ""}">${w.due}</span></div></button>`;
+  }).join("");
+  return shell("错题本", `<div class="body" style="grid-template-rows:auto 1fr;min-height:0"><div class="wbfilter">${[["all", "全部 6"], ["due", "今天到期 2"]].map(([k, t]) => `<button class="pill" aria-pressed="${st.wbFilter === k}" data-wbf="${k}">${t}</button>`).join("")}</div><div class="wb">${items}</div></div>`);
+}
+
+// ---------- 设计说明 ----------
+function viewNotes() {
+  return shell("设计说明", `<div class="notes"><div>
+  <h2>牌桌就是界面</h2>
+  <p>现在的问题不在配色，而在表达方式：局面被翻译成了句子（“你在 BB”“CO 加注到 2.5bb”“你的手牌”），玩家要先读懂文字，再在脑子里把牌桌拼回来。这版原型反过来做：所有局面都画成一张真实的牌桌，文字只用来回答“为什么”。</p>
+  <div class="rule"><b>一条规则管全部页面：</b>能在牌桌上摆出来的东西，就不写成字。</div>
+  <div class="tw"><table><tr><th>以前写成字</th><th>现在摆在桌上</th></tr>
+  <tr><td>你在 BB / 你在 SB</td><td>你永远坐在正下方；庄家按钮 D、盲注筹码和印在台呢上的位置名告诉你在哪</td></tr>
+  <tr><td>你的手牌 Q♣ J♥</td><td>你面前两张大牌</td></tr>
+  <tr><td>UTG、HJ 弃牌 · CO 加注到 2.5bb · 你跟注</td><td>弃牌的人座位变暗、没有牌；下注是推到前面的筹码；进题时 1.5 秒快放整手牌，随时“↺ 重看”</td></tr>
+  <tr><td>底池 5.5bb · 有效筹码 97.5bb</td><td>中间的底池筹码、每个人名牌上的剩余筹码</td></tr>
+  <tr><td>快练 · 第 3/20 题</td><td>顶部 20 枚筹码，打完一题染成评级颜色</td></tr>
+  <tr><td>GTO：下注 62% / 过牌 38%</td><td>你按下的那排按钮直接被填满：填满的长度就是 GTO 选它的频率，★ 是最常选的</td></tr>
+  <tr><td>复盘的文字行动记录</td><td>牌桌回放 + 时间轴，大圆点是你的决策，颜色就是评级</td></tr>
+  <tr><td>错题列表 “BTN vs BB · 翻牌 K72r”</td><td>每道错题一张小牌桌缩略图</td></tr></table></div>
+  <h4>三个方向，交互完全一样，只是质感不同</h4>
+  <ul><li><b>A 俱乐部绒布</b>：写实。皮质桌边、绒布、筹码有颜色和厚度。最像真的牌室，适合实战和每天打开的仪式感。</li>
+  <li><b>B 转播</b>：扁平、高对比，像比赛直播的画面。牌面字最大，数字最醒目，手机上最清楚。</li>
+  <li><b>C 白昼研习</b>：浅色，像一张教学图解。白天看、看讲解和热力图最舒服，牌室气氛最弱。</li></ul>
+  <h4>选完方向以后我会怎么做</h4>
+  <ul><li>牌桌改成一个组件（DOM + CSS，不再用 PixiJS 画），实战、快练、复盘、错题本、首页漏洞报告全部用它，局面数据直接从 Observation 生成。</li>
+  <li>教练只保留三样：一句结论 + 频率条 + 口诀；“为什么”一次点击展开；热力图在面板里。PC 右侧常驻，手机是底部抽屉，牌桌始终可见。</li>
+  <li>PC 和手机各自排版（不是缩放）：PC 横向椭圆桌；手机竖向椭圆桌，按钮在拇指区。</li>
+  <li>保留键盘：F 弃牌 / C 过牌跟注 / R 加注。</li></ul>
+  <p style="color:var(--dim);font-size:13px">原型里的牌局、频率、亏损都是示例数据，用来看表达方式，不是求解结果。</p>
+  </div></div>`);
+}
+
+// ======================= 驱动 =======================
+function render() {
+  clearTimers();
+  host.className = "screen-host" + (st.dev === "m" ? " phone" : "");
+  const v = { home: viewHome, play: viewPlay, drill: viewDrill, review: viewReview, wrong: viewWrong, notes: viewNotes }[st.screen];
+  host.innerHTML = v();
+  segs();
+  try { localStorage.setItem("pp-proto", JSON.stringify({ dir: st.dir, screen: st.screen, dev: st.dev })); } catch (e) {}
+}
+const DIRS = { A: ["A 俱乐部绒布", "<b>A 俱乐部绒布</b>：写实牌室。皮质桌边、绒布、有厚度的筹码，最有“坐在牌桌前”的感觉。"], B: ["B 转播", "<b>B 转播</b>：扁平高对比，像比赛直播画面。牌面字最大、数字最醒目，手机上最清楚。"], C: ["C 白昼研习", "<b>C 白昼研习</b>：浅色图解风。讲解和热力图最好读，牌室气氛最弱。"] };
+const SCREENS = { home: "首页", play: "实战", drill: "快练", review: "复盘", wrong: "错题本", notes: "设计说明" };
+function segs() {
+  const mk = (id, map, key) => document.getElementById(id).innerHTML = Object.entries(map).map(([k, v]) => `<button aria-pressed="${st[key] === k}" data-${key}="${k}">${Array.isArray(v) ? v[0] : v}</button>`).join("");
+  mk("segDir", DIRS, "dir"); mk("segScreen", SCREENS, "screen"); mk("segDev", { pc: "电脑", m: "手机" }, "dev");
+  document.getElementById("dirnote").innerHTML = DIRS[st.dir][1] + " 三个方向的交互完全一样，切换对比即可。";
+}
+
+// 快放：从 0 步一直放到目标步
+function replay(kind) {
+  const hand = kind === "play" ? HAND : SPOTS[st.drill.i % SPOTS.length];
+  const target = kind === "play" ? st.play.k : hand.ev.length;
+  const set = (k, fresh) => { if (kind === "play") { st.play.k = k; st.play.fresh = fresh; } else { st.drill.k = k; st.drill.fresh = fresh; } };
+  const saved = kind === "play" ? st.play.picked : st.drill.pick;
+  if (kind === "play") st.play.picked = null; else st.drill.pick = null;
+  let k = 0; const step = () => {
+    const e = hand.ev[k - 1];
+    set(k, e && e.deal ? e.deal.length : 0);
+    const prev = timers; timers = []; host.innerHTML = (kind === "play" ? viewPlay : viewDrill)(); timers = prev;
+    if (k < target) { k++; timers.push(setTimeout(step, e && e.deal ? 520 : 230)); }
+    else { if (kind === "drill") st.drill.k = null; }
+  };
+  clearTimers(); step();
+}
+
+host.addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const ds = b.dataset;
+  if (ds.go) { st.screen = ds.go; st.why = false; st.drawer = false; if (ds.go === "drill") { st.drill.pick = null; st.drill.k = null; render(); replay("drill"); return; } render(); return; }
+  if (ds.drill != null) { st.screen = "drill"; st.drill.i = +ds.drill; st.drill.pick = null; st.drill.k = null; st.why = false; st.drawer = false; render(); replay("drill"); return; }
+  if (ds.i != null && st.screen === "play") { st.play.picked = +ds.i; st.play.fresh = 0; st.drawer = false; render(); return; }
+  if (ds.i != null && st.screen === "drill") { st.drill.pick = +ds.i; st.drill.fresh = 0; st.drawer = false; render(); return; }
+  if (ds.next === "play") { const nk = heroStepIdx(HAND, st.play.k + 1); st.play = { k: nk < 0 ? heroStepIdx(HAND, 0) : nk, picked: null, fresh: 1 }; st.why = false; st.drawer = false; render(); return; }
+  if (ds.next === "drill") { const sp = SPOTS[st.drill.i % SPOTS.length]; const pk = st.drill.pick; const e = sp.d.opts[pk][3];
+    st.drill.results.push(sp.d.opts[pk][2] >= 10 || e <= .01 ? "best" : e < .1 ? "ok" : e < .5 ? "miss" : "blunder");
+    if (st.drill.results.length >= 20) st.drill.results = [];
+    st.drill.i++; st.drill.pick = null; st.drill.k = null; st.why = false; st.drawer = false; render(); replay("drill"); return; }
+  if (ds.replay) { replay(ds.replay); return; }
+  if (ds.why != null) { st.why = true; render(); return; }
+  if (ds.drawer != null) { st.drawer = !st.drawer; render(); return; }
+  if (ds.assist) { st.assist = ds.assist; render(); return; }
+  if (ds.k != null) { st.review.k = +ds.k; st.review.fresh = 0; st.why = false; render(); return; }
+  if (ds.step) { st.review.k = Math.max(0, Math.min(HAND.ev.length, st.review.k + +ds.step)); const e = HAND.ev[st.review.k - 1]; st.review.fresh = e && e.deal && ds.step > 0 ? e.deal.length : 0; render(); return; }
+  if (ds.jump) { let n = heroStepIdx(HAND, st.review.k + 1); if (n < 0) n = heroStepIdx(HAND, 0); st.review.k = n; st.review.fresh = 0; render(); return; }
+  if (ds.wbf) { st.wbFilter = ds.wbf; render(); return; }
+});
+// 手机抽屉：点牌桌收起
+host.addEventListener("click", ev => { if (st.drawer && ev.target.closest(".tbl-wrap")) { st.drawer = false; render(); } });
+document.getElementById("proto").addEventListener("click", ev => {
+  const b = ev.target.closest(".pbar button"); if (!b) return;
+  if (b.dataset.dir) st.dir = b.dataset.dir;
+  if (b.dataset.screen) { st.screen = b.dataset.screen; st.why = false; st.drawer = false; if (st.screen === "drill") { render(); replay("drill"); return; } }
+  if (b.dataset.dev) { st.dev = b.dataset.dev; st.drawer = false; }
+  render();
+});
+document.addEventListener("keydown", ev => {
+  if (ev.target.closest && ev.target.closest("input,textarea")) return;
+  if (st.screen === "review") { if (ev.key === "ArrowRight") host.querySelector('[data-step="1"]')?.click(); if (ev.key === "ArrowLeft") host.querySelector('[data-step="-1"]')?.click(); return; }
+  if (st.screen !== "play" && st.screen !== "drill") return;
+  const map = { f: ["fold"], c: ["check", "call"], r: ["bet1", "bet2"], a: ["allin"] };
+  const want = map[ev.key.toLowerCase()]; if (!want) { if (ev.key === "Enter") host.querySelector("[data-next]")?.click(); return; }
+  const btn = [...host.querySelectorAll(".act:not(:disabled)")].find(x => want.some(w => x.style.getPropertyValue("--c").includes(w === "check" ? "call" : w)));
+  btn?.click();
+});
+// 复盘默认停在第一个“失误”决策上，方便直接看
+st.review.k = heroStepIdx(HAND, 5);
+render();
+if (st.screen === "drill") replay("drill");
+</script>
