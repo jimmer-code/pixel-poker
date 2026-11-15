@@ -1,0 +1,159 @@
+// 动作按钮（PLAN 10.1）：GTO 的答案直接长在按钮上——按钮按频率填色，最常选的标 ★，
+// 下面一行写这个动作比最佳少赚多少。实战、快练、联机共用。
+import { useEffect, useState, type ReactNode } from "react";
+import type { Choice } from "./choices";
+import "./pad.css";
+
+export interface Sizer {
+  min: number;
+  max: number;
+  value: number;
+  step: number;
+  bigBlind: number;
+  onChange: (value: number) => void;
+}
+
+export interface ActionPadProps {
+  choices: Choice[];
+  onChoose: (choice: Choice) => void;
+  /** 把频率画到按钮上（L3 行动前，或行动后揭晓）。 */
+  reveal: boolean;
+  /** 已选的按钮（行动后高亮）。 */
+  pickedKey?: string | null;
+  disabled?: boolean;
+  /** 按键 F / C / R / A / 1–9。 */
+  keyboard?: boolean;
+  /** 全下要再点一次确认（手机防误触）。 */
+  confirmAllIn?: boolean;
+  /** 自定义尺度（实战用）；不传就不显示「自定义」。 */
+  sizer?: Sizer | null;
+  onCustom?: (to: number) => void;
+  footer?: ReactNode;
+  testId?: string;
+}
+
+const COLOR: Record<string, string> = {
+  fold: "var(--a-fold)",
+  check: "var(--a-call)",
+  call: "var(--a-call)",
+  bet: "var(--a-raise)",
+  raise: "var(--a-raise)",
+  allin: "var(--a-allin)",
+};
+const KEY_HINT: Record<string, string> = { fold: "F", check: "C", call: "C", bet: "R", raise: "R", allin: "A" };
+
+function testIdOf(choice: Choice, all: Choice[]): string {
+  if (choice.kind === "fold") return "btn-fold";
+  if (choice.kind === "check" || choice.kind === "call") return "btn-call";
+  if (choice.kind === "allin") return "btn-allin";
+  const sized = all.filter((c) => c.kind === "bet" || c.kind === "raise");
+  const i = sized.indexOf(choice);
+  return i <= 0 ? "btn-raise" : `btn-raise-${i + 1}`;
+}
+
+export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disabled = false, keyboard = true, confirmAllIn = false, sizer, onCustom, footer, testId = "action-pad" }: ActionPadProps) {
+  const [armed, setArmed] = useState<string | null>(null);
+  const [custom, setCustom] = useState(false);
+  const top = reveal ? Math.max(0, ...choices.map((c) => c.freq ?? 0)) : 0;
+
+  useEffect(() => {
+    setArmed(null);
+  }, [choices]);
+
+  const choose = (choice: Choice): void => {
+    if (disabled) return;
+    if (confirmAllIn && choice.kind === "allin" && armed !== choice.key) {
+      setArmed(choice.key);
+      return;
+    }
+    setArmed(null);
+    setCustom(false);
+    onChoose(choice);
+  };
+
+  useEffect(() => {
+    if (!keyboard || disabled) return;
+    const handler = (event: KeyboardEvent): void => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const key = event.key.toLowerCase();
+      let found: Choice | undefined;
+      if (key === "f") found = choices.find((c) => c.kind === "fold");
+      else if (key === "c") found = choices.find((c) => c.kind === "check" || c.kind === "call");
+      else if (key === "r") found = choices.find((c) => c.kind === "bet" || c.kind === "raise");
+      else if (key === "a") found = choices.find((c) => c.kind === "allin");
+      else if (/^[1-9]$/.test(key)) found = choices[Number(key) - 1];
+      if (found) {
+        event.preventDefault();
+        choose(found);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  });
+
+  return (
+    <div className={`ap${reveal ? " is-reveal" : ""}`} data-testid={testId} data-reveal={reveal}>
+      <div className="ap-row" style={{ ["--n" as string]: String(Math.max(1, choices.length)) }}>
+        {choices.map((choice) => {
+          const freq = choice.freq ?? 0;
+          const isTop = reveal && choice.freq !== null && freq > 0 && freq === top;
+          const isArmed = armed === choice.key;
+          return (
+            <button
+              key={choice.key}
+              type="button"
+              className={`ap-btn${pickedKey === choice.key ? " is-picked" : ""}${isTop ? " is-top" : ""}${isArmed ? " is-armed" : ""}`}
+              style={{ ["--c" as string]: COLOR[choice.kind] }}
+              data-testid={testIdOf(choice, choices)}
+              data-kind={choice.kind}
+              data-freq={choice.freq ?? undefined}
+              disabled={disabled}
+              onClick={() => choose(choice)}
+            >
+              <span className="ap-fill" style={{ width: reveal && choice.freq !== null ? `${Math.round(freq * 100)}%` : "0%" }} />
+              <span className="ap-key">{KEY_HINT[choice.kind]}</span>
+              <span className="ap-label">{isArmed ? "确认全下" : choice.label}</span>
+              <span className="ap-detail">{choice.detail || " "}</span>
+              {reveal && choice.freq !== null ? (
+                <>
+                  <span className="ap-freq">{Math.round(freq * 100)}%</span>
+                  <span className="ap-ev">{choice.lossBb === null ? "" : choice.lossBb < 0.005 ? "EV 最高" : `少赚 ${choice.lossBb < 0.1 ? choice.lossBb.toFixed(2) : choice.lossBb.toFixed(1)}bb`}</span>
+                </>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+      {(sizer && onCustom) || footer ? (
+        <div className="ap-foot">
+          {sizer && onCustom ? (
+            custom ? (
+              <div className="ap-sizer">
+                <input
+                  type="range"
+                  aria-label="下注金额"
+                  data-testid="bet-slider"
+                  min={sizer.min}
+                  max={sizer.max}
+                  step={sizer.step}
+                  value={sizer.value}
+                  disabled={disabled}
+                  onChange={(e) => sizer.onChange(Number(e.target.value))}
+                />
+                <button type="button" className="ap-chip is-on" data-testid="bet-custom-go" disabled={disabled} onClick={() => { setCustom(false); onCustom(sizer.value); }}>
+                  到 {(sizer.value / Math.max(1, sizer.bigBlind)).toFixed(1).replace(/\.0$/, "")}bb
+                </button>
+                <button type="button" className="ap-chip" onClick={() => setCustom(false)}>取消</button>
+              </div>
+            ) : (
+              <button type="button" className="ap-chip" data-testid="bet-custom" disabled={disabled} onClick={() => setCustom(true)}>自定义尺度</button>
+            )
+          ) : null}
+          {footer}
+        </div>
+      ) : null}
+    </div>
+  );
+}

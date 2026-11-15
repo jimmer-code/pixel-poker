@@ -19,6 +19,7 @@ import {
   type Action,
   type LegalActions,
   type Observation,
+  type PublicEvent,
   type SeatIndex,
   type Street,
   type TableState,
@@ -139,6 +140,8 @@ export interface GameView {
   assistLevel?: AssistLevel;
   /** 辅助档位是否由能力模型自动决定。 */
   assistAuto?: boolean;
+  /** 本手公开事件（hero 视角，牌桌组件用来显示每家本街最后的动作）。 */
+  events?: readonly PublicEvent[];
 }
 
 export interface GameOptions {
@@ -1049,6 +1052,7 @@ export class GameController {
       coachMode: this.coachMode,
       assistLevel: this.assistLevel,
       assistAuto: this.assistAuto,
+      events: obs?.events ?? [],
     };
   }
 

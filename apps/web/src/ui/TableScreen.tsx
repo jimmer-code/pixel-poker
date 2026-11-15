@@ -1,41 +1,18 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+// 自由桌（PLAN 10.1 牌桌优先）：牌桌 + 动作按钮 + 教练。
+// 局面全部画在牌桌上；GTO 频率长在按钮上；评级显示在 hero 牌旁边；教练只讲为什么。
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { GameController, GameView, Speed } from "../game/controller";
 import { SPEED_LABELS } from "../game/controller";
-import { layoutFor, type LayoutMode } from "../game/layout";
-import { ActionBar } from "./ActionBar";
-import { MiniCard } from "./MiniCard";
-import { PokerCanvas } from "./PokerCanvas";
-import { ResultPanel } from "./ResultPanel";
-import { CoachPanel } from "../hud";
+import { useLayoutMode } from "./useLayoutMode";
+import { PokerTable } from "../table/PokerTable";
+import { ActionPad } from "../table/ActionPad";
+import { adviceChoices, customChoice, legalChoices, type BetContext, type Choice } from "../table/choices";
+import { frameFromGameView } from "../table/frame";
+import { signedBb } from "../table/format";
+import { Coach } from "../coach/Coach";
 import { ProOverlay } from "../viz";
-import {
-  hasCoachFamiliarity,
-  loadCoachAssist,
-  loadCoachMode,
-  saveCoachAssist,
-  saveCoachFamiliarity,
-  saveCoachMode,
-  type AssistLevel,
-  type CoachMode,
-} from "../settings";
-
-function useLayoutMode(): LayoutMode {
-  const [mode, setMode] = useState<LayoutMode>(() =>
-    layoutFor(window.innerWidth, window.innerHeight),
-  );
-  useEffect(() => {
-    const update = (): void => setMode(layoutFor(window.innerWidth, window.innerHeight));
-    window.addEventListener("resize", update);
-    window.addEventListener("orientationchange", update);
-    window.visualViewport?.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("orientationchange", update);
-      window.visualViewport?.removeEventListener("resize", update);
-    };
-  }, []);
-  return mode;
-}
+import { OPEN_REVIEW_EVENT } from "./ResultPanel";
+import { loadCoachAssist, loadCoachMode, saveCoachAssist, saveCoachMode, type AssistLevel, type CoachMode } from "../settings";
 
 interface Props {
   controller: GameController;
@@ -43,192 +20,205 @@ interface Props {
   onSpeedChange?: (speed: Speed) => void;
   onExit: () => void;
   onOpenSettings: () => void;
+  /** 每日训练里嵌入时的标题和进度。 */
+  title?: string;
+  progress?: React.ReactNode;
 }
 
-export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSettings }: Props) {
-  const view = useSyncExternalStore(
-    controller.subscribe,
-    controller.getSnapshot,
-    controller.getSnapshot,
-  );
+interface Frozen {
+  handId: number;
+  /** 行动那一刻的事件数：同一个决策点的重复 emit 不算新决策。 */
+  at: number;
+  choices: Choice[];
+  key: string;
+  revealed: boolean;
+}
+
+function betContext(view: GameView): BetContext | null {
+  if (!view.legal) return null;
+  const me = view.seats.find((s) => s.seat === view.heroSeat);
+  return { legal: view.legal, pot: view.pot, bigBlind: view.bigBlind, committed: me?.committedThisStreet ?? 0 };
+}
+
+export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSettings, title = "自由桌", progress }: Props) {
+  const view = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const mode = useLayoutMode();
-  const result = view.done ? null : view.result;
   const [coachMode, setCoachMode] = useState<CoachMode>(() => loadCoachMode() ?? "simple");
   const [assist, setAssist] = useState<AssistLevel>(() => loadCoachAssist());
-  const [drawerExpanded, setDrawerExpanded] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
-  const [familiarityAsked, setFamiliarityAsked] = useState(() => hasCoachFamiliarity());
-  const drawerPointerY = useRef<number | null>(null);
+  const [l2Revealed, setL2Revealed] = useState(false);
+  const [frozen, setFrozen] = useState<Frozen | null>(null);
+  const [amount, setAmount] = useState(0);
+  const lastBoard = useRef(0);
 
   useEffect(() => {
     controller.configureCoach({ mode: coachMode, assistLevel: assist, enabled: view.autoplayTarget === null });
   }, [assist, coachMode, controller, view.autoplayTarget]);
 
+  const frame = useMemo(() => frameFromGameView(view), [view]);
+  const dealt = Math.max(0, frame.board.length - lastBoard.current);
   useEffect(() => {
-    const onAssistEvent = (event: Event): void => {
-      const value = (event as CustomEvent<AssistLevel>).detail;
-      if (value === "L1" || value === "L2" || value === "L3") setAssist(value);
-    };
-    const onModeEvent = (event: Event): void => {
-      const value = (event as CustomEvent<CoachMode>).detail;
-      if (value === "simple" || value === "pro") setCoachMode(value);
-    };
-    window.addEventListener("pixel-poker:coach-assist", onAssistEvent);
-    window.addEventListener("pixel-poker:coach-mode", onModeEvent);
-    return () => {
-      window.removeEventListener("pixel-poker:coach-assist", onAssistEvent);
-      window.removeEventListener("pixel-poker:coach-mode", onModeEvent);
-    };
-  }, []);
+    lastBoard.current = frame.board.length;
+  }, [frame.board.length]);
 
-  const chooseCoachMode = (next: CoachMode): void => {
-    setCoachMode(next);
-    saveCoachMode(next);
-    saveCoachFamiliarity();
-    setFamiliarityAsked(true);
+  const ctx = view.waitingForHero ? betContext(view) : null;
+  const liveChoices = useMemo(() => {
+    if (!ctx) return [];
+    if (view.advice && view.coachObservation) return adviceChoices(view.advice, ctx);
+    return legalChoices(ctx, view.street);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view.legal, view.advice, view.coachObservation, view.street, view.waitingForHero]);
+
+  // 新的决策点（按 手号 + 事件数 区分）：清掉上一次的冻结按钮和 L2 揭晓状态
+  const eventCount = view.events?.length ?? 0;
+  const decisionKey = view.waitingForHero ? `${view.handId}:${eventCount}` : null;
+  useEffect(() => {
+    if (decisionKey === null) return;
+    setFrozen((f) => (f && `${f.handId}:${f.at}` === decisionKey ? f : null));
+    setL2Revealed(false);
+    if (view.legal?.betRange) setAmount(view.legal.betRange.min);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [decisionKey]);
+  useEffect(() => {
+    if (frozen && frozen.handId !== view.handId) setFrozen(null);
+  }, [frozen, view.handId]);
+
+  const currentAssist = view.assistLevel ?? assist;
+  const hasFreq = liveChoices.some((c) => c.freq !== null);
+  const revealLive = view.waitingForHero && hasFreq && (currentAssist === "L3" || (currentAssist === "L2" && l2Revealed));
+
+  const choose = (choice: Choice): void => {
+    if (!view.waitingForHero) return;
+    setFrozen({ handId: view.handId, at: eventCount, choices: liveChoices, key: choice.key, revealed: liveChoices.some((c) => c.freq !== null) });
+    controller.act(choice.action);
   };
 
-  const chooseAssist = (next: AssistLevel): void => {
-    setAssist(next);
-    saveCoachAssist(next);
-  };
+  const result = view.phase === "hand-end" ? view.result : null;
+  const review = !view.waitingForHero ? view.decisionReview ?? null : null;
+  const grade = review ? { grade: review.grade, lossBb: review.evLossBb100 ? review.evLossBb100.value / 100 : null, mixed: review.mixed } : null;
+  const handLabels = useMemo(() => new Map((view.result?.showdowns ?? []).map((s) => [s.seat, s.label] as const)), [view.result]);
 
-  const onDrawerPointerDown = (event: React.PointerEvent<HTMLDivElement>): void => {
-    drawerPointerY.current = event.clientY;
-  };
+  const shape = mode === "mobile" ? "tall" : "wide";
+  const side = mode === "pc";
+  const coachHidden = view.waitingForHero && (currentAssist === "L1" || (currentAssist === "L2" && !l2Revealed));
 
-  const onDrawerPointerUp = (event: React.PointerEvent<HTMLDivElement>): void => {
-    const start = drawerPointerY.current;
-    drawerPointerY.current = null;
-    if (start === null) return;
-    const delta = event.clientY - start;
-    if (delta < -24) setDrawerExpanded(true);
-    else if (delta > 24) setDrawerExpanded(false);
-  };
+  const coach = (
+    <Coach
+      explanation={view.explanation ?? null}
+      review={review}
+      pending={view.waitingForHero && view.coachPending === true}
+      error={view.coachError ?? null}
+      hidden={coachHidden}
+      guess={view.waitingForHero && currentAssist === "L2" && !l2Revealed ? { onReveal: () => setL2Revealed(true) } : null}
+      mode={coachMode}
+      onMode={(m) => { setCoachMode(m); saveCoachMode(m); }}
+      onOpenRange={view.advice && view.coachObservation ? () => setProOpen(true) : null}
+      idleHint="轮到你时，这里会讲这一步为什么这样打。"
+    />
+  );
 
-  // 名字画在 Pixi 画布里，DOM 断言用 data-opponents 拿 5 个对手的座位名（T-21 e2e）。
-  const opponentNames = view.seats
-    .filter((seat) => !seat.isHero)
-    .map((seat) => seat.name)
-    .join("|");
+  let pad: React.ReactNode;
+  if (result) {
+    const profit = result.heroProfitBb ?? 0;
+    pad = (
+      <div className="result-strip" data-testid="result-panel" data-hand={result.handId} data-showdown={result.showdowns.length}>
+        <span className={`bar-num ${profit > 0 ? "is-up" : profit < 0 ? "is-down" : ""}`} data-testid="result-profit">{signedBb(profit)}<small style={{ fontSize: 14 }}>bb</small></span>
+        <span className="muted">{result.byFold ? "没到摊牌" : "摊牌"}</span>
+        <span className="bar-sp" />
+        <button type="button" className="ap-chip" data-testid="review-this-hand" onClick={() => globalThis.dispatchEvent(new CustomEvent(OPEN_REVIEW_EVENT))}>复盘这手</button>
+      </div>
+    );
+  } else {
+    const showFrozen = frozen !== null && (!view.waitingForHero || decisionKey === `${frozen.handId}:${frozen.at}`);
+    const choices = showFrozen ? frozen.choices : liveChoices.length ? liveChoices : placeholderChoices();
+    const sizer = view.waitingForHero && ctx?.legal.betRange ? { min: ctx.legal.betRange.min, max: ctx.legal.betRange.max, value: Math.max(ctx.legal.betRange.min, Math.min(ctx.legal.betRange.max, amount)), step: 1, bigBlind: view.bigBlind, onChange: setAmount } : null;
+    pad = (
+      <ActionPad
+        choices={choices}
+        onChoose={choose}
+        reveal={showFrozen ? frozen.revealed : revealLive}
+        pickedKey={showFrozen ? frozen.key : null}
+        disabled={!view.waitingForHero || showFrozen}
+        confirmAllIn={mode === "mobile"}
+        sizer={sizer}
+        onCustom={(to) => {
+          const c = ctx ? customChoice(ctx, to) : null;
+          if (c) choose(c);
+        }}
+        footer={!side ? (
+          <button type="button" className="ap-chip" data-testid="hud-grip" onClick={() => setSheetOpen(true)} style={{ marginLeft: "auto" }}>
+            {review ? "看点评 ▴" : "讲解 ▴"}
+          </button>
+        ) : null}
+      />
+    );
+  }
 
+  const opponentNames = view.seats.filter((s) => !s.isHero).map((s) => s.name).join("|");
+  const profit = view.sessionProfitBb ?? 0;
   return (
-    <div
-      className="game-screen"
-      data-layout={mode}
-      data-autoplay={view.autoplayTarget !== null ? "true" : undefined}
-      data-opponents={opponentNames}
-    >
-      <header className="topbar">
-        <button type="button" className="btn btn-ghost" data-testid="back-menu" onClick={onExit}>
-          ← 菜单
-        </button>
-        <div className="topbar-title">
-          自由桌 <span className="blinds">盲注 {view.smallBlind}/{view.bigBlind}</span>
-        </div>
-        <div className="topbar-right">
-          {view.autoplayTarget !== null && <AutoplayStatus view={view} />}
-          <span className="hand-count" data-testid="hand-count">
-            第 {view.handId} 手
-          </span>
-          <button
-            type="button"
-            className="speed-chip"
-            data-testid="speed-chip"
-            data-speed={speed}
-            aria-label="切换动画速度"
-            onClick={() => {
-              const next: Speed = speed === "slow" ? "normal" : speed === "normal" ? "fast" : speed === "fast" ? "max" : "slow";
-              onSpeedChange?.(next);
-            }}
-          >
+    <div className="scr" data-testid="game-screen" data-layout={mode} data-autoplay={view.autoplayTarget !== null ? "true" : undefined} data-opponents={opponentNames}>
+      <header className="bar">
+        <button type="button" className="bar-back" data-testid="back-menu" onClick={onExit}>← 首页</button>
+        <span className="bar-title">{title}</span>
+        {progress}
+        <span className="bar-sp" />
+        {view.autoplayTarget !== null ? <AutoplayStatus view={view} /> : null}
+        <span className={`bar-num ${profit > 0 ? "is-up" : profit < 0 ? "is-down" : ""}`} title="本局累计" data-testid="session-profit">{signedBb(profit)}</span>
+        <AssistSwitch assist={currentAssist} auto={view.assistAuto === true} onAssist={(level) => { window.dispatchEvent(new Event("pixel-poker:coach-assist-manual")); setAssist(level); saveCoachAssist(level); }} />
+        {mode !== "mobile" ? (
+          <button type="button" className="bar-chip" data-testid="speed-chip" data-speed={speed} aria-label="切换动画速度" onClick={() => onSpeedChange?.(speed === "slow" ? "normal" : speed === "normal" ? "fast" : speed === "fast" ? "max" : "slow")}>
             {SPEED_LABELS[speed]}
           </button>
-          <button type="button" className="btn btn-ghost" onClick={onOpenSettings}>
-            设置
-          </button>
-        </div>
+        ) : null}
+        <button type="button" className="bar-chip" onClick={onOpenSettings} aria-label="设置">⚙</button>
       </header>
 
-      <main className="game-main" data-coach-expanded={drawerExpanded}>
-        <div className="table-stage">
-          <PokerCanvas view={view} mode={mode} speed={speed} />
+      <div className={`play${side ? " has-side" : ""}`}>
+        <div className="play-main">
+          <div className="pt-stage play-stage" data-testid="poker-table">
+            <PokerTable frame={frame} shape={shape} grade={grade} dealt={dealt} handLabels={handLabels} testId="table" />
+          </div>
+          <div className="play-pad" data-testid="action-bar" data-waiting={view.waitingForHero}>{pad}</div>
         </div>
+        {side ? <aside className="play-side" data-testid="coach-panel">{coach}</aside> : null}
+      </div>
 
-        {mode === "pc" && (
-          <aside className={`coach-panel${result ? " has-result" : ""}`} data-testid="coach-panel">
-            {!familiarityAsked ? <FamiliarityPrompt onChoose={chooseCoachMode} /> : null}
-            {result ? <ResultPanel variant="sidebar" result={result} seats={view.seats} heroSeat={view.heroSeat} /> : null}
-            {!result ? <CoachPanel view={view} mode={coachMode} assist={assist} onMode={chooseCoachMode} onAssist={chooseAssist} onOpenPro={() => setProOpen(true)} /> : null}
-          </aside>
-        )}
-      </main>
+      {!side ? (
+        <>
+          {sheetOpen ? <div className="sheet-scrim" onClick={() => setSheetOpen(false)} /> : null}
+          <div className={`sheet${sheetOpen ? " is-open" : ""}`} data-testid="coach-drawer" data-expanded={sheetOpen}>
+            <button type="button" className="sheet-grab" aria-label="收起" onClick={() => setSheetOpen(false)} />
+            <div className="sheet-body">{coach}</div>
+          </div>
+        </>
+      ) : null}
 
-      {mode !== "pc" && (
-        <div
-          className={mode === "tablet" ? "tablet-drawer" : "mobile-drawer"}
-          data-testid="coach-drawer"
-          data-expanded={drawerExpanded}
-          onPointerDown={onDrawerPointerDown}
-          onPointerUp={onDrawerPointerUp}
-        >
-          {mode === "mobile" && drawerExpanded ? <MobileHandSummary view={view} /> : null}
-          <CoachPanel
-            view={view}
-            mode={coachMode}
-            assist={assist}
-            compact
-            expanded={drawerExpanded}
-            onExpand={() => setDrawerExpanded(true)}
-            onCollapse={() => setDrawerExpanded(false)}
-            onMode={chooseCoachMode}
-            onAssist={chooseAssist}
-            onOpenPro={() => setProOpen(true)}
-          />
-          {result && drawerExpanded ? <ResultPanel variant="drawer" result={result} seats={view.seats} heroSeat={view.heroSeat} /> : null}
-        </div>
-      )}
-
-      <ActionBar view={view} mode={mode} onAction={(action) => controller.act(action)} />
-
-      {view.needsRebuy && (
+      {view.needsRebuy ? (
         <div className="overlay" role="dialog" aria-modal="true">
           <div className="dialog" data-testid="rebuy-dialog">
             <h3>筹码输光了</h3>
-            <p>补码 {controller.rebuyStack} 继续自由桌，或回菜单重新开始。</p>
+            <p>补满 {Math.round(controller.rebuyStack / Math.max(1, view.bigBlind))}bb 继续，或回首页。</p>
             <div className="dialog-actions">
-              <button type="button" className="btn" onClick={onExit}>
-                返回菜单
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                data-testid="rebuy-button"
-                onClick={() => controller.rebuy()}
-              >
-                补码 {controller.rebuyStack}
-              </button>
+              <button type="button" className="btn" onClick={onExit}>回首页</button>
+              <button type="button" className="btn btn-primary" data-testid="rebuy-button" onClick={() => controller.rebuy()}>补码</button>
             </div>
           </div>
         </div>
-      )}
+      ) : null}
 
-      {view.errors.length > 0 && (
-        <div className="error-banner" data-testid="error-banner">
-          错误 {view.errors.length}：{view.errors[view.errors.length - 1]}
-        </div>
-      )}
+      {view.errors.length > 0 ? <div className="error-banner" data-testid="error-banner">错误 {view.errors.length}：{view.errors[view.errors.length - 1]}</div> : null}
 
-      {view.done && (
-        <div className="done-banner" data-testid="done-banner">
-          <div>
-            <b>自动打完成</b>：{view.handsPlayed} 手 · 错误 {view.errors.length}
+      {view.done ? (
+        <div className="overlay">
+          <div className="dialog" data-testid="done-banner">
+            <h3>自动打完成</h3>
+            <p>{view.handsPlayed} 手 · 错误 {view.errors.length}</p>
+            <div className="dialog-actions"><button type="button" className="btn btn-primary" onClick={onExit}>回首页</button></div>
           </div>
-          <button type="button" className="btn btn-primary" onClick={onExit}>
-            返回菜单
-          </button>
         </div>
-      )}
+      ) : null}
 
       {proOpen && view.advice && view.coachObservation ? (
         <ProOverlay advice={view.advice} obs={view.coachObservation} mode={coachMode} layout={mode === "pc" ? "pc" : "mobile"} onClose={() => setProOpen(false)} />
@@ -237,76 +227,45 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
   );
 }
 
-function MobileHandSummary({ view }: { view: GameView }) {
-  const hero = view.seats.find((seat) => seat.isHero);
-  const callAmount = view.legal?.callAmount ?? 0;
-  return (
-    <div className="hud-hand-summary" data-testid="hud-hand-summary">
-      <div className="hud-hand-summary-cards">
-        <div className="hud-hand-summary-group">
-          <span className="hud-hand-summary-label">手牌</span>
-          <span className="hud-hand-summary-card-row">
-            {hero?.holeCards?.map((card) => <MiniCard key={card} card={card} />) ?? <span>—</span>}
-          </span>
-        </div>
-        <div className="hud-hand-summary-group hud-hand-summary-group--board">
-          <span className="hud-hand-summary-label">公共牌</span>
-          <span className="hud-hand-summary-card-row">
-            {view.board.length > 0 ? view.board.map((card) => <MiniCard key={card} card={card} />) : <span>—</span>}
-          </span>
-        </div>
-      </div>
-      <div className="hud-hand-summary-meta">
-        <span>底池 <b>{view.pot}</b></span>
-        <span>需跟注 <b>{callAmount}</b></span>
-      </div>
-    </div>
-  );
+/** 还没轮到你时的占位按钮（灰的，只为了让按钮区不跳动）。 */
+function placeholderChoices(): Choice[] {
+  return [
+    { key: "fold", kind: "fold", label: "弃牌", detail: "", action: { type: "fold" }, freq: null, lossBb: null, stat: null },
+    { key: "call", kind: "call", label: "过牌 / 跟注", detail: "", action: { type: "call" }, freq: null, lossBb: null, stat: null },
+    { key: "raise", kind: "raise", label: "下注 / 加注", detail: "", action: { type: "raise", to: 0 }, freq: null, lossBb: null, stat: null },
+  ];
 }
 
-function FamiliarityPrompt({ onChoose }: { onChoose: (mode: CoachMode) => void }) {
+function AssistSwitch({ assist, auto, onAssist }: { assist: AssistLevel; auto: boolean; onAssist: (level: AssistLevel) => void }) {
+  const items: { id: "auto" | AssistLevel; label: string }[] = [
+    { id: "auto", label: "自动" },
+    { id: "L1", label: "无" },
+    { id: "L2", label: "半" },
+    { id: "L3", label: "全" },
+  ];
   return (
-    <div className="coach-familiarity" data-testid="coach-familiarity">
-      <b>你对 GTO 有多熟？</b>
-      <span>用它来设置教练默认展开层级</span>
-      <div>
-        <button type="button" onClick={() => onChoose("simple")}>没听过</button>
-        <button type="button" onClick={() => onChoose("simple")}>知道一些</button>
-        <button type="button" onClick={() => onChoose("pro")}>用过求解器</button>
-      </div>
-    </div>
-  );
-}
-
-function CoachPlaceholder() {
-  return (
-    <div className="coach-placeholder" data-testid="coach-placeholder">
-      <div className="skeleton skeleton-line" />
-      <div className="skeleton skeleton-line short" />
-      <div className="skeleton skeleton-block" />
-      <div className="skeleton skeleton-line short" />
-      <div className="skeleton skeleton-block small" />
-      <p>HUD 教学面板不在本任务范围内，右侧先留空位。</p>
-    </div>
+    <span className="seg2" role="group" aria-label="提示" data-testid="assist-switch" data-assist={assist} data-assist-mode={auto ? "auto" : "manual"}>
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          data-testid={`assist-${item.id}`}
+          aria-pressed={item.id === "auto" ? auto : !auto && assist === item.id}
+          title={item.id === "auto" ? "按熟练度自动" : item.id === "L1" ? "行动前不提示" : item.id === "L2" ? "先猜再看" : "按钮上直接显示 GTO 频率"}
+          onClick={() => (item.id === "auto" ? window.dispatchEvent(new Event("pixel-poker:coach-assist-auto")) : onAssist(item.id))}
+        >
+          {item.label}
+        </button>
+      ))}
+    </span>
   );
 }
 
 function AutoplayStatus({ view }: { view: GameView }) {
   const target = view.autoplayTarget ?? 0;
   return (
-    <div
-      className={`autoplay-status${view.done ? " done" : ""}`}
-      data-testid="autoplay-status"
-      data-hands={view.handsPlayed}
-      data-errors={view.errors.length}
-      data-done={view.done}
-      data-target={target}
-    >
-      <b>{view.done ? "自动打完成" : "自动打"}</b>
-      <span>
-        {view.handsPlayed}/{target} 手
-      </span>
-      <span>错误 {view.errors.length}</span>
-    </div>
+    <span className="bar-chip" data-testid="autoplay-status" data-hands={view.handsPlayed} data-errors={view.errors.length} data-done={view.done} data-target={target}>
+      自动 {view.handsPlayed}/{target}
+    </span>
   );
 }

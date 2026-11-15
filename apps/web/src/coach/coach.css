@@ -1,0 +1,64 @@
+/* 教练面板：只回答「为什么」。 */
+.cz { display: flex; flex-direction: column; gap: 14px; padding: 16px; font-size: 14px; line-height: 1.55; color: var(--ivory); }
+.cz-quiet { margin: 0; color: var(--ivory-3); font-size: 13.5px; }
+.cz-body { display: flex; flex-direction: column; gap: 12px; }
+.cz-head { display: flex; flex-direction: column; gap: 4px; }
+.cz-verdict { font-size: 18px; line-height: 1.35; font-weight: 600; text-wrap: balance; }
+.cz-reason { color: var(--ivory-2); font-size: 13.5px; }
+.cz-freq { display: flex; flex-direction: column; gap: 6px; }
+.cz-bar { display: flex; height: 24px; border-radius: 6px; overflow: hidden; background: var(--bg-2); }
+.cz-bar span { display: grid; place-items: center; min-width: 0; overflow: hidden; color: #fff; font-family: var(--font-num); font-weight: 700; font-size: 14px; }
+.cz-bar span.is-picked { box-shadow: inset 0 0 0 2px var(--ivory); }
+.cz-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; color: var(--ivory-3); }
+.cz-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.cz-legend em { font-style: normal; margin-left: 4px; font-family: var(--font-num); color: var(--ivory-2); }
+.cz-note { margin: 0; font-size: 12.5px; color: var(--ivory-3); }
+.cz-mantra { margin: 0; color: var(--brass); font-size: 13.5px; }
+.cz-mantra::before { content: "口诀  "; color: var(--brass-soft); font-size: 12px; }
+.cz-why { display: flex; flex-direction: column; gap: 8px; }
+.cz-link { color: var(--brass); font-size: 13.5px; text-align: left; padding: 2px 0; min-height: 32px; }
+.cz-chain { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: step; }
+.cz-chain li { position: relative; padding-left: 26px; font-size: 13.5px; }
+.cz-chain li::before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: 2px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-family: var(--font-num); background: var(--bg-2); color: var(--ivory-3); }
+.cz-chain li.is-verdict { color: var(--ivory); font-weight: 600; }
+.cz-chain li.is-verdict::before { background: var(--brass); color: var(--bg-0); }
+.cz-more { display: inline; min-height: 0; margin-left: 6px; font-size: 12.5px; }
+.cz-counter { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--bg-2); font-size: 13px; color: var(--ivory-2); }
+.cz-counter::before { content: "如果换一下："; color: var(--ivory-3); }
+.cz-ledger, .cz-outs { margin-top: 6px; padding: 10px 12px; border-radius: 8px; background: var(--bg-2); display: flex; flex-direction: column; gap: 2px; font-family: var(--font-num); font-size: 13px; font-variant-numeric: tabular-nums; }
+.cz-ledger small { font-family: var(--font-body); color: var(--ivory-3); font-size: 12px; }
+.cz-outs div { display: flex; gap: 8px; }
+.cz-outs b { font-family: var(--font-body); font-weight: 600; }
+.cz-detail { margin: 6px 0 0; color: var(--ivory-2); }
+.cz-num { color: var(--brass); border-bottom: 1px dotted var(--brass-soft); font-family: var(--font-num); font-weight: 600; padding: 0 1px; }
+.cz-term { color: inherit; border-bottom: 1px dotted var(--ivory-4); }
+.cz-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
+.cz-source { font-size: 12px; color: var(--ivory-3); margin-right: auto; }
+.cz-source.is-heuristic { color: var(--g-mistake); }
+.cz-chip { font-size: 12.5px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--ivory-2); min-height: 32px; }
+.cz-chip.is-on { background: var(--brass); border-color: var(--brass); color: var(--bg-0); font-weight: 600; }
+.cz-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.cz-seg button { font-size: 12px; padding: 5px 10px; color: var(--ivory-3); min-height: 30px; }
+.cz-seg button[aria-pressed="true"] { background: var(--ivory); color: var(--bg-0); font-weight: 600; }
+.cz-review { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 10px; background: var(--bg-2); border-left: 4px solid var(--gl, var(--line)); }
+.g-line-best { --gl: var(--g-best); } .g-line-ok { --gl: var(--g-ok); } .g-line-mistake { --gl: var(--g-mistake); } .g-line-blunder { --gl: var(--g-blunder); }
+.cz-review-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cz-badge { padding: 2px 10px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 12.5px; }
+.cz-review-act { font-size: 13px; color: var(--ivory-2); }
+.cz-mixed { font-size: 12px; color: var(--g-best); }
+.cz-review-reason, .cz-review-loss { margin: 0; font-size: 13.5px; }
+.cz-review-loss { color: var(--ivory-3); font-size: 12.5px; }
+.cz-guess { display: flex; flex-direction: column; gap: 8px; }
+.cz-guess label { font-weight: 600; }
+.cz-guess div { display: flex; gap: 8px; }
+.cz-guess input { width: 90px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg-0); }
+.cz-guess small { color: var(--ivory-3); font-size: 12px; }
+.cz-modal-bg { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.55); }
+.cz-modal { width: min(420px, 100%); background: var(--bg-1); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow-md); }
+.cz-modal p { margin: 0; display: flex; gap: 10px; align-items: baseline; }
+.cz-modal p span { color: var(--ivory-3); font-size: 12px; min-width: 2.5em; }
+.cz-modal code { font-family: var(--font-num); font-size: 15px; }
+.cz-modal small { color: var(--ivory-3); }
+.cz-modal-head { display: flex; justify-content: space-between; align-items: center; }
+.cz-modal-head button { font-size: 22px; width: 36px; height: 36px; }
+.cz-modal-big { font-family: var(--font-num); font-size: 30px; font-weight: 700; }
