@@ -26,51 +26,60 @@ async function openReview(page: Page): Promise<void> {
   await page.getByTestId("open-review").click();
 }
 
+/** 复盘牌桌上的公共牌张数。 */
+async function boardCount(page: Page): Promise<number> {
+  const cards = await page.locator("[data-testid=review-table] [data-testid=board]").getAttribute("data-cards");
+  return (cards ?? "").split(",").filter(Boolean).length;
+}
+
+/** 在点评页点第 index 个决策点，并打开它的范围浮层。 */
+async function openPro(page: Page, index: number): Promise<void> {
+  await page.getByTestId(`review-decision-${index}`).click();
+  await page.getByTestId("review-coach").getByTestId("pro-view-button").click();
+  await expect(page.getByTestId("pro-overlay")).toBeVisible();
+}
+
 test.describe("复盘页", () => {
-  test("主菜单复盘 → 列表 → 打开一手 → 切街 → 点决策点看评级 → 切范围", async ({ page }) => {
+  test("主菜单复盘 → 缩略图 → 打开一手 → 时间轴切街 → 决策点评级 → 切范围", async ({ page }) => {
     await seed(page);
     await openReview(page);
 
-    // 列表：3 手 fixture，按时间从新到旧
+    // 列表：3 手 fixture，每手一张迷你牌桌
     await expect(page.getByTestId("review-list")).toBeVisible();
-    await expect(page.locator(".rv-row")).toHaveCount(3);
+    await expect(page.locator("[data-testid^=review-row-]:not([data-testid*=worst])")).toHaveCount(3);
 
     // 打开「打到河牌」那手（fixture 第 2 条，列表下标 1）
     await page.getByTestId("review-row-1").click();
     await expect(page.getByTestId("review-screen")).toHaveAttribute("data-view", "hand");
-    await expect(page.getByTestId("review-streets")).toBeVisible();
-    await expect(page.getByTestId("review-board")).toContainText("A");
+    await expect(page.getByTestId("review-table")).toBeVisible();
+    await expect(page.getByTestId("review-timeline")).toBeVisible();
 
-    // 切街：翻牌 → 转牌 → 河牌
+    // 时间轴切街：翻牌 → 转牌 → 河牌，桌上的公共牌跟着变
     await page.getByTestId("review-street-flop").click();
-    await page.waitForTimeout(300);
-    await expect(page.locator("[data-testid=review-board] .mini-card")).toHaveCount(3);
+    await expect.poll(() => boardCount(page)).toBe(3);
     await page.getByTestId("review-street-turn").click();
-    await page.waitForTimeout(300);
-    await expect(page.locator("[data-testid=review-board] .mini-card")).toHaveCount(4);
+    await expect.poll(() => boardCount(page)).toBe(4);
     await page.getByTestId("review-street-river").click();
-    await page.waitForTimeout(300);
-    await expect(page.locator("[data-testid=review-board] .mini-card")).toHaveCount(5);
+    await expect.poll(() => boardCount(page)).toBe(5);
 
-    // 点决策点看评级
-    await page.getByTestId("review-street-turn").click();
-    await page.waitForTimeout(300);
+    // 点评页：决策点列表带评级；点一个，时间轴跳过去，按钮区显示当时的选择
     const decisions = page.locator("[data-testid^=review-decision-]");
     await expect(decisions.first()).toBeVisible();
-    const firstGrade = page.locator("[data-testid^=review-grade-]").first();
-    await expect(firstGrade).toBeVisible();
-    await expect(page.locator("[data-testid^=review-gto-]").first()).toBeVisible();
+    await expect(page.locator("[data-testid^=review-grade-]").first()).toBeVisible();
+    await page.getByTestId("review-decision-1").click();
+    await expect(page.getByTestId("review-pad")).toHaveAttribute("data-decision", "1");
+    await expect(page.getByTestId("review-actions")).toBeVisible();
+    await expect(page.getByTestId("review-coach")).toBeVisible();
 
-    // 切范围：hero / 对手（对手范围在单挑底池里总是有的）
+    // 范围页：hero / 对手（对手范围在单挑底池里总是有的）
+    await page.getByTestId("review-tab-range").click();
     await expect(page.getByTestId("review-range-hero")).toHaveAttribute("aria-pressed", "true");
     await page.getByTestId("review-range-villain").click();
     await expect(page.getByTestId("review-range-villain")).toHaveAttribute("aria-pressed", "true");
 
-    // 专业视图：从决策卡打开浮层
-    await page.getByTestId("review-street-flop").click();
-    await page.waitForTimeout(300);
-    await page.getByTestId("review-pro-1").click();
-    await expect(page.getByTestId("pro-overlay")).toBeVisible();
+    // 专业视图：从点评打开浮层
+    await page.getByTestId("review-tab-coach").click();
+    await openPro(page, 1);
     await page.getByTestId("pro-overlay-close").click();
     await expect(page.getByTestId("pro-overlay")).toHaveCount(0);
   });
@@ -80,50 +89,48 @@ test.describe("复盘页", () => {
     await openReview(page);
     // 最新一条 fixture（列表第 0 行）=「转牌面对下注」那手
     await page.getByTestId("review-row-0").click();
-    await page.getByTestId("review-street-turn").click();
+    await page.getByTestId("review-tab-trend").click();
     await expect(page.getByTestId("review-counterfactual")).toBeVisible();
 
     const verdict = page.getByTestId("review-cf-verdict");
     const slider = page.getByTestId("review-bet-slider");
-    const setValue = async (v: string): Promise<void> => {
+    const setValue = async (v: number): Promise<void> => {
       await slider.evaluate((el, value) => {
         const input = el as HTMLInputElement;
         const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
         setter.call(input, value);
         input.dispatchEvent(new Event("input", { bubbles: true }));
-      }, v);
+      }, String(v));
     };
+    const bbOf = async (id: string): Promise<number> => Number((await page.getByTestId(id).innerText()).replace(/[^\d.]/g, ""));
 
     const min = Number(await slider.getAttribute("min"));
     const max = Number(await slider.getAttribute("max"));
 
-    // 极小下注：需要的胜率很低 → 跟注
-    await setValue(String(min));
-    await expect(page.getByTestId("review-slider-bet")).toHaveText(String(min));
+    // 极小下注：需要的胜率很低 → 跟注。页面上的金额是 bb，滑条值是筹码。
+    await setValue(min);
     await expect(verdict).toContainText("跟注");
+    // fixture 的大盲是 100 筹码
+    const chipsPerBb = 100;
 
-    // 极大下注：需要的胜率接近 50%，胜率不够 → 弃牌（范围会被 step 对齐，只断言接近上限）
-    await setValue(String(max));
-    const shown = Number(await page.getByTestId("review-slider-bet").innerText());
-    expect(shown).toBeGreaterThan(max * 0.95);
+    // 极大下注：胜率不够 → 弃牌
+    await setValue(max);
+    expect((await bbOf("review-slider-bet")) * chipsPerBb).toBeGreaterThan(max * 0.95);
     await expect(verdict).toContainText("弃牌");
 
-    // 临界点数字在页面上（结论翻转的下注额），并且区间跨过临界点时结论真的变
+    // 翻转点在页面上，并且两侧结论真的不同
     await expect(page.getByTestId("review-cf-critical")).toBeVisible();
-    const critical = Number(
-      (await page.getByTestId("review-cf-critical").innerText()).replace(/[^\d.]/g, ""),
-    );
+    const critical = (await bbOf("review-cf-critical")) * chipsPerBb;
     expect(Number.isFinite(critical)).toBe(true);
     expect(critical).toBeGreaterThan(min);
     expect(critical).toBeLessThan(max);
-    // 临界点两侧各退 10%（滑条有 step，不能贴着临界点取整）。
-    await setValue(String(Math.max(min, Math.floor(critical * 0.9))));
+    await setValue(Math.max(min, Math.floor(critical * 0.9)));
     await expect(verdict).toContainText("跟注");
-    await setValue(String(Math.min(max, Math.ceil(critical * 1.1))));
+    await setValue(Math.min(max, Math.ceil(critical * 1.1)));
     await expect(verdict).toContainText("弃牌");
   });
 
-  test("没有 advice 的决策点标「这一步没有建议」", async ({ page }) => {
+  test("没有 advice 的决策点标「没有建议」", async ({ page }) => {
     // 造一条 advice = null 的记录（advisor 当时不可用）。
     const base = RECORDS[1] as {
       decisions: { obs: unknown; advice: unknown; action: unknown }[];
@@ -135,18 +142,17 @@ test.describe("复盘页", () => {
     await seed(page, [mutated]);
     await openReview(page);
     await page.getByTestId("review-row-0").click();
-    await page.getByTestId("review-street-flop").click();
-    await expect(page.getByTestId("review-no-advice-1")).toContainText("这一步没有建议");
+    await expect(page.getByTestId("review-grade-1")).toContainText("没有建议");
+    await page.getByTestId("review-decision-1").click();
+    await expect(page.getByTestId("review-no-advice-1")).toContainText("没有算出建议");
   });
 
   test("一手结束的结果面板有「复盘这手」，点了进复盘屏", async ({ page }) => {
-    // 这里不打满一手：直接注入一条记录，验证结果面板的按钮存在且事件能切屏。
     await seed(page);
     await page.goto("/?seed=3&speed=max");
     await page.getByTestId("start-game").click();
     await page.getByTestId("roster-start").click();
-    await expect(page.getByTestId("action-bar")).toHaveAttribute("data-waiting", "true");
-    await expect(page.locator(".game-screen")).toBeVisible();
+    await expect(page.getByTestId("game-screen")).toBeVisible();
     // 结果面板只在 hand end 出现，用 autoplay 快速刷到手牌结束
     await page.goto("/?autoplay=40&speed=max&seed=5&hold=showdown");
     await page.waitForFunction(
@@ -164,17 +170,15 @@ test.describe("复盘页", () => {
     await seed(page, []);
     await openReview(page);
     await expect(page.getByTestId("review-empty")).toBeVisible();
-    await expect(page.getByTestId("review-empty")).toContainText("还没有可复盘的手牌");
+    await expect(page.getByTestId("review-empty")).toContainText("打完的每一手都会出现在这里");
   });
 
   test("ProOverlay：169 格 → 点 AKs 看组合 → 切范围对比 → 关闭", async ({ page }) => {
     await seed(page);
     await openReview(page);
     await page.getByTestId("review-row-1").click();
-    await page.getByTestId("review-street-flop").click();
-    await page.getByTestId("review-pro-1").click();
+    await openPro(page, 1);
     const overlay = page.getByTestId("pro-overlay");
-    await expect(overlay).toBeVisible();
 
     // 默认简明：档位条至少 5 档，一对拆成顶对/中对及以下
     await expect(overlay.getByTestId("viz-tier-bars")).toBeVisible();
@@ -198,7 +202,6 @@ test.describe("复盘页", () => {
     // 切范围对比
     await overlay.getByTestId("pro-tab-compare").click();
     await expect(overlay.getByTestId("viz-compare")).toBeVisible();
-    // 上面切过专业；切回简明看档位对照
     await overlay.getByTestId("viz-mode-simple").click();
     await expect(overlay.getByTestId("viz-compare-simple")).toBeVisible();
     await overlay.getByTestId("viz-mode-pro").click();
@@ -210,26 +213,27 @@ test.describe("复盘页", () => {
     await expect(overlay.locator("[data-testid=viz-equity] .vz-chart-bar").first()).toBeVisible();
     await expect(overlay.getByTestId("viz-tier-table")).toBeVisible();
 
-    // 关闭
     await overlay.getByTestId("pro-overlay-close").click();
     await expect(page.getByTestId("pro-overlay")).toHaveCount(0);
   });
 
-  test("决策卡用 explainDecision：一句话原因 + 可点开的数字（公式/来源）", async ({ page }) => {
+  test("点评用 explainDecision：一句话原因 + 可点开的数字（公式/来源）", async ({ page }) => {
     await seed(page);
     await openReview(page);
     // 第 2 条 fixture「打到河牌」：河牌是全下/下注的 EV 决策点
     await page.getByTestId("review-row-1").click();
-    await page.getByTestId("review-street-river").click();
+    await page.getByTestId("review-decision-3").click();
+    const coach = page.getByTestId("review-coach");
     // 一句话原因来自 data/coach/reasons.zh.yaml（不是空串）
-    const reason = page.getByTestId("review-reason-3");
-    await expect(reason).toBeVisible();
-    await expect(reason).toContainText(/EV|频率|懊悔|可惜|打法|选择|损失/);
-    // 可点开的数字：弹出公式 + 代入 + 来源
-    const num = page.locator("[data-testid^=review-num-]").first();
+    await expect(coach.getByTestId("hud-reason")).toBeVisible();
+    await expect(coach.getByTestId("hud-headline")).not.toHaveText("");
+    // 「为什么」展开推理链，里面的数字可以点开看公式 + 来源
+    await coach.getByTestId("why-toggle").click();
+    await expect(coach.getByTestId("hud-chain")).toBeVisible();
+    const num = coach.locator("[data-testid^=number-]").first();
     await expect(num).toBeVisible();
     await num.click();
-    const pop = page.getByTestId("review-num-pop");
+    const pop = page.getByTestId("formula-modal");
     await expect(pop).toBeVisible();
     await expect(pop).toContainText("来源：");
     await pop.getByRole("button", { name: "关闭" }).click();
@@ -250,15 +254,14 @@ test.describe("复盘页", () => {
     await seed(page, RECORDS.map(strip));
     await openReview(page);
     await page.getByTestId("review-row-1").click();
-    await page.getByTestId("review-street-turn").click();
-    await page.getByTestId("review-pro-2").click();
-    await expect(page.getByTestId("pro-overlay")).toBeVisible();
+    await openPro(page, 2);
     await page.getByTestId("viz-mode-pro").click();
     await expect(page.getByTestId("viz-heatmap-missing")).toBeVisible();
     await expect(page.getByTestId("viz-heatmap-missing")).toContainText("没有完整范围策略");
     // 范围对比仍然有数据
     await page.getByTestId("pro-tab-compare").click();
     await expect(page.getByTestId("viz-compare")).toBeVisible();
+    await page.getByTestId("viz-mode-simple").click();
     await expect(page.getByTestId("viz-compare-simple")).toBeVisible();
     await expect(page.getByTestId("viz-compare-simple")).toContainText("超强牌");
   });
@@ -271,8 +274,7 @@ test.describe("复盘页", () => {
     }, RECORDS);
     await openReview(page);
     await page.getByTestId("review-row-1").click();
-    await page.getByTestId("review-street-flop").click();
-    await page.getByTestId("review-pro-1").click();
+    await openPro(page, 1);
     await expect(page.getByTestId("viz-heatmap-guide")).toBeVisible();
     await page.getByTestId("viz-guide-close").click();
     await expect(page.getByTestId("viz-heatmap-guide")).toHaveCount(0);
