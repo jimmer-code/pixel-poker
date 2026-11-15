@@ -27,12 +27,15 @@ export function LeakReport({ onPractice }: LeakReportProps): ReactNode {
   }, []);
 
   if (rows === null) {
-    return <section className="learn-card learn-leak-report" data-testid="leak-report">正在整理近期漏洞…</section>;
+    return <section className="learn-card learn-leak-report leak-empty" data-testid="leak-report"><span className="leak-empty-kicker">最近 14 天</span><h2>漏洞报告</h2><p>正在整理近期决策，完成一手可信对局后这里会出现第一条线索。</p></section>;
   }
   if (rows.length === 0) {
     return (
-      <section className="learn-card learn-leak-report" data-testid="leak-report">
-        打 30 手或做一组快练后这里会告诉你亏在哪
+      <section className="learn-card learn-leak-report leak-empty" data-testid="leak-report">
+        <span className="leak-empty-kicker">最近 14 天</span>
+        <h2>漏洞报告</h2>
+        <p>打 30 手或做一组快练后，这里会把最值得练的地方排在第一位。</p>
+        <button type="button" className="btn btn-ghost" onClick={() => onPractice([])}>先做一组快练 <span aria-hidden="true">→</span></button>
       </section>
     );
   }
@@ -48,6 +51,7 @@ export function LeakReport({ onPractice }: LeakReportProps): ReactNode {
       <div className="learn-leak-list">
         {rows.map((row) => {
           const trend = row.trend === "better" ? "比上个窗口变好" : row.trend === "worse" ? "比上个窗口变差" : "和上个窗口持平";
+          const lossTier = row.evLostBb <= 0.5 ? 0.5 : row.evLostBb <= 1 ? 1 : row.evLostBb <= 2 ? 2 : row.evLostBb <= 4 ? 4 : 8;
           return (
             <div className="learn-leak-row" key={row.conceptId} data-testid={`leak-${row.conceptId}`}>
               <div>
@@ -61,7 +65,7 @@ export function LeakReport({ onPractice }: LeakReportProps): ReactNode {
                 </div>
                 <InlayBar
                   className="leak-inlay"
-                  segments={[{ label: "亏损", value: row.evLostBb, color: "var(--vermilion)" }, { label: "其余", value: Math.max(0.01, 10 - row.evLostBb), color: "var(--surface-3)" }]}
+                  segments={[{ label: "亏损", value: lossTier, color: "var(--vermilion)" }, { label: "其余", value: Math.max(0.5, 8 - lossTier), color: "var(--surface-3)" }]}
                   ariaLabel={`${row.name} 累计亏损 ${row.evLostBb.toFixed(1)} bb`}
                 />
                 <div className="learn-leak-compact">亏 {row.evLostBb.toFixed(1)}bb · {row.mistakes} 次失误</div>

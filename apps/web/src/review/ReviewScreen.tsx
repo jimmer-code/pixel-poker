@@ -13,6 +13,7 @@ import { evCall, potOdds } from "@pp/strategy";
 import type { Observation, Street } from "@pp/engine";
 import type { StrategyActionView } from "@pp/coach";
 import { MiniCard } from "../ui/MiniCard";
+import { InlayBar } from "../ui/InlayBar";
 import { ProOverlay } from "../viz";
 import { RangeHeatmap } from "../viz/RangeHeatmap";
 import { RangeCompare, type RangeCompareSide } from "../viz/RangeCompare";
@@ -73,6 +74,11 @@ export function ReviewScreen({
         <div className="rv-empty" data-testid="review-empty">
           <b>还没有可复盘的手牌</b>
           <p>打完一手自由桌后，这一手的每个决策点会自动记录进这里。</p>
+          <ol className="rv-empty-trail" aria-label="复盘流程">
+            <li><b>01</b><span>在牌桌完成一手</span></li>
+            <li><b>02</b><span>行动后看教练点评</span></li>
+            <li><b>03</b><span>回到这里逐街复盘</span></li>
+          </ol>
           <button type="button" className="btn" onClick={onExit}>
             去牌桌
           </button>
@@ -633,6 +639,16 @@ function DecisionCard({
               </div>
             ))}
           </div>
+          <InlayBar
+            className="rv-decision-inlay"
+            segments={advice.spot.actions.map((a) => ({
+              label: actionName(a.action),
+              value: a.freq,
+              color: actionClass(a.action).includes("raise") || actionClass(a.action).includes("bet") ? "var(--a-raise)" : actionClass(a.action).includes("fold") ? "var(--a-fold)" : "var(--a-call)",
+            }))}
+            trusted={!advice.approx}
+            ariaLabel={`第 ${decision.index + 1} 个决策点 GTO 动作频率`}
+          />
           {decision.reasonSegs.length > 0 ? (
             <p className="rv-dec-reason" data-testid={`review-reason-${decision.index}`}>
               <ReasonSegs segs={decision.reasonSegs} numbers={decision.numbers} />

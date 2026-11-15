@@ -54,32 +54,43 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, 
   return (
     <div className="menu-screen">
       <div className="menu-card">
-        <div className="menu-kicker">PIXEL POKER · CARD SALON</div>
-        <h1 className="menu-title">
-          牌室<span>德州</span>
-        </h1>
-        <p className="menu-sub">每天花 15 分钟，把亏得最多的地方练熟。</p>
+        <header className="menu-header">
+          <h1 className="menu-title">牌室<span>德州</span></h1>
+          <p className="menu-sub">每天花 15 分钟，把亏得最多的地方练熟。</p>
+        </header>
 
-        <div className="menu-insights" aria-label="训练概览">
+        <section className="menu-focus" aria-labelledby="daily-focus-title">
+          <div className="menu-focus-copy">
+            <h2 id="daily-focus-title">今天练 15 分钟</h2>
+            <p>错题 → 漏洞快练 → 实战 30 手</p>
+          </div>
+          <ol className="menu-focus-steps" aria-label="今日训练流程">
+            <li><b>01</b><span>复习错题</span></li>
+            <li><b>02</b><span>快练漏洞</span></li>
+            <li><b>03</b><span>实战 30 手</span></li>
+            <li><b>04</b><span>看训练小结</span></li>
+          </ol>
+          <button
+            type="button"
+            className="btn btn-primary menu-focus-action"
+            data-testid="open-daily"
+            onClick={onDaily}
+          >
+            开始今天的训练 <span aria-hidden="true">→</span>
+          </button>
+        </section>
+
+        <section className="menu-insights" aria-label="训练概览">
           <div className="menu-insight menu-insight-leak" data-testid="leak-report-placeholder">
             <LeakReport onPractice={onPractice} />
           </div>
           <div className="menu-insight menu-insight-curve" data-testid="loss-curve-placeholder">
-            <span className="menu-insight-label">近 7 天每决策平均亏损</span>
+            <div className="menu-insight-head"><span className="menu-insight-label">近 7 天每决策平均亏损</span><span className="menu-insight-unit">bb / 决策</span></div>
             <LossCurve logs={logs} />
           </div>
-        </div>
+        </section>
 
-        <div className="menu-actions">
-          <button
-            type="button"
-            className="btn btn-primary menu-btn menu-btn-featured"
-            data-testid="open-daily"
-            onClick={onDaily}
-          >
-            <span>今天练 15 分钟</span>
-            <small>错题 → 漏洞快练 → 实战 30 手</small>
-          </button>
+        <nav className="menu-actions" aria-label="训练工具">
           <button type="button" className="btn menu-btn" data-testid="open-practice" onClick={() => onPractice()}>
             <span>快练</span>
             <small>按概念刷题，马上看到反馈</small>
@@ -109,7 +120,7 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, 
             <span>手册</span>
             <small>底池赔率、范围和牌面纹理</small>
           </button>
-        </div>
+        </nav>
 
         <div className="menu-foot">
           <button type="button" className="menu-secondary" data-testid="open-learn" onClick={onLearn}>
