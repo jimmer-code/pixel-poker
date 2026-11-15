@@ -51,7 +51,7 @@ export function LeakReport({ onPractice }: LeakReportProps): ReactNode {
       <div className="learn-leak-list">
         {rows.map((row) => {
           const trend = row.trend === "better" ? "比上个窗口变好" : row.trend === "worse" ? "比上个窗口变差" : "和上个窗口持平";
-          const lossTier = row.evLostBb <= 0.5 ? 0.5 : row.evLostBb <= 1 ? 1 : row.evLostBb <= 2 ? 2 : row.evLostBb <= 4 ? 4 : 8;
+          const lossTier = row.evLostBb <= 0.5 ? 1 : row.evLostBb <= 1 ? 2 : row.evLostBb <= 2 ? 3 : row.evLostBb <= 4 ? 4 : 5;
           return (
             <div className="learn-leak-row" key={row.conceptId} data-testid={`leak-${row.conceptId}`}>
               <div>
@@ -65,7 +65,7 @@ export function LeakReport({ onPractice }: LeakReportProps): ReactNode {
                 </div>
                 <InlayBar
                   className="leak-inlay"
-                  segments={[{ label: "亏损", value: lossTier, color: "var(--vermilion)" }, { label: "其余", value: Math.max(0.5, 8 - lossTier), color: "var(--surface-3)" }]}
+                  segments={[{ label: "亏损", value: lossTier, color: "var(--vermilion)" }, { label: "其余", value: 6 - lossTier, color: "var(--surface-3)" }]}
                   ariaLabel={`${row.name} 累计亏损 ${row.evLostBb.toFixed(1)} bb`}
                 />
                 <div className="learn-leak-compact">亏 {row.evLostBb.toFixed(1)}bb · {row.mistakes} 次失误</div>

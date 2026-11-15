@@ -28,7 +28,7 @@
   --a-raise: #c44a36;
   --a-allin: #7f2a23;
   --error: #c44a36;
-  --s-s: #e9e4d6;
+  --s-s: #111815;
   --s-h: #d25242;
   --s-d: #6b9bc9;
   --s-c: #62ad86;
@@ -769,7 +769,7 @@ body { color: var(--ivory); }
 .mini-card.suit-h .mini-suit { color: var(--s-h); }
 .mini-card.suit-d .mini-suit { color: var(--s-d); }
 .mini-card.suit-c .mini-suit { color: var(--s-c); }
-.mini-card.suit-s .mini-suit { color: var(--s-s); background: var(--bg-0); }
+.mini-card.suit-s .mini-suit { color: var(--s-s); background: transparent; }
 
 .roster-mode, .roster-chip, .roster-reset { border-color: var(--brass-faint); border-radius: var(--radius-sm); background: var(--bg-1); }
 .roster-mode.on { border-color: var(--brass); background: rgba(198,166,107,.14); }
@@ -3186,3 +3186,21 @@ input[type="text"], input[type="number"], input[type="search"], select, textarea
   .daily-card { min-height: clamp(380px, 58vh, 500px); }
   .rv-empty-trail { grid-template-columns: 1fr; }
 }
+
+/* review2: compact coach sheet stays collapsed until the user pulls it up. */
+@media (max-width: 639px) {
+  .mobile-drawer { position: relative; min-height: 96px; max-height: 96px; overflow: hidden; }
+  .mobile-drawer[data-expanded="true"] { position: relative; inset: auto; height: auto; max-height: min(46vh, 420px); margin: 0; padding-bottom: 0; overflow: hidden auto; }
+  .mobile-drawer[data-expanded="true"] .hud-panel { flex: 0 0 auto; }
+}
+
+/* review2: give the seven-day chart a readable zero line and scale labels. */
+.menu-real-curve { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: stretch; gap: 8px; height: 128px; margin: 12px 0 4px; padding-bottom: 12px; border-bottom: 1px solid var(--brass-soft); }
+.menu-curve-axis { display: flex; flex-direction: column; justify-content: space-between; color: var(--ivory-3); font: 600 var(--text-xs)/1 var(--font-data); font-variant-numeric: tabular-nums; }
+.menu-curve-bars { display: flex; align-items: end; gap: 5px; min-width: 0; border-bottom: 1px solid var(--brass-faint); }
+.menu-curve-bars i { flex: 1; min-width: 4px; background: var(--a-call); }
+
+/* review2: four-colour DOM cards keep spades readable on ivory faces. */
+.mini-card { background: var(--ivory); color: var(--bg-0); }
+.mini-card.suit-s .mini-rank, .mini-card.suit-s .mini-suit { color: var(--bg-0) !important; background: transparent !important; }
+.hud-hand-summary-card-row > span:not(.mini-card) { color: var(--ivory-3); background: transparent; }

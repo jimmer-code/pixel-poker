@@ -394,3 +394,6 @@
 .st-action { min-height: 52px; border: 1px solid var(--brass-soft); border-radius: var(--radius-sm); background: var(--bg-1); color: var(--ivory); }
 .st-action.is-selected { border-color: var(--brass); background: rgba(198,166,107,.14); }
 .st-reveal { background: var(--bg-2); }
+
+/* review2: trust/source tags use brass for L1–L3; vermilion stays for mistakes/actions. */
+.st-layer, .st-layer.L1, .st-layer.L2, .st-layer.L3 { border-color: var(--brass); background: var(--brass); color: var(--bg-0); border-radius: var(--radius-sm); }

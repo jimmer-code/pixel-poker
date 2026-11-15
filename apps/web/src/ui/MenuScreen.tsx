@@ -166,7 +166,8 @@ function LossCurve({ logs }: { logs: DecisionLog[] | null }) {
   const max = Math.max(...days.map((value) => value ?? 0), 0.01);
   return (
     <div className="menu-real-curve" data-testid="loss-curve-data" aria-label="近 7 天每决策平均亏损">
-      {days.map((value, index) => <i key={index} style={{ height: `${Math.max(8, ((value ?? 0) / max) * 100)}%` }} />)}
+      <span className="menu-curve-axis" aria-hidden="true"><b>{max.toFixed(1)}bb</b><b>0</b></span>
+      <div className="menu-curve-bars">{days.map((value, index) => <i key={index} style={{ height: `${Math.max(8, ((value ?? 0) / max) * 100)}%` }} />)}</div>
     </div>
   );
 }
