@@ -3052,7 +3052,7 @@ input[type="text"], input[type="number"], input[type="search"], select, textarea
 /* Inlay bar: stepped Art Deco ends, brass joints and hero notch. */
 .inlay-bar { min-height: 24px; border: 1px solid var(--brass); border-radius: 0; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 8px calc(100% - 8px), 8px 8px); }
 .inlay-segment { min-height: 22px; border-right: 1px solid var(--brass); }
-.inlay-segment.is-selected::before { content: ""; position: absolute; top: -1px; left: 50%; width: 0; height: 0; transform: translateX(-50%); border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--brass); z-index: 2; }
+.inlay-segment.is-selected::before { content: ""; position: absolute; top: 0; left: 50%; width: 0; height: 0; transform: translateX(-50%); border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--brass); z-index: 2; }
 .inlay-segment.is-selected::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--brass); }
 .inlay-bar--approx { border-style: dashed; }
 
@@ -3134,6 +3134,7 @@ input[type="text"], input[type="number"], input[type="search"], select, textarea
 .daily-placeholder-card p, .daily-hands-card p, .daily-summary p { max-width: 58ch; color: var(--ivory-2); line-height: 1.6; }
 .daily-integration-note { border: 1px dashed var(--brass-soft); padding: 12px 14px; color: var(--ivory-2); background: var(--bg-1); }
 .daily-card-actions { display: flex; gap: 10px; margin-top: 8px; }
+.daily-card { min-height: clamp(420px, calc(100vh - 200px), 680px); }
 .daily-summary-grid > div { border: 1px solid var(--brass-faint); background: var(--bg-1); border-radius: var(--radius-sm); }
 .daily-summary-grid dd { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-lg); }
 
@@ -3151,6 +3152,7 @@ input[type="text"], input[type="number"], input[type="search"], select, textarea
 .st-summary-inlay, .st-frequency-inlay { margin: 16px 0; }
 .st-eyebrow { display: none; }
 .st-frequency { display: none; }
+.autoplay-status { border: 1px solid var(--brass); border-radius: var(--radius-sm); background: var(--bg-2); color: var(--ivory-2); }
 
 @media (max-width: 760px) {
   .menu-focus { grid-template-columns: 1fr; }
