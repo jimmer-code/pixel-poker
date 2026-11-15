@@ -54,9 +54,9 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, 
   return (
     <div className="menu-screen">
       <div className="menu-card">
-        <div className="menu-kicker">PIXEL POKER · 训练闭环</div>
+        <div className="menu-kicker">PIXEL POKER · CARD SALON</div>
         <h1 className="menu-title">
-          像素<span>德州</span>
+          牌室<span>德州</span>
         </h1>
         <p className="menu-sub">每天花 15 分钟，把亏得最多的地方练熟。</p>
 

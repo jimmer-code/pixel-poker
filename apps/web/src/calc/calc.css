@@ -644,3 +644,8 @@ details.how p {
 }
 
 /* 手机竖屏：选牌器 4 列不变，各卡片按钮已 ≥44px */
+
+/* Salon surface overrides */
+.calc-screen { background: var(--bg-1); color: var(--ivory); }
+.calc-card, .calc-panel, .calc-section { background: var(--bg-2); border-color: var(--brass-faint); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.calc-title, .calc-screen h1 { font-family: var(--font-display); }

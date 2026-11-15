@@ -158,3 +158,8 @@
     font-size: 12px;
   }
 }
+
+/* Salon surface overrides */
+.about-screen { background: var(--bg-1); color: var(--ivory); }
+.about-card { background: var(--bg-2); border: 1px solid var(--brass-faint); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.about-kicker { color: var(--brass); font-family: var(--font-display); }

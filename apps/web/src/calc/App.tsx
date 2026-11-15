@@ -17,7 +17,7 @@ export function App() {
   return (
     <div className="app calc-app">
       <header className="calc-topbar">
-        <b>像素扑克 · 算牌器</b>
+        <b>牌室 · 算牌器</b>
         <span>赛后复盘 + 心算练习</span>
         <a
           href="/"

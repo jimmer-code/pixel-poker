@@ -1,4 +1,4 @@
-// 像素扑克牌与牌面文字。花色四色：♠ 墨黑 / ♥ 红 / ♦ 蓝 / ♣ 绿（与牌桌和原型一致）。
+// 矢量扑克牌与牌面文字。花色四色：♠ 墨黑 / ♥ 红 / ♦ 蓝 / ♣ 绿（与牌桌和原型一致）。
 import type { ReactNode } from "react";
 import { SUIT_CLASS, cardText } from "../format";
 

@@ -1,4 +1,4 @@
-/* 学习模式（T-16）：像素风，沿用全局 styles.css 的配色变量与 .btn 风格。
+/* 学习模式（T-16）：牌室主题，沿用全局 styles.css 的配色变量与 .btn 风格。
    三档布局由 [data-layout=pc|tablet|mobile] 控制，不依赖视口媒体查询做信息层级。 */
 
 .learn-screen {
@@ -1495,8 +1495,8 @@
 .hb-article h3 {
   margin: 16px 0 6px;
   scroll-margin-top: 6px;
-  padding-left: 7px;
-  border-left: 4px solid var(--accent);
+  padding: 6px 8px;
+  border: 1px solid var(--brass-soft);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -1513,7 +1513,7 @@
   margin: 12px 0;
   padding: 7px 10px;
   border: 2px solid var(--ink);
-  border-left: 5px solid var(--accent);
+  border-style: dashed;
   background: var(--surface-2);
   color: var(--ink-2);
   font-size: 12px;
@@ -2298,12 +2298,12 @@
   width: 100%;
 }
 
-/* 手机触控目标统一留出足够的按压面积，文字和牌面仍按像素网格排版。 */
+/* 手机触控目标统一留出足够的按压面积，文字和牌面保持清晰对齐。 */
 .learn-screen button {
   min-height: 44px;
 }
 
-/* SVG 标签使用 presentation attribute 时也要落在像素字体的整数倍网格上。 */
+/* SVG 标签使用 presentation attribute 时也要落在清晰的对齐上。 */
 .learn-radar text {
   font-size: 12px !important;
 }
@@ -2359,3 +2359,9 @@
 .learn-deck-cell.dead {
   color: var(--ink-4);
 }
+
+/* Salon surface overrides */
+.learn-screen { background: var(--bg-1); color: var(--ivory); }
+.learn-card { background: var(--bg-2); border: 1px solid var(--brass-faint); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.learn-kicker { color: var(--brass); }
+.learn-btn { border-color: var(--brass-soft); border-radius: var(--radius-sm); }

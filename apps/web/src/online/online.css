@@ -575,7 +575,7 @@
 .online-notice-reason {
   margin: 0 0 6px;
   padding: 6px 8px;
-  border-left: 4px solid var(--accent);
+  border: 1px dashed var(--brass-soft);
   background: var(--surface-2);
   color: var(--ink-2);
   font-size: 12px;
@@ -892,3 +892,7 @@
 .online-screen[data-layout="mobile"] .amount-unit {
   display: none;
 }
+
+/* Salon surface overrides */
+.online-screen { background: var(--bg-1); color: var(--ivory); }
+.online-card, .room-panel, .seat-grid, .online-menu-card { background: var(--bg-2); border-color: var(--brass-faint); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }

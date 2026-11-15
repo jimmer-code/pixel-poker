@@ -1,5 +1,5 @@
 /* T-30 专业视图 / 复盘页样式。
-   沿用 apps/web/src/styles.css 的像素风变量（--ink/--surface/--accent/--a-*），
+   沿用 apps/web/src/styles.css 的牌室变量（--ink/--surface/--accent/--a-*），
    不另起配色；字体一律 12px / 24px 的整数倍（PLAN 6.5.7）。 */
 
 /* ---------- 动作配色（PLAN 6.5.2，全站固定） ---------- */
@@ -301,7 +301,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  /* PLAN 6.5.7：像素字体只按整数倍显示（12px），不做 transform: scale。
+  /* PLAN 6.5.7：数据标签保持清晰的等宽数字，不做 transform: scale。
      375px 屏每格约 26px，"AKs" 用 12px 拉丁字母约 19px，放得下；
      手机上如果仍放不下，隐藏类别名（由 .vz-overlay-mobile 的规则控制），
      点开的详情里有完整类别名。 */
@@ -805,3 +805,6 @@
   grid-template-columns: 76px minmax(0, 1fr) 48px;
   gap: 4px;
 }
+
+/* Salon surface overrides */
+.vz-card, .viz-card, .vz-panel { background: var(--bg-2); border-color: var(--brass-faint); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }

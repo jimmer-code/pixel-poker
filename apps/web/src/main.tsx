@@ -5,7 +5,7 @@ import "./styles.css";
 async function boot(): Promise<void> {
   try {
     await document.fonts.load(
-      '12px "Fusion Pixel"',
+      '1rem "Josefin Sans"',
       "自由桌底池弃牌跟注加注全下翻牌前摊牌筹码菜单设置",
     );
     await document.fonts.ready;

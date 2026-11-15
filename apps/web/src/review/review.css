@@ -1,4 +1,4 @@
-/* T-30 复盘页样式。沿用 styles.css 的像素风变量与 viz.css 的动作配色。 */
+/* T-30 复盘页样式。沿用 styles.css 的牌室变量与 viz.css 的动作配色。 */
 
 .rv-mobile-mode {
   display: none;
@@ -742,3 +742,7 @@
     min-height: 60px;
   }
 }
+
+/* Salon surface overrides */
+.review-screen { background: var(--bg-1); color: var(--ivory); }
+.rv-card, .review-card { background: var(--bg-2); border-color: var(--brass-faint); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }

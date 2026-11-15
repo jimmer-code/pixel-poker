@@ -27,7 +27,7 @@ export function AboutScreen({ onExit }: Props) {
           <section className="about-card">
             <h1 className="about-title">关于</h1>
             <p className="about-lead">
-              像素德州扑克：单人模式边打 AI 边学 GTO，联机模式和朋友开房间纯对局。
+              Art Deco 牌室里的德州扑克：单人模式边打 AI 边学 GTO，联机模式和朋友开房间纯对局。
               只用虚拟筹码，不涉及真钱。
             </p>
             <p className="about-line">
@@ -96,7 +96,7 @@ export function AboutScreen({ onExit }: Props) {
           </details>
 
           <p className="about-foot">
-            牌桌、牌面、像素角色和界面素材都由代码生成；字体是 Fusion Pixel Font（SIL OFL 1.1）。
+            牌桌、牌面和界面素材都由代码生成；展示字体是 Josefin Sans（SIL OFL 1.1）。
             反馈或问题：等仓库公开后开 issue。
           </p>
         </div>

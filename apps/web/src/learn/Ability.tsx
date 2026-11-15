@@ -1,4 +1,4 @@
-// 我的能力：radar() 的 6–8 大类画成像素风雷达图；点一类展开概念列表、
+// 我的能力：radar() 的 6–8 大类画成牌室风格雷达图；点一类展开概念列表、
 // 熟练度条和辅助档位（L3 / L2 / L1，手动调时调用 setAssistOverride）。
 import { useMemo, useState, type ReactNode } from "react";
 import {
