@@ -1,0 +1,22 @@
+[Unit]
+Description=Pixel Poker GTO Study Trainer Billing & License Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pixel-poker
+Group=pixel-poker
+WorkingDirectory=/opt/pixel-poker/services/billing
+EnvironmentFile=/etc/pixel-poker-billing.env
+ExecStart=/opt/node24/bin/node /opt/pixel-poker/services/billing/src/index.ts
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/pixel-poker-billing
+
+[Install]
+WantedBy=multi-user.target

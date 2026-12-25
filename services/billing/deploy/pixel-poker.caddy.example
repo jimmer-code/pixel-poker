@@ -1,0 +1,25 @@
+# Caddy configuration example for https://poker.acity.me
+# Preserves Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy headers
+# required for SharedArrayBuffer / browser-native WASM GTO solver threads.
+
+poker.acity.me {
+  encode zstd gzip
+
+  header {
+    Cross-Origin-Opener-Policy "same-origin"
+    Cross-Origin-Embedder-Policy "require-corp"
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "strict-origin-when-cross-origin"
+  }
+
+  @billing path /api/* /webhooks/*
+  handle @billing {
+    reverse_proxy 127.0.0.1:4355
+  }
+
+  handle {
+    root * /opt/pixel-poker/apps/web/dist
+    try_files {path} /index.html
+    file_server
+  }
+}
