@@ -5,6 +5,7 @@ import type { Card } from "@pp/evaluator";
 import type { Observation, PublicEvent, SeatIndex, Street } from "@pp/engine";
 import type { GameView } from "../game/controller";
 import type { SeatStyle } from "./seatStyle";
+import { tr } from "../i18n";
 
 /** 座位本街最后一个动作（牌桌上的小标签 + 颜色）。 */
 export type SeatAct = "fold" | "check" | "call" | "bet" | "raise" | "allin";
@@ -137,7 +138,7 @@ export function framesFromEvents(input: EventsInput): TableFrame[] {
     let found = frame.seats.find((s) => s.seat === seat);
     if (!found) {
       const meta = metas.get(seat);
-      found = { seat, name: meta?.name ?? `座位 ${seat + 1}`, style: meta?.style, stack: 0, bet: 0, folded: false, foldedPreflop: false, allIn: false, inHand: false, isHero: seat === heroSeat, cards: null, lastAct: null, won: 0, thinking: false };
+      found = { seat, name: meta?.name ?? tr(`Seat ${seat + 1}`, `座位 ${seat + 1}`), style: meta?.style, stack: 0, bet: 0, folded: false, foldedPreflop: false, allIn: false, inHand: false, isHero: seat === heroSeat, cards: null, lastAct: null, won: 0, thinking: false };
       frame.seats.push(found);
       frame.seats.sort((a, b) => a.seat - b.seat);
     }

@@ -4,6 +4,7 @@ import type { Advice } from "@pp/advisor";
 import type { ActionKind, ActionStat } from "@pp/coach";
 import type { Action, LegalActions, Observation } from "@pp/engine";
 import { fmtBb } from "./format";
+import { tr } from "../i18n";
 
 export interface Choice {
   key: string;
@@ -24,7 +25,14 @@ export interface Choice {
 /** 跟注副标签里金额和「需要胜率」之间的分隔符；ActionPad 按它拆成两段（窄屏只显示金额）。 */
 export const NEED_SEP = " · ";
 
-const KIND_LABEL: Record<ActionKind, string> = { fold: "弃牌", check: "过牌", call: "跟注", bet: "下注", raise: "加注", allin: "全下" };
+const KIND_LABEL: Record<ActionKind, string> = {
+  fold: tr("Fold", "弃牌"),
+  check: tr("Check", "过牌"),
+  call: tr("Call", "跟注"),
+  bet: tr("Bet", "下注"),
+  raise: tr("Raise", "加注"),
+  allin: tr("All-in", "全下"),
+};
 
 export interface BetContext {
   legal: LegalActions;
@@ -64,12 +72,12 @@ function detailOf(kind: ActionKind, action: Action, ctx: BetContext, potPct?: nu
   if (kind === "call") {
     // 跟注旁边给出需要的胜率（底池赔率）：call / (底池 + call)，底池含本街注
     const need = ctx.legal.callAmount / Math.max(1, ctx.pot + ctx.legal.callAmount);
-    return `${fmtBb(ctx.legal.callAmount, ctx.bigBlind)}${NEED_SEP}需 ${Math.round(need * 100)}%`;
+    return `${fmtBb(ctx.legal.callAmount, ctx.bigBlind)}${NEED_SEP}${tr("need", "需")} ${Math.round(need * 100)}%`;
   }
   if (action.type === "bet" || action.type === "raise") {
     const amount = fmtBb(action.to, ctx.bigBlind);
     if (kind === "allin") return amount;
-    return potPct !== undefined && potPct > 0 ? `${Math.round(potPct * 100)}% · ${amount}` : `到 ${amount}`;
+    return potPct !== undefined && potPct > 0 ? `${Math.round(potPct * 100)}% · ${amount}` : tr(`to ${amount}`, `到 ${amount}`);
   }
   return "";
 }
@@ -193,8 +201,8 @@ export function betContextOfView(view: { legal: LegalActions | null; seats: read
 /** 还没轮到你时的占位按钮（灰的，只为了让按钮区不跳动）。 */
 export function placeholderChoices(): Choice[] {
   return [
-    { key: "fold", kind: "fold", label: "弃牌", detail: "", action: { type: "fold" }, freq: null, lossBb: null, stat: null },
-    { key: "call", kind: "call", label: "过牌 / 跟注", detail: "", action: { type: "call" }, freq: null, lossBb: null, stat: null },
-    { key: "raise", kind: "raise", label: "下注 / 加注", detail: "", action: { type: "raise", to: 0 }, freq: null, lossBb: null, stat: null },
+    { key: "fold", kind: "fold", label: KIND_LABEL.fold, detail: "", action: { type: "fold" }, freq: null, lossBb: null, stat: null },
+    { key: "call", kind: "call", label: tr("Check / Call", "过牌 / 跟注"), detail: "", action: { type: "call" }, freq: null, lossBb: null, stat: null },
+    { key: "raise", kind: "raise", label: tr("Bet / Raise", "下注 / 加注"), detail: "", action: { type: "raise", to: 0 }, freq: null, lossBb: null, stat: null },
   ];
 }

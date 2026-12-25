@@ -1,0 +1,72 @@
+/* Pro Study Pass: club-felt room, brass accents mark the paid tier. */
+.pro { flex: 1; min-height: 0; overflow: auto; width: 100%; max-width: 880px; margin: 0 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; padding: 26px max(16px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+
+.pro-hero { display: flex; flex-direction: column; gap: 10px; }
+.pro-eyebrow { font: 600 13px/1 var(--font-num); letter-spacing: 0.16em; text-transform: uppercase; color: var(--brass); }
+.pro-hero h1 { margin: 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.08; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.pro-hero p { margin: 0; max-width: 60ch; color: var(--ivory-2); font-size: 15px; line-height: 1.55; }
+
+.pro-banner { border-radius: 14px; padding: 16px 18px; background: rgba(46, 157, 107, 0.12); border: 1px solid rgba(46, 157, 107, 0.5); display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--ivory-2); }
+.pro-banner b { color: var(--ivory); font-size: 15px; }
+
+.pro-compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.pro-tier { border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.pro-tier.is-pro { border-color: var(--brass-soft); background: linear-gradient(160deg, rgba(198, 166, 107, 0.1), transparent 60%); }
+.pro-tier h2 { margin: 0 0 10px; font: 700 20px/1 var(--font-num); letter-spacing: 0.06em; text-transform: uppercase; }
+.pro-tier.is-pro h2 { color: var(--brass); }
+.pro-tier ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--ivory-2); }
+.pro-tier li { display: flex; gap: 9px; align-items: baseline; }
+.pro-tier li::before { content: "·"; color: var(--ivory-4); font-weight: 700; }
+.pro-tier.is-pro li::before { content: "♠"; color: var(--brass); font-size: 11px; }
+
+.pro-buy { display: flex; flex-direction: column; gap: 14px; border-radius: 16px; padding: 20px; border: 1px solid #3a3424; background: linear-gradient(160deg, #1d2a23, #121915); }
+.pro-plans { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.pro-plan { position: relative; text-align: left; border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 6px; color: var(--ivory); background: var(--bg-1); min-height: 120px; transition: border-color 0.12s, box-shadow 0.12s; }
+.pro-plan.is-on { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass) inset; }
+.pro-plan-tag { position: absolute; top: 12px; right: 12px; font: 600 11px/1 var(--font-num); letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; background: var(--brass); color: var(--bg-0); }
+.pro-plan-name { font-size: 14px; color: var(--ivory-2); font-weight: 600; }
+.pro-plan-price { font: 600 38px/1 var(--font-num); font-variant-numeric: tabular-nums; }
+.pro-plan-price small { font: 500 13px/1 var(--font-ui); color: var(--ivory-3); margin-left: 6px; }
+.pro-plan-note { font-size: 12.5px; color: var(--ivory-3); }
+@media (hover: hover) and (pointer: fine) { .pro-plan:not(.is-on):hover { border-color: var(--brass-soft); } }
+
+.pro-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--ivory-2); }
+.pro-field input, .pro-license-row input { min-height: 48px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-0); color: var(--ivory); padding: 0 14px; font-size: 16px; font-family: inherit; }
+.pro-license-row input { font-family: var(--font-num); letter-spacing: 0.06em; flex: 1; min-width: 0; }
+.pro-field input:focus-visible, .pro-license-row input:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
+.pro-cta { min-height: 52px; border-radius: 999px; background: var(--brass); color: var(--bg-0); font-weight: 700; font-size: 16px; }
+.pro-cta:disabled { opacity: 0.5; cursor: not-allowed; }
+.pro-fine { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ivory-4); }
+.pro-note { margin: 0; font-size: 13px; color: var(--ivory-3); }
+.pro-error { margin: 0; font-size: 13px; color: var(--g-mistake); }
+.pro-ok { margin: 0; font-size: 13px; color: var(--g-best); }
+
+.pro-active { display: flex; gap: 14px; align-items: center; border: 1px solid var(--brass-soft); border-radius: 14px; padding: 16px 18px; background: rgba(198, 166, 107, 0.08); }
+.pro-active div { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--ivory-3); }
+.pro-active b { font-size: 16px; color: var(--ivory); }
+
+.pro-license { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.pro-license h2 { margin: 0; font-size: 16px; font-weight: 600; }
+.pro-license-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.pro-btn { min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--brass); color: var(--bg-0); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.pro-btn.is-ghost { background: transparent; color: var(--ivory-2); border: 1px solid var(--line); font-weight: 500; }
+.pro-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.pro-badge { flex: none; font: 700 11px/1 var(--font-num); letter-spacing: 0.12em; padding: 5px 8px; border-radius: 6px; background: var(--brass); color: var(--bg-0); }
+
+.pro-lock { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border: 1px dashed var(--brass-soft); border-radius: 14px; padding: 18px; background: rgba(198, 166, 107, 0.05); }
+.pro-lock-text { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ivory-3); }
+.pro-lock-text b { font-size: 15px; color: var(--ivory); }
+.pro-lock.is-compact { padding: 12px 14px; }
+.pro-lock.is-compact .pro-lock-text b { font-size: 14px; }
+
+.lang-switch button { min-width: 44px; }
+
+@media (max-width: 640px) {
+  .pro { padding-top: 18px; gap: 18px; }
+  .pro-compare, .pro-plans { grid-template-columns: minmax(0, 1fr); }
+  .pro-plan { min-height: 0; }
+  .pro-plan-price { font-size: 32px; }
+}
+.pro-dialog { max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
+.pro-dialog .pro-lock { border: none; padding: 4px 0; background: none; }

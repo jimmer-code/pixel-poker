@@ -2,6 +2,7 @@
 // 专业模式用百分比并保留一位小数。所有数字都来自题库的 meta / 公式包，不在这里现算。
 import type { Card } from "@pp/evaluator";
 import type { Mode } from "./types";
+import { tr } from "../i18n";
 
 export const SUIT_GLYPH: Record<string, string> = { c: "♣", d: "♦", h: "♥", s: "♠" };
 export const SUIT_CLASS: Record<string, string> = { c: "learn-suit-c", d: "learn-suit-d", h: "learn-suit-h", s: "learn-suit-s" };
@@ -61,12 +62,12 @@ export function dueText(ts: number, now = Date.now()): string {
   const diff = ts - now;
   const days = Math.round(diff / day);
   let when: string;
-  if (diff <= 0) when = "现在";
-  else if (days <= 0) when = "今天";
-  else if (days === 1) when = "明天";
-  else if (days < 30) when = `${days} 天后`;
+  if (diff <= 0) when = tr("now", "现在");
+  else if (days <= 0) when = tr("today", "今天");
+  else if (days === 1) when = tr("tomorrow", "明天");
+  else if (days < 30) when = tr(`in ${days} days`, `${days} 天后`);
   else when = dateText(ts).slice(0, 10);
-  return `${when}（${dateText(ts)}）`;
+  return tr(`${when} (${dateText(ts)})`, `${when}（${dateText(ts)}）`);
 }
 
 function pad(n: number): string {

@@ -36,14 +36,15 @@ import type { SeatStyle } from "../table/seatStyle";
 import { makeSpotFromObs, noteTrainingDrop, recordDecision } from "../training/store";
 import { autoAssistForDecision } from "../training/assist";
 import type { AssistLevel } from "../settings";
+import { tr } from "../i18n";
 
 export type Speed = "slow" | "normal" | "fast" | "max";
 
 export const SPEED_LABELS: Record<Speed, string> = {
-  slow: "慢",
-  normal: "正常",
-  fast: "快",
-  max: "极速",
+  slow: tr("Slow", "慢"),
+  normal: tr("Normal", "正常"),
+  fast: tr("Fast", "快"),
+  max: tr("Instant", "极速"),
 };
 
 /** 所有等待（思考、发牌、摊牌展示）都乘这个系数；极速 = 完全不等待。 */
@@ -207,7 +208,7 @@ const messageOf = (err: unknown): string => (err instanceof Error ? err.message 
  * 自由桌的真实阵容由 roster.ts 的 rosterBots() 按玩家选择创建。
  */
 export function createSeatBot(seat: SeatIndex): Bot {
-  const name = seat === HERO_SEAT ? "自动玩家" : seatNickname("novice", seat);
+  const name = seat === HERO_SEAT ? tr("Autoplayer", "自动玩家") : seatNickname("novice", seat);
   return createNoviceBot({ name });
 }
 
@@ -328,7 +329,7 @@ export class GameController {
     });
     table = sitDown(table, HERO_SEAT, {
       playerId: "hero",
-      name: opts.heroName ?? "玩家",
+      name: opts.heroName ?? tr("You", "玩家"),
       stack: opts.heroStack ?? this.startingStack,
     });
     for (let i = 0; i < 5; i++) {
@@ -912,7 +913,7 @@ export class GameController {
         this.coachPending = false;
         this.coachAdvice = null;
         this.coachExplanation = null;
-        this.coachError = "这一步暂无建议";
+        this.coachError = tr("No advice for this spot", "这一步暂无建议");
         this.emit();
       }
     })();

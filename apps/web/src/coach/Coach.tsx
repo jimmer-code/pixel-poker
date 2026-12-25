@@ -5,6 +5,7 @@ import type { ActionKind } from "@pp/coach";
 import type { DecisionReview, Explanation, Ledger, NumberRef, TextSeg } from "@pp/explain";
 import type { CoachMode } from "../settings";
 import { GRADE_TEXT } from "../table/PokerTable";
+import { tr } from "../i18n";
 import "./coach.css";
 
 const KIND_COLOR: Record<ActionKind, string> = {
@@ -17,10 +18,10 @@ const KIND_COLOR: Record<ActionKind, string> = {
 };
 
 const SOURCE_TEXT: Record<string, string> = {
-  L1: "翻前表",
-  L2: "翻牌解库",
-  L3: "实时求解",
-  L4: "启发式",
+  L1: tr("Preflop charts", "翻前表"),
+  L2: tr("Flop solve library", "翻牌解库"),
+  L3: tr("Live WASM solve", "实时求解"),
+  L4: tr("Heuristic", "启发式"),
 };
 
 export interface CoachProps {
@@ -58,13 +59,13 @@ export function Coach({ explanation, review, pending, error, hidden, guess, mode
         guess ? (
           <GuessBox onReveal={guess.onReveal} />
         ) : (
-          <p className="cz-quiet" data-testid="hud-hidden">先按自己的判断打。选完以后，答案会出现在你按下的那排按钮上。</p>
+          <p className="cz-quiet" data-testid="hud-hidden">{tr("Play your own read first. After you act, the GTO answer appears on the action buttons.", "先按自己的判断打。选完以后，答案会出现在你按下的那排按钮上。")}</p>
         )
       ) : null}
 
-      {!hidden && pending && !explanation ? <p className="cz-quiet" data-testid="hud-pending">正在计算建议…可以先行动。</p> : null}
+      {!hidden && pending && !explanation ? <p className="cz-quiet" data-testid="hud-pending">{tr("Solving… you can act now.", "正在计算建议…可以先行动。")}</p> : null}
       {!hidden && !pending && !explanation && error ? <p className="cz-quiet" data-testid="hud-no-advice">{error}</p> : null}
-      {!explanation && !pending && !error && !review && !hidden ? <p className="cz-quiet">{idleHint ?? "轮到你时，这里会讲这一步为什么这样打。"}</p> : null}
+      {!explanation && !pending && !error && !review && !hidden ? <p className="cz-quiet">{idleHint ?? tr("When it's your turn, this panel explains the why behind the play.", "轮到你时，这里会讲这一步为什么这样打。")}</p> : null}
 
       {showExplanation ? (
         <div className="cz-body">
@@ -76,7 +77,7 @@ export function Coach({ explanation, review, pending, error, hidden, guess, mode
           {explanation.mantra ? <p className="cz-mantra" data-testid="hud-mantra">{explanation.mantra.text}</p> : null}
           <div className="cz-why">
             <button type="button" className="cz-link" data-testid="why-toggle" aria-expanded={whyOpen} onClick={() => setWhyOpen((v) => !v)}>
-              为什么 {whyOpen ? "▾" : "▸"}
+              {tr("Why", "为什么")} {whyOpen ? "▾" : "▸"}
             </button>
             {whyOpen ? (
               <ol className="cz-chain" data-testid="hud-chain">
@@ -91,13 +92,13 @@ export function Coach({ explanation, review, pending, error, hidden, guess, mode
           </div>
           <div className="cz-tools">
             <span className={`cz-source${explanation.source === "L4" ? " is-heuristic" : ""}`} data-testid="hud-source" data-layer={explanation.source} title={explanation.approximations.join("；")}>
-              {SOURCE_TEXT[explanation.source] ?? explanation.source}{explanation.approx ? " · 近似" : ""}
+              {SOURCE_TEXT[explanation.source] ?? explanation.source}{explanation.approx ? tr(" · approx.", " · 近似") : ""}
             </span>
-            {onOpenRange ? <button type="button" className="cz-chip" data-testid="pro-view-button" onClick={onOpenRange}>看范围</button> : null}
+            {onOpenRange ? <button type="button" className="cz-chip" data-testid="pro-view-button" onClick={onOpenRange}>{tr("Ranges & EV", "看范围")}</button> : null}
             {onMode ? (
-              <span className="cz-seg" role="group" aria-label="讲解深度">
-                <button type="button" aria-pressed={mode === "simple"} data-testid="coach-mode-simple" onClick={() => onMode("simple")}>简明</button>
-                <button type="button" aria-pressed={mode === "pro"} data-testid="coach-mode-pro" onClick={() => onMode("pro")}>专业</button>
+              <span className="cz-seg" role="group" aria-label={tr("Coach depth", "讲解深度")}>
+                <button type="button" aria-pressed={mode === "simple"} data-testid="coach-mode-simple" onClick={() => onMode("simple")}>{tr("Simple", "简明")}</button>
+                <button type="button" aria-pressed={mode === "pro"} data-testid="coach-mode-pro" onClick={() => onMode("pro")}>{tr("Pro", "专业")}</button>
               </span>
             ) : null}
           </div>
@@ -115,14 +116,14 @@ function ReviewLine({ review, onNumber, onTerm }: { review: DecisionReview; onNu
     <div className={`cz-review g-line-${review.grade}`} data-testid="review-card" data-grade={review.grade}>
       <div className="cz-review-top">
         <span className={`cz-badge g-${review.grade}`} data-testid="rating-badge">{GRADE_TEXT[review.grade]}</span>
-        <span className="cz-review-act">你选了 <b>{review.heroAction.label}</b></span>
-        {review.mixed ? <span className="cz-mixed">混合，正常</span> : null}
+        <span className="cz-review-act">{tr("You chose", "你选了")} <b>{review.heroAction.label}</b></span>
+        {review.mixed ? <span className="cz-mixed">{tr("Mixed spot, fine", "混合，正常")}</span> : null}
       </div>
       <p className="cz-review-reason">{renderSegs(review.reason, review.numbers, onNumber, onTerm)}</p>
       {review.evLossBb100 && !review.mixed && review.evLossBb100.value > 0 ? (
         <p className="cz-review-loss">
-          相当于每 100 手多输{" "}
-          <button type="button" className="cz-num" onClick={() => onNumber(review.evLossBb100!)}>{review.evLossBb100.display.simple}</button>
+          {tr("Costs about", "相当于每 100 手多输")}{" "}
+          <button type="button" className="cz-num" onClick={() => onNumber(review.evLossBb100!)}>{review.evLossBb100.display.simple}</button>{tr(" per 100 hands", "")}
         </p>
       ) : null}
     </div>
@@ -149,7 +150,10 @@ function FreqBar({ explanation, picked, mode }: { explanation: Explanation; pick
           </span>
         ))}
       </div>
-      {explanation.mixed ? <p className="cz-note">这是一个配比：{mixedCount(segs) > 2 ? `${mixedCount(segs)} 种打法` : "两种打法"}都对，按比例混着打，对手才猜不透。</p> : null}
+      {explanation.mixed ? <p className="cz-note">{tr(
+        `This is a mixed strategy: ${mixedCount(segs) > 2 ? `all ${mixedCount(segs)} plays` : "both plays"} are correct. Mixing them at these frequencies keeps you unexploitable.`,
+        `这是一个配比：${mixedCount(segs) > 2 ? `${mixedCount(segs)} 种打法` : "两种打法"}都对，按比例混着打，对手才猜不透。`,
+      )}</p> : null}
     </div>
   );
 }
@@ -163,12 +167,12 @@ function GuessBox({ onReveal }: { onReveal: () => void }) {
   const [value, setValue] = useState("");
   return (
     <div className="cz-guess" data-testid="l2-guess">
-      <label htmlFor="cz-guess-input">先猜：这手牌 10 次里能赢几次？</label>
+      <label htmlFor="cz-guess-input">{tr("Guess first: out of 10 runouts, how many does this hand win?", "先猜：这手牌 10 次里能赢几次？")}</label>
       <div>
-        <input id="cz-guess-input" data-testid="equity-guess" inputMode="decimal" value={value} placeholder="例如 3" onChange={(e) => setValue(e.target.value)} />
-        <button type="button" className="cz-chip is-on" data-testid="reveal-equity" onClick={onReveal}>揭晓</button>
+        <input id="cz-guess-input" data-testid="equity-guess" inputMode="decimal" value={value} placeholder={tr("e.g. 3", "例如 3")} onChange={(e) => setValue(e.target.value)} />
+        <button type="button" className="cz-chip is-on" data-testid="reveal-equity" onClick={onReveal}>{tr("Reveal", "揭晓")}</button>
       </div>
-      <small>也可以直接行动，行动后自动揭晓。</small>
+      <small>{tr("Or just act; the answer reveals after.", "也可以直接行动，行动后自动揭晓。")}</small>
     </div>
   );
 }
@@ -181,7 +185,7 @@ function ChainStep({ step, index, numbers, onNumber, onTerm }: { step: Explanati
       <span>{renderSegs(step.text, numbers, onNumber, onTerm)}</span>
       {detail ? (
         <button type="button" className="cz-link cz-more" data-testid={detail.kind === "ledger" ? `ledger-toggle-${step.id}` : undefined} onClick={() => setOpen((v) => !v)}>
-          {open ? "收起" : detail.kind === "ledger" ? "算成钱" : detail.kind === "outs" ? "是哪些牌" : "细节"}
+          {open ? tr("Hide", "收起") : detail.kind === "ledger" ? tr("Show the EV math", "算成 EV") : detail.kind === "outs" ? tr("Which cards", "是哪些牌") : tr("Details", "细节")}
         </button>
       ) : null}
       {open && detail?.kind === "ledger" ? <LedgerView ledger={detail.ledger} /> : null}
@@ -200,9 +204,9 @@ function ChainStep({ step, index, numbers, onNumber, onTerm }: { step: Explanati
 function LedgerView({ ledger }: { ledger: Ledger }) {
   return (
     <div className="cz-ledger" data-testid="ledger">
-      <span>跟 {ledger.trials} 次：赢 {ledger.wins.toFixed(2)} 次 × {ledger.winAmount} = +{ledger.plus.toFixed(0)}</span>
-      <span>输 {ledger.losses.toFixed(2)} 次 × {ledger.loseAmount} = −{ledger.minus.toFixed(0)}</span>
-      <b>净赚约 {ledger.net >= 0 ? "+" : "−"}{Math.abs(ledger.net).toFixed(0)}，平均每次 {ledger.perTrial >= 0 ? "+" : "−"}{Math.abs(ledger.perTrial).toFixed(1)}</b>
+      <span>{tr(`Call ${ledger.trials} times: win ${ledger.wins.toFixed(2)} × ${ledger.winAmount} = +${ledger.plus.toFixed(0)}`, `跟 ${ledger.trials} 次：赢 ${ledger.wins.toFixed(2)} 次 × ${ledger.winAmount} = +${ledger.plus.toFixed(0)}`)}</span>
+      <span>{tr(`Lose ${ledger.losses.toFixed(2)} × ${ledger.loseAmount} = −${ledger.minus.toFixed(0)}`, `输 ${ledger.losses.toFixed(2)} 次 × ${ledger.loseAmount} = −${ledger.minus.toFixed(0)}`)}</span>
+      <b>{tr("Net EV about ", "净赚约 ")}{ledger.net >= 0 ? "+" : "−"}{Math.abs(ledger.net).toFixed(0)}{tr(", average per call ", "，平均每次 ")}{ledger.perTrial >= 0 ? "+" : "−"}{Math.abs(ledger.perTrial).toFixed(1)}</b>
       <small>{ledger.scope}</small>
     </div>
   );
@@ -228,13 +232,13 @@ function dedupeUnit(text: string, index: number, segs: readonly TextSeg[], numbe
 
 function NumberModal({ number, onClose }: { number: NumberRef; onClose: () => void }) {
   return (
-    <div className="cz-modal-bg" role="dialog" aria-modal="true" aria-label="怎么算出来的" data-testid="formula-modal" onClick={onClose}>
+    <div className="cz-modal-bg" role="dialog" aria-modal="true" aria-label={tr("How this was computed", "怎么算出来的")} data-testid="formula-modal" onClick={onClose}>
       <div className="cz-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="cz-modal-head"><b>怎么算出来的</b><button type="button" onClick={onClose} aria-label="关闭">×</button></div>
+        <div className="cz-modal-head"><b>{tr("How this was computed", "怎么算出来的")}</b><button type="button" onClick={onClose} aria-label={tr("Close", "关闭")}>×</button></div>
         <p className="cz-modal-big">{number.display.pro}</p>
-        {number.formula ? <p><span>公式</span><code>{number.formula}</code></p> : null}
-        {number.substituted ? <p><span>代入</span><code>{number.substituted}</code></p> : null}
-        <small>来源：{number.source}</small>
+        {number.formula ? <p><span>{tr("Formula", "公式")}</span><code>{number.formula}</code></p> : null}
+        {number.substituted ? <p><span>{tr("Plugged in", "代入")}</span><code>{number.substituted}</code></p> : null}
+        <small>{tr("Source: ", "来源：")}{number.source}</small>
       </div>
     </div>
   );
@@ -244,8 +248,8 @@ function TermModal({ term, onClose }: { term: string; onClose: () => void }) {
   return (
     <div className="cz-modal-bg" role="dialog" aria-modal="true" aria-label={term} onClick={onClose}>
       <div className="cz-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="cz-modal-head"><b>{term}</b><button type="button" onClick={onClose} aria-label="关闭">×</button></div>
-        <p>在《扑克手册》里有这一项的完整讲解。</p>
+        <div className="cz-modal-head"><b>{term}</b><button type="button" onClick={onClose} aria-label={tr("Close", "关闭")}>×</button></div>
+        <p>{tr("The Handbook has a full entry on this term.", "在《扑克手册》里有这一项的完整讲解。")}</p>
       </div>
     </div>
   );

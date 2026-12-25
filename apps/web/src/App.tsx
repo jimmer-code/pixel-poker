@@ -16,6 +16,19 @@ import { ReviewScreen } from "./review/ReviewScreen";
 import { DailyScreen } from "./training/DailyScreen";
 import { PracticeScreen } from "./training/PracticeScreen";
 import { OPEN_REVIEW_EVENT } from "./ui/ResultPanel";
+import { UpgradeScreen } from "./pro/UpgradeScreen";
+import { OPEN_UPGRADE_EVENT } from "./pro/ProLock";
+import { revalidateLicense } from "./pro/license";
+import { tr } from "./i18n";
+
+/** Creem sends buyers back to /?checkout=success; read it once and tidy the URL. */
+function takeCheckoutReturn(): boolean {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("checkout") !== "success") return false;
+  url.searchParams.delete("checkout");
+  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  return true;
+}
 
 export function App() {
   const debugEnabled = import.meta.env.DEV || import.meta.env.VITE_E2E === "1";
@@ -26,9 +39,10 @@ export function App() {
   const [speed, setSpeed] = useState<Speed>(() => debug.speed ?? loadSpeed());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [controller, setController] = useState<GameController | null>(null);
-  const [screen, setScreen] = useState<"menu" | "daily" | "practice" | "learn" | "online" | "about" | "review">(() =>
-    // 邀请链接 /?room=<id> 直接进联机流程（T-15），其余仍是主菜单。
-    new URLSearchParams(window.location.search).has("room") ? "online" : "menu",
+  const [checkoutSuccess] = useState(takeCheckoutReturn);
+  const [screen, setScreen] = useState<"menu" | "daily" | "practice" | "learn" | "online" | "about" | "review" | "upgrade">(() =>
+    // 邀请链接 /?room=<id> 直接进联机流程（T-15）；支付回跳进 Pro 页；其余仍是主菜单。
+    checkoutSuccess ? "upgrade" : new URLSearchParams(window.location.search).has("room") ? "online" : "menu",
   );
   /** 复盘屏要直接打开的那一手（"复盘这手" 用）；null = 显示列表。 */
   const [reviewIndex, setReviewIndex] = useState<number | null>(null);
@@ -51,7 +65,7 @@ export function App() {
           ? {
               autoplay: {
                 hands: debug.autoplay,
-                ...(debug.heroBot === "gto" ? { bot: createGtoBot({ advisor: browserGtoAdvisor(), name: "自动 GTO" }) } : {}),
+                ...(debug.heroBot === "gto" ? { bot: createGtoBot({ advisor: browserGtoAdvisor(), name: tr("Auto GTO", "自动 GTO") }) } : {}),
               },
             }
           : {}),
@@ -84,6 +98,18 @@ export function App() {
     };
     // 只用于调试参数自动开局，之后由用户操作控制。
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    void revalidateLicense();
+    const openUpgrade = (): void => {
+      controllerRef.current?.stop();
+      controllerRef.current = null;
+      setController(null);
+      setScreen("upgrade");
+    };
+    globalThis.addEventListener(OPEN_UPGRADE_EVENT, openUpgrade);
+    return () => globalThis.removeEventListener(OPEN_UPGRADE_EVENT, openUpgrade);
   }, []);
 
   // 「复盘这手」：ResultPanel 在自己的白名单内派发事件，App 负责切屏（T-30）。
@@ -126,6 +152,8 @@ export function App() {
         <PracticeScreen focusConceptIds={practiceFocusIds} spotIds={practiceSpotIds} onExit={() => setScreen("menu")} />
       ) : screen === "online" ? (
         <OnlineScreen onExit={() => setScreen("menu")} />
+      ) : screen === "upgrade" ? (
+        <UpgradeScreen checkoutSuccess={checkoutSuccess} onExit={() => setScreen("menu")} />
       ) : screen === "about" ? (
         <AboutScreen onExit={() => setScreen("menu")} />
       ) : screen === "review" ? (
@@ -170,6 +198,7 @@ export function App() {
             setScreen("online");
           }}
           onAbout={() => setScreen("about")}
+          onUpgrade={() => setScreen("upgrade")}
           onReview={() => {
             setReviewIndex(null);
             setScreen("review");

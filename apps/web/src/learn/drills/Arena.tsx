@@ -8,6 +8,7 @@ import { DIFFICULTY_META, GROUP_SIZE, KIND_META, newDrill } from "./session";
 import { DrillRunner } from "./DrillRunner";
 import type { LiveDrill, Mode } from "../types";
 import { conceptName } from "../curriculum";
+import { tr } from "../../i18n";
 
 interface Group {
   kind: DrillKind;
@@ -53,7 +54,7 @@ export function Arena({ state, ctx, mode, rng, e2e, onResult }: ArenaProps): Rea
       setDone(false);
       setError(null);
     } catch (err) {
-      setError(`出题失败：${(err as Error).message}`);
+      setError(tr(`Couldn't build drills: ${(err as Error).message}`, `出题失败：${(err as Error).message}`));
     }
   }
 
@@ -73,7 +74,7 @@ export function Arena({ state, ctx, mode, rng, e2e, onResult }: ArenaProps): Rea
       setGroup({ ...group, index: group.index + 1, current });
       setError(null);
     } catch (err) {
-      setError(`出题失败：${(err as Error).message}`);
+      setError(tr(`Couldn't build drills: ${(err as Error).message}`, `出题失败：${(err as Error).message}`));
     }
   }
 
@@ -83,21 +84,24 @@ export function Arena({ state, ctx, mode, rng, e2e, onResult }: ArenaProps): Rea
     const pct = group.results.length > 0 ? Math.round((correct / group.results.length) * 100) : 0;
     return (
       <div className="learn-card learn-summary" data-testid="group-summary">
-        <div className="learn-kicker">本组结束</div>
-        <h2 className="learn-h2">{KIND_META[group.kind].name} · 10 题</h2>
+        <div className="learn-kicker">{tr("Set complete", "本组结束")}</div>
+        <h2 className="learn-h2">{KIND_META[group.kind].name} · {tr("10 drills", "10 题")}</h2>
         <div className="learn-accuracy" data-testid="group-accuracy" data-value={pct}>
           <b>{pct}%</b>
           <span>
-            10 次里答对 {correct} 次（{correct} / {group.results.length}）
+            {tr(`${correct} correct (${correct} / ${group.results.length})`, `10 次里答对 ${correct} 次（${correct} / ${group.results.length}）`)}
           </span>
         </div>
-        <div className="learn-dots" aria-label="每题对错">
+        <div className="learn-dots" aria-label={tr("Result per drill", "每题对错")}>
           {group.results.map((ok, i) => (
-            <span key={i} className={`learn-dot${ok ? " ok" : " bad"}`} title={`第 ${i + 1} 题：${ok ? "对" : "错"}`} />
+            <span key={i} className={`learn-dot${ok ? " ok" : " bad"}`} title={tr(`Drill ${i + 1}: ${ok ? "correct" : "missed"}`, `第 ${i + 1} 题：${ok ? "对" : "错"}`)} />
           ))}
         </div>
         <p className="learn-muted">
-          错题已经进了错题本，会按间隔重复安排复习；这一组的熟练度也记进了「我的能力」。
+          {tr(
+            "Misses went into the Mistake Notebook for spaced review, and this set counts toward My Skills.",
+            "错题已经进了错题本，会按间隔重复安排复习；这一组的熟练度也记进了「我的能力」。",
+          )}
         </p>
         <div className="learn-row-actions">
           <button
@@ -106,10 +110,10 @@ export function Arena({ state, ctx, mode, rng, e2e, onResult }: ArenaProps): Rea
             data-testid="again-group"
             onClick={() => startGroup(group.kind, group.difficulty)}
           >
-            再来一组
+            {tr("Another set", "再来一组")}
           </button>
           <button type="button" className="learn-btn" onClick={() => setGroup(null)}>
-            返回题型列表
+            {tr("Back to drill types", "返回题型列表")}
           </button>
         </div>
       </div>
@@ -122,7 +126,7 @@ export function Arena({ state, ctx, mode, rng, e2e, onResult }: ArenaProps): Rea
       <div className="learn-group" data-testid="drill-group">
         <div className="learn-group-bar">
           <span>
-            {KIND_META[group.kind].name} · 第 {group.index + 1} / {GROUP_SIZE} 题
+            {KIND_META[group.kind].name} · {tr(`${group.index + 1} of ${GROUP_SIZE}`, `第 ${group.index + 1} / ${GROUP_SIZE} 题`)}
           </span>
           <span className="learn-group-progress" aria-hidden="true">
             {Array.from({ length: GROUP_SIZE }, (_, i) => (
@@ -132,7 +136,7 @@ export function Arena({ state, ctx, mode, rng, e2e, onResult }: ArenaProps): Rea
               />
             ))}
           </span>
-          <span className="learn-muted">本组 {group.results.filter(Boolean).length} 对</span>
+          <span className="learn-muted">{tr(`${group.results.filter(Boolean).length} correct`, `本组 ${group.results.filter(Boolean).length} 对`)}</span>
         </div>
         {error ? <p className="learn-error">{error}</p> : null}
         <DrillRunner
@@ -145,7 +149,7 @@ export function Arena({ state, ctx, mode, rng, e2e, onResult }: ArenaProps): Rea
           onGraded={handleGraded}
           onNext={nextQuestion}
           onExit={() => setGroup(null)}
-          exitLabel="退出本组"
+          exitLabel={tr("Quit set", "退出本组")}
         />
       </div>
     );
@@ -157,13 +161,13 @@ export function Arena({ state, ctx, mode, rng, e2e, onResult }: ArenaProps): Rea
     return (
       <div className="learn-card" data-testid="drill-config">
         <button type="button" className="learn-back" onClick={() => setKind(null)}>
-          ← 题型列表
+          ← {tr("Drill types", "题型列表")}
         </button>
-        <div className="learn-kicker">训练场 · {meta.name}</div>
+        <div className="learn-kicker">{tr("Drill Arena", "训练场")} · {meta.name}</div>
         <h2 className="learn-h2">{meta.name}</h2>
         <p className="learn-sub">{meta.desc}</p>
         <p className="learn-muted">
-          本题型练的是：{meta.roots.map(conceptName).join("、")}。每题做完立刻判分，最后看这一组的正确率。
+          {tr("This drill trains: ", "本题型练的是：")}{meta.roots.map(conceptName).join(tr(", ", "、"))}{tr(". Each answer is graded instantly; the set ends with your accuracy.", "。每题做完立刻判分，最后看这一组的正确率。")}
         </p>
         <div className="learn-difficulty">
           {(Object.keys(DIFFICULTY_META) as Difficulty[]).map((d) => (
@@ -186,7 +190,7 @@ export function Arena({ state, ctx, mode, rng, e2e, onResult }: ArenaProps): Rea
             data-testid="start-group"
             onClick={() => startGroup(kind, difficulty)}
           >
-            开始 10 题
+            {tr("Start 10 drills", "开始 10 题")}
           </button>
         </div>
       </div>
@@ -198,8 +202,8 @@ export function Arena({ state, ctx, mode, rng, e2e, onResult }: ArenaProps): Rea
     <div className="learn-arena" data-testid="arena-list">
       <div className="learn-section-head">
         <div>
-          <h2 className="learn-h2">训练场</h2>
-          <p className="learn-sub">七种单项技能，每种 10 题一组。做错的题自动进错题本。</p>
+          <h2 className="learn-h2">{tr("Drill Arena", "训练场")}</h2>
+          <p className="learn-sub">{tr("Seven single-skill drills, 10 per set. Misses go straight into the Mistake Notebook.", "七种单项技能，每种 10 题一组。做错的题自动进错题本。")}</p>
         </div>
       </div>
       <div className="learn-kind-grid">
@@ -228,7 +232,7 @@ export function Arena({ state, ctx, mode, rng, e2e, onResult }: ArenaProps): Rea
                     <i style={{ width: `${Math.max(0, Math.round(score))}%` }} />
                   </i>
                   <span data-testid={`kind-mastery-${k}`}>
-                    熟练度 {Math.round(score)}/100
+                    {tr("Skill ", "熟练度 ")}{Math.round(score)}/100
                   </span>
                 </span>
               </span>
@@ -241,7 +245,7 @@ export function Arena({ state, ctx, mode, rng, e2e, onResult }: ArenaProps): Rea
       </div>
       {error ? <p className="learn-error">{error}</p> : null}
       <p className="learn-foot-note">
-        熟练度来自最近 14 天的答题与实战，按时间衰减；「我的能力」里能看到完整雷达图。
+        {tr("Skill comes from your last 14 days of drills and table play, with time decay. My Skills shows the full radar.", "熟练度来自最近 14 天的答题与实战，按时间衰减；「我的能力」里能看到完整雷达图。")}
       </p>
     </div>
   );

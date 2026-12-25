@@ -10,6 +10,7 @@ import { leakReport } from "./leaks";
 import { generateSpots } from "./spots";
 import { SpotTrainer } from "./SpotTrainer";
 import type { DecisionLog, TrainingSpot } from "./types";
+import { tr } from "../i18n";
 import "./daily.css";
 
 export type DailyStep = "wrongbook" | "leaks" | "hands" | "summary";
@@ -33,7 +34,7 @@ function dailyAutoplayEnabled(): boolean {
 }
 function dailyHeroBot() {
   return E2E && new URLSearchParams(window.location.search).get("heroBot") === "gto"
-    ? createGtoBot({ advisor: browserGtoAdvisor(), name: "自动 GTO" })
+    ? createGtoBot({ advisor: browserGtoAdvisor(), name: tr("Auto GTO", "自动 GTO") })
     : undefined;
 }
 const TRAINING_ROSTER: TableRoster = {
@@ -42,10 +43,10 @@ const TRAINING_ROSTER: TableRoster = {
   difficulty: "normal",
 };
 const STEPS: readonly { id: DailyStep; label: string; detail: string }[] = [
-  { id: "wrongbook", label: "错题复习", detail: "最多 10 题" },
-  { id: "leaks", label: "漏洞快练", detail: "20 题" },
-  { id: "hands", label: "实战", detail: "30 手" },
-  { id: "summary", label: "小结", detail: "今天的结果" },
+  { id: "wrongbook", label: tr("Review", "错题复习"), detail: tr("up to 10 spots", "最多 10 题") },
+  { id: "leaks", label: tr("Leak drills", "漏洞快练"), detail: tr("20 spots", "20 题") },
+  { id: "hands", label: tr("Table", "实战"), detail: tr("30 hands", "30 手") },
+  { id: "summary", label: tr("Recap", "小结"), detail: tr("today's results", "今天的结果") },
 ];
 
 function todayKey(): string {
@@ -113,8 +114,8 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
       void dueSpots(Date.now(), 10).then((spots) => {
         if (!alive) return;
         setStepSpots(spots);
-        if (spots.length === 0) setStepMessage("今天没有到期错题，这一步会跳过。");
-      }).catch(() => alive && setStepMessage("错题本暂时不可用，这一步会跳过。"));
+        if (spots.length === 0) setStepMessage(tr("No mistakes due for review today. This step will be skipped.", "今天没有到期错题，这一步会跳过。"));
+      }).catch(() => alive && setStepMessage(tr("Mistake Notebook is unavailable right now. This step will be skipped.", "错题本暂时不可用，这一步会跳过。")));
     } else if (progress.step === "leaks") {
       void listDecisionLogs().then(async (logs) => {
         if (!alive) return;
@@ -123,8 +124,8 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
         const spots = await generateSpots({ count: 20, rng: cryptoRng(), focusConceptIds, origins: ["preflop", "flop"] });
         if (!alive) return;
         setStepSpots(spots);
-        if (leaks.length === 0) setStepMessage("还没有漏洞数据，先做一组摸底题。");
-      }).catch(() => alive && setStepMessage("漏洞数据暂时不可用，这一步会跳过。"));
+        if (leaks.length === 0) setStepMessage(tr("No leak data yet, so this is a baseline set.", "还没有漏洞数据，先做一组摸底题。"));
+      }).catch(() => alive && setStepMessage(tr("Leak data is unavailable right now. This step will be skipped.", "漏洞数据暂时不可用，这一步会跳过。")));
     }
     return () => { alive = false; };
   }, [progress.step]);
@@ -203,8 +204,8 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
           speed="normal"
           onExit={leaveTable}
           onOpenSettings={onOpenSettings}
-          title="今日实战"
-          progress={<span className="bar-chip" data-testid="daily-hands-progress">{completedHands}/{targetHands} 手</span>}
+          title={tr("Daily Challenge · Table", "今日实战")}
+          progress={<span className="bar-chip" data-testid="daily-hands-progress">{tr(`${completedHands}/${targetHands} hands`, `${completedHands}/${targetHands} 手`)}</span>}
         />
       </div>
     );
@@ -218,13 +219,13 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
           <SpotTrainer
             key={progress.step}
             spots={stepSpots}
-            title="今日训练"
+            title={tr("Daily GTO Challenge", "今日训练")}
             onExit={onExit}
             barExtra={
               <>
                 {steps}
-                {!isWrongbook && stepMessage ? <span className="bar-chip" data-testid="daily-leaks-note" title={stepMessage}>摸底题</span> : null}
-                <button type="button" className="bar-chip" data-testid="daily-skip" onClick={() => updateProgress({ ...progress, step: isWrongbook ? "leaks" : "hands" })}>跳过</button>
+                {!isWrongbook && stepMessage ? <span className="bar-chip" data-testid="daily-leaks-note" title={stepMessage}>{tr("Baseline", "摸底题")}</span> : null}
+                <button type="button" className="bar-chip" data-testid="daily-skip" onClick={() => updateProgress({ ...progress, step: isWrongbook ? "leaks" : "hands" })}>{tr("Skip", "跳过")}</button>
               </>
             }
             onDecision={(spot, advice, action) => { void recordDecision({ kind: "drill", spot, advice, action }); }}
@@ -238,24 +239,24 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
   return (
     <div className="scr" data-testid="daily-screen" data-step={progress.step}>
       <header className="bar">
-        <button type="button" className="bar-back" data-testid="daily-exit" onClick={onExit}>← 首页</button>
-        <span className="bar-title">今日训练</span>
+        <button type="button" className="bar-back" data-testid="daily-exit" onClick={onExit}>← {tr("Home", "首页")}</button>
+        <span className="bar-title">{tr("Daily GTO Challenge", "今日训练")}</span>
         {steps}
         <span className="bar-sp" />
       </header>
       <main className="dl-main">
         {progress.step === "wrongbook" ? (
           <DailyPlaceholder
-            title="错题复习"
-            detail={stepMessage ?? "正在取今天到期的错题…"}
+            title={tr("Review", "错题复习")}
+            detail={stepMessage ?? tr("Loading today's due spots…", "正在取今天到期的错题…")}
             onNext={() => updateProgress({ ...progress, step: "leaks" })}
             testId="daily-wrongbook"
           />
         ) : null}
         {progress.step === "leaks" ? (
           <DailyPlaceholder
-            title="漏洞快练"
-            detail={stepMessage ?? "正在按你的漏洞出 20 题…"}
+            title={tr("Leak drills", "漏洞快练")}
+            detail={stepMessage ?? tr("Building 20 spots from your leaks…", "正在按你的漏洞出 20 题…")}
             onBack={() => updateProgress({ ...progress, step: "wrongbook" })}
             onNext={() => updateProgress({ ...progress, step: "hands" })}
             testId="daily-leaks"
@@ -265,11 +266,11 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
           <section className="dl-card" data-testid="daily-hands">
             <div className="dl-ring" style={{ ["--p" as string]: String(progress.hands / targetHands) }}>
               <b>{progress.hands}</b>
-              <span>/ {targetHands} 手</span>
+              <span>/ {targetHands} {tr("hands", "手")}</span>
             </div>
-            <p className="dl-sub">5 个 GTO 对手，翻后尽量单挑。</p>
+            <p className="dl-sub">{tr("Five GTO opponents; postflop is mostly heads-up.", "5 个 GTO 对手，翻后尽量单挑。")}</p>
             <button type="button" className="dl-go" data-testid="daily-start-hands" onClick={startHands}>
-              {progress.hands > 0 ? "继续实战" : "开始实战"}
+              {progress.hands > 0 ? tr("Continue hands", "继续实战") : tr("Start hands", "开始实战")}
             </button>
           </section>
         ) : null}
@@ -282,7 +283,7 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
 function DailySteps({ step }: { step: DailyStep }): ReactNode {
   const at = stepIndex(step);
   return (
-    <ol className="dl-steps" aria-label="今日训练进度">
+    <ol className="dl-steps" aria-label={tr("Daily challenge progress", "今日训练进度")}>
       {STEPS.map((item, index) => (
         <li key={item.id} className={index === at ? "is-on" : index < at ? "is-done" : ""} title={`${item.label} · ${item.detail}`}>
           <i>{index < at ? "✓" : index + 1}</i>
@@ -311,8 +312,8 @@ function DailyPlaceholder({
       <h2>{title}</h2>
       <p className="dl-sub">{detail}</p>
       <div className="dl-actions">
-        {onBack ? <button type="button" className="ap-chip" data-testid="daily-back" onClick={onBack}>上一步</button> : null}
-        <button type="button" className="ap-chip is-on" data-testid="daily-skip" onClick={onNext}>跳过 →</button>
+        {onBack ? <button type="button" className="ap-chip" data-testid="daily-back" onClick={onBack}>{tr("Back", "上一步")}</button> : null}
+        <button type="button" className="ap-chip is-on" data-testid="daily-skip" onClick={onNext}>{tr("Skip →", "跳过 →")}</button>
       </div>
     </section>
   );
@@ -357,17 +358,17 @@ function DailySummary({ onExit, profitBb }: { onExit: () => void; profitBb: numb
   const value = metrics ?? { decisions: 0, loss: 0, avg: 0, comparison: "…", leak: "…", due: 0 };
   return (
     <section className="dl-card dl-summary" data-testid="daily-summary">
-      <h2>今天练完了</h2>
+      <h2>{tr("Today's challenge is done", "今天练完了")}</h2>
       <dl className="dl-grid">
-        <div><dt>决策</dt><dd data-testid="daily-decisions">{value.decisions}</dd></div>
-        <div><dt>共少赚</dt><dd data-testid="daily-loss">{value.loss.toFixed(2)}<small>bb</small></dd></div>
-        <div><dt>每个决策</dt><dd data-testid="daily-loss-per-decision">{value.avg.toFixed(2)}<small>bb</small></dd></div>
-        <div><dt>比前 7 天</dt><dd data-testid="daily-seven-day">{value.comparison}</dd></div>
-        <div><dt>实战输赢</dt><dd data-testid="daily-session-profit" className={profitBb > 0 ? "is-up" : profitBb < 0 ? "is-down" : ""}>{profitBb >= 0 ? "+" : "−"}{Math.abs(profitBb).toFixed(2)}<small>bb</small></dd></div>
-        <div><dt>明天到期</dt><dd data-testid="daily-due">{value.due}<small>题</small></dd></div>
-        <div className="dl-wide"><dt>最该补的</dt><dd data-testid="daily-biggest-leak">{value.leak}</dd></div>
+        <div><dt>{tr("Decisions", "决策")}</dt><dd data-testid="daily-decisions">{value.decisions}</dd></div>
+        <div><dt>{tr("EV lost", "共少赚")}</dt><dd data-testid="daily-loss">{value.loss.toFixed(2)}<small>bb</small></dd></div>
+        <div><dt>{tr("Per decision", "每个决策")}</dt><dd data-testid="daily-loss-per-decision">{value.avg.toFixed(2)}<small>bb</small></dd></div>
+        <div><dt>{tr("vs prior 7 days", "比前 7 天")}</dt><dd data-testid="daily-seven-day">{value.comparison}</dd></div>
+        <div><dt>{tr("Table result", "实战输赢")}</dt><dd data-testid="daily-session-profit" className={profitBb > 0 ? "is-up" : profitBb < 0 ? "is-down" : ""}>{profitBb >= 0 ? "+" : "−"}{Math.abs(profitBb).toFixed(2)}<small>bb</small></dd></div>
+        <div><dt>{tr("Due tomorrow", "明天到期")}</dt><dd data-testid="daily-due">{value.due}<small>{tr(" spots", "题")}</small></dd></div>
+        <div className="dl-wide"><dt>{tr("Biggest leak", "最该补的")}</dt><dd data-testid="daily-biggest-leak">{value.leak}</dd></div>
       </dl>
-      <button type="button" className="dl-go" data-testid="daily-finish" onClick={onExit}>回首页</button>
+      <button type="button" className="dl-go" data-testid="daily-finish" onClick={onExit}>{tr("Back home", "回首页")}</button>
     </section>
   );
 }

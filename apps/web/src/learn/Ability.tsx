@@ -12,6 +12,7 @@ import {
 } from "@pp/progress";
 import { CONCEPT_NODES, CONCEPTS, MASTERY_CONFIG } from "./curriculum";
 import { LeakReport } from "../training/LeakReport";
+import { tr } from "../i18n";
 
 export interface AbilityProps {
   state: ProgressState;
@@ -21,7 +22,7 @@ export interface AbilityProps {
 }
 
 const TIERS: AssistTier[] = ["L3", "L2", "L1"];
-const TIER_NAME: Record<AssistTier, string> = { L3: "全辅助", L2: "半辅助", L1: "无辅助" };
+const TIER_NAME: Record<AssistTier, string> = { L3: tr("full hints", "全辅助"), L2: tr("guess first", "半辅助"), L1: tr("no hints", "无辅助") };
 
 export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): ReactNode {
   const slices = radar(state, ctx);
@@ -49,9 +50,12 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
       <LeakReport onPractice={onPractice ?? (() => undefined)} />
       <div className="learn-section-head">
         <div>
-          <h2 className="learn-h2">我的能力</h2>
+          <h2 className="learn-h2">{tr("My Skills", "我的能力")}</h2>
           <p className="learn-sub">
-            六到八个大类，分数来自最近 14 天的答题与实战，按时间衰减。点一类看它下面的概念和辅助档位。
+            {tr(
+              "Six to eight skill groups, scored from your last 14 days of drills and table play with time decay. Pick a group to see its concepts and hint level.",
+              "六到八个大类，分数来自最近 14 天的答题与实战，按时间衰减。点一类看它下面的概念和辅助档位。",
+            )}
           </p>
         </div>
       </div>
@@ -61,15 +65,15 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
           <Radar slices={slices} selected={selected} onSelect={setSelected} />
           <p className="learn-radar-hint">
             {slices.every((s) => s.score < 1)
-              ? "还没有证据：去训练场做几题，或打几手自由桌。"
-              : "分数越高，这类概念越稳；辅助档位会随之自动下降。"}
+              ? tr("No evidence yet: do a few drills or play some hands at the practice table.", "还没有证据：去训练场做几题，或打几手自由桌。")
+              : tr("Higher scores mean steadier play; hints step down automatically as you improve.", "分数越高，这类概念越稳；辅助档位会随之自动下降。")}
           </p>
         </div>
 
         <div className="learn-ability-detail" data-testid="ability-concepts">
           <div className="learn-ability-head">
             <div>
-              <div className="learn-kicker">类别</div>
+              <div className="learn-kicker">{tr("Group", "类别")}</div>
               <h3>{group?.label ?? "—"}</h3>
             </div>
             <div className="learn-ability-score">
@@ -80,8 +84,8 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
 
           <div className="learn-assist">
             <div className="learn-assist-head">
-              <b>辅助档位</b>
-              <span className="learn-muted">{manual ? "手动覆盖" : "跟随熟练度（自动）"}</span>
+              <b>{tr("Hint level", "辅助档位")}</b>
+              <span className="learn-muted">{manual ? tr("Manual override", "手动覆盖") : tr("Follows your skill (auto)", "跟随熟练度（自动）")}</span>
             </div>
             <div className="learn-assist-btns">
               {TIERS.map((t) => (
@@ -101,12 +105,14 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
                 className={`learn-seg-btn${manual ? "" : " on"}`}
                 onClick={() => onSetAssist(rootId, null)}
               >
-                自动
+                {tr("Auto", "自动")}
               </button>
             </div>
             <p className="learn-muted learn-assist-note">
-              自动档位：熟练度 ≥ {MASTERY_CONFIG.assist.l1At} → L1，≥ {MASTERY_CONFIG.assist.l2At} → L2，否则 L3；
-              带 {MASTERY_CONFIG.assist.hysteresis} 分滞回。
+              {tr(
+                `Auto level: skill ≥ ${MASTERY_CONFIG.assist.l1At} → L1, ≥ ${MASTERY_CONFIG.assist.l2At} → L2, otherwise L3; ${MASTERY_CONFIG.assist.hysteresis}-point hysteresis.`,
+                `自动档位：熟练度 ≥ ${MASTERY_CONFIG.assist.l1At} → L1，≥ ${MASTERY_CONFIG.assist.l2At} → L2，否则 L3；带 ${MASTERY_CONFIG.assist.hysteresis} 分滞回。`,
+              )}
             </p>
           </div>
 
@@ -120,8 +126,8 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
                 <li key={n.id} className="learn-concept" data-testid={`concept-${n.id}`}>
                   <div className="learn-concept-line">
                     <span className="learn-concept-name">{conceptName(n.name)}</span>
-                    <span className="learn-concept-score">{tested ? Math.round(score) : "未测"}</span>
-                    <span className="learn-concept-tier" title="当前辅助档位">
+                    <span className="learn-concept-score">{tested ? Math.round(score) : tr("untested", "未测")}</span>
+                    <span className="learn-concept-tier" title={tr("Current hint level", "当前辅助档位")}>
                       {t}
                     </span>
                   </div>
@@ -132,7 +138,7 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
               );
             })}
           </ul>
-          {nodes.length === 0 ? <p className="learn-muted">这一类还没有概念节点。</p> : null}
+          {nodes.length === 0 ? <p className="learn-muted">{tr("No concepts in this group yet.", "这一类还没有概念节点。")}</p> : null}
         </div>
       </div>
     </div>
@@ -178,7 +184,7 @@ function Radar({
       className="learn-radar"
       viewBox="-40 0 440 340"
       role="img"
-      aria-label="能力雷达图"
+      aria-label={tr("Skill radar", "能力雷达图")}
       data-testid="ability-radar"
       shapeRendering="crispEdges"
     >
@@ -215,7 +221,7 @@ function Radar({
             data-testid={`ability-group-${s.id}`}
             role="button"
             tabIndex={0}
-            aria-label={s.samples > 0 ? `${s.label} ${Math.round(s.score)} 分` : `${s.label} 未测`}
+            aria-label={s.samples > 0 ? tr(`${s.label} ${Math.round(s.score)} points`, `${s.label} ${Math.round(s.score)} 分`) : tr(`${s.label} untested`, `${s.label} 未测`)}
             style={{ cursor: "pointer" }}
             onClick={() => onSelect(s.id)}
             onKeyDown={(e) => {
@@ -234,7 +240,7 @@ function Radar({
               {s.label}
             </text>
             <text x={lx} y={ly + 14} textAnchor={anchor} fontSize="12" fill="#a49e91">
-              {s.samples > 0 ? Math.round(s.score) : "未测"}
+              {s.samples > 0 ? Math.round(s.score) : tr("untested", "未测")}
             </text>
           </g>
         );

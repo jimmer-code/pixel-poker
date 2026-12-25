@@ -16,8 +16,9 @@ import { conceptNames } from "./curriculum";
 import { dueText, shortDate } from "./format";
 import { getSpot, listDecisionLogs } from "../training/store";
 import type { DecisionLog, TrainingSpot } from "../training/types";
-import { PokerTable } from "../table/PokerTable";
+import { GRADE_TEXT, PokerTable } from "../table/PokerTable";
 import { frameFromObservation } from "../table/frame";
+import { tr } from "../i18n";
 
 export interface ReviewOutcome {
   dueAt: number;
@@ -103,7 +104,7 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
         schedule: null,
         answered: 0,
         correct: 0,
-        error: "这道错题不是训练场题目（可能来自实战复盘），暂不支持在这里复习。",
+        error: tr("This mistake isn't a Drill Arena spot (it may come from a table hand), so it can't be reviewed here yet.", "这道错题不是训练场题目（可能来自实战复盘），暂不支持在这里复习。"),
       });
       return;
     }
@@ -118,7 +119,7 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
         schedule: null,
         answered: 0,
         correct: 0,
-        error: `重建题目失败：${(err as Error).message}`,
+        error: tr(`Couldn't rebuild this spot: ${(err as Error).message}`, `重建题目失败：${(err as Error).message}`),
       });
     }
   }
@@ -156,7 +157,7 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
     }
     const ref = parseDrillRef(item.ref);
     if (!ref) {
-      setSession({ ...session, index: nextIndex, live: null, schedule: null, error: "这道错题暂不支持复习。" });
+      setSession({ ...session, index: nextIndex, live: null, schedule: null, error: tr("This mistake can't be reviewed yet.", "这道错题暂不支持复习。") });
       return;
     }
     try {
@@ -168,7 +169,7 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
         error: null,
       });
     } catch (err) {
-      setSession({ ...session, index: nextIndex, live: null, schedule: null, error: `重建题目失败：${(err as Error).message}` });
+      setSession({ ...session, index: nextIndex, live: null, schedule: null, error: tr(`Couldn't rebuild this spot: ${(err as Error).message}`, `重建题目失败：${(err as Error).message}`) });
     }
   }
 
@@ -180,11 +181,11 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
         <div className="learn-wrongbook" data-testid="review-session">
           <div className="learn-section-head">
             <div>
-              <div className="learn-kicker">错题复习 · 第 {session.index + 1} / {session.queue.length} 题</div>
-              <h2 className="learn-h2">{conceptNames(item.conceptIds).join("、") || "错题复习"}</h2>
+              <div className="learn-kicker">{tr(`Review · ${session.index + 1} of ${session.queue.length}`, `错题复习 · 第 ${session.index + 1} / ${session.queue.length} 题`)}</div>
+              <h2 className="learn-h2">{conceptNames(item.conceptIds).join(tr(", ", "、")) || tr("Review", "错题复习")}</h2>
             </div>
             <button type="button" className="learn-btn learn-btn-ghost" data-testid="review-exit" onClick={() => setSession(null)}>
-              结束复习
+              {tr("End review", "结束复习")}
             </button>
           </div>
           <DrillRunner
@@ -194,21 +195,26 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
             e2e={e2e}
             onGraded={handleGraded}
             onNext={nextReview}
-            nextLabel={session.index + 1 >= session.queue.length ? "完成复习" : "下一题"}
+            nextLabel={session.index + 1 >= session.queue.length ? tr("Finish review", "完成复习") : tr("Next", "下一题")}
             extra={
               session.schedule ? (
                 <div className="learn-schedule" data-testid="review-schedule">
-                  <b>下次复习：{dueText(session.schedule.dueAt)}</b>
+                  <b>{tr("Next review: ", "下次复习：")}{dueText(session.schedule.dueAt)}</b>
                   <span>
-                    间隔 {session.schedule.intervalDays} 天 · EF {session.schedule.ef.toFixed(2)} · 连续答对{" "}
-                    {session.schedule.reps} 次
+                    {tr(
+                      `Interval ${session.schedule.intervalDays} days · EF ${session.schedule.ef.toFixed(2)} · ${session.schedule.reps} correct in a row`,
+                      `间隔 ${session.schedule.intervalDays} 天 · EF ${session.schedule.ef.toFixed(2)} · 连续答对 ${session.schedule.reps} 次`,
+                    )}
                   </span>
                 </div>
               ) : null
             }
           />
           <p className="learn-muted">
-            本轮已复习 {session.answered} 题，答对 {session.correct} 题。答错的题会回到「明天」再练。
+            {tr(
+              `Reviewed ${session.answered} this round, ${session.correct} correct. Misses come back tomorrow.`,
+              `本轮已复习 ${session.answered} 题，答对 ${session.correct} 题。答错的题会回到「明天」再练。`,
+            )}
           </p>
         </div>
       );
@@ -218,10 +224,10 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
         {session.error ? <p className="learn-error">{session.error}</p> : null}
         <div className="learn-row-actions">
           <button type="button" className="learn-btn" onClick={nextReview}>
-            下一题
+            {tr("Next", "下一题")}
           </button>
           <button type="button" className="learn-btn learn-btn-primary" onClick={() => setSession(null)}>
-            返回错题本
+            {tr("Back to Mistake Notebook", "返回错题本")}
           </button>
         </div>
       </div>
@@ -235,17 +241,17 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
       <header className="wb-head">
         <div className="wb-count">
           <b data-testid="wrong-due">{due.length + tableDue}</b>
-          <span>题待复习</span>
+          <span>{tr("due for review", "题待复习")}</span>
         </div>
         <span className="bar-sp" />
         {tableWrong.length > 0 && onPracticeSpots ? (
           <button type="button" className={`ap-chip${items.length === 0 ? " is-on" : ""}`} data-testid="table-wrong-all" onClick={() => onPracticeSpots(tableWrong.map((row) => row.spot.id))}>
-            全部再做一遍
+            {tr("Re-drill all", "全部再做一遍")}
           </button>
         ) : null}
         {items.length > 0 ? (
           <button type="button" className="ap-chip is-on" data-testid="review-start" onClick={startReview}>
-            {due.length > 0 ? `复习训练题（${due.length}）` : "提前复习训练题"}
+            {due.length > 0 ? tr(`Review drills (${due.length})`, `复习训练题（${due.length}）`) : tr("Review drills early", "提前复习训练题")}
           </button>
         ) : null}
       </header>
@@ -253,14 +259,14 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
       {items.length === 0 && tableWrong.length === 0 ? (
         <div className="wb-empty" data-testid="wrongbook-empty">
           <span className="hm-thumb-felt" aria-hidden="true" />
-          <p>还没有错题。做错的题会自动进来，按「明天 → 6 天后 → 更久」安排复习。</p>
-          {onPracticeSpots ? <button type="button" className="ap-chip is-on" data-testid="wrongbook-empty-go" onClick={() => onPracticeSpots([])}>去做一组快练</button> : null}
+          <p>{tr("No mistakes yet. Missed spots land here automatically and come back tomorrow, then in 6 days, then later.", "还没有错题。做错的题会自动进来，按「明天 → 6 天后 → 更久」安排复习。")}</p>
+          {onPracticeSpots ? <button type="button" className="ap-chip is-on" data-testid="wrongbook-empty-go" onClick={() => onPracticeSpots([])}>{tr("Do a drill set", "去做一组快练")}</button> : null}
         </div>
       ) : null}
 
       {tableWrong.length > 0 ? (
         <section className="wb-sec" data-testid="table-wrongbook">
-          <h3>牌桌上的错题</h3>
+          <h3>{tr("Mistakes from the table", "牌桌上的错题")}</h3>
           <div className="thumbs">
             {tableWrong.map(({ log, spot, dueAt }) => {
               const isDue = dueAt <= now;
@@ -277,11 +283,11 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
                     <PokerTable frame={frameFromObservation(spot.obs)} shape="wide" mini collapseFolded />
                   </span>
                   <span className="thumb-meta">
-                    {log && (log.grade === "blunder" || log.grade === "mistake") ? <span className={`badge g-${log.grade}`}>{log.grade === "blunder" ? "大错" : "失误"}</span> : null}
+                    {log && (log.grade === "blunder" || log.grade === "mistake") ? <span className={`badge g-${log.grade}`}>{GRADE_TEXT[log.grade]}</span> : null}
                     {log?.evLossBb ? <span className="thumb-loss">−{log.evLossBb.toFixed(2)}bb</span> : null}
                     <span className="sp" />
-                    <span className="thumb-dim">{isDue ? "待复习" : dueText(dueAt, now)}</span>
-                    {onPracticeSpots ? <span className="wb-due">重练 →</span> : null}
+                    <span className="thumb-dim">{isDue ? tr("Due", "待复习") : dueText(dueAt, now)}</span>
+                    {onPracticeSpots ? <span className="wb-due">{tr("Re-drill →", "重练 →")}</span> : null}
                   </span>
                 </button>
               );
@@ -292,7 +298,7 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
 
       {items.length > 0 ? (
         <section className="wb-sec">
-          <h3>训练题</h3>
+          <h3>{tr("Drills", "训练题")}</h3>
           <ul className="wb-list">
             {items.map((item) => {
               const isDue = item.dueAt <= now;
@@ -300,13 +306,13 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
                 <li key={item.id} className="wb-row" data-testid={`wrong-item-${item.id}`}>
                   <i className={isDue ? "is-due" : ""} aria-hidden="true" />
                   <span className="wb-row-main">
-                    <b>{conceptNames(item.conceptIds).join("、") || item.ref}</b>
+                    <b>{conceptNames(item.conceptIds).join(tr(", ", "、")) || item.ref}</b>
                     <small>
-                      {isDue ? "待复习" : `下次 ${dueText(item.dueAt, now)}`} · 复习过 {item.reps} 次 · 加入 {shortDate(item.addedAt)}
+                      {isDue ? tr("Due", "待复习") : tr(`Next ${dueText(item.dueAt, now)}`, `下次 ${dueText(item.dueAt, now)}`)} · {tr(`reviewed ${item.reps}×`, `复习过 ${item.reps} 次`)} · {tr("added ", "加入 ")}{shortDate(item.addedAt)}
                     </small>
                   </span>
                   <button type="button" className="ap-chip" data-testid={`review-item-${item.id}`} onClick={() => openItem(item, [item])}>
-                    {isDue ? "复习" : "提前复习"}
+                    {isDue ? tr("Review", "复习") : tr("Review early", "提前复习")}
                   </button>
                 </li>
               );

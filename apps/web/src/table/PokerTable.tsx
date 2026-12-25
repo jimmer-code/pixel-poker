@@ -15,6 +15,7 @@ import {
   type SeatStyle,
 } from "./seatStyle";
 import "./table.css";
+import { tr } from "../i18n";
 
 export { fmtBb };
 
@@ -53,8 +54,20 @@ export interface PokerTableProps {
   collapseFolded?: boolean;
 }
 
-export const GRADE_TEXT: Record<Grade, string> = { best: "最佳", ok: "可接受", mistake: "失误", blunder: "大错" };
-export const ACT_TEXT: Record<SeatAct, string> = { fold: "弃牌", check: "过牌", call: "跟注", bet: "下注", raise: "加注", allin: "全下" };
+export const GRADE_TEXT: Record<Grade, string> = {
+  best: tr("Best", "最佳"),
+  ok: tr("OK", "可接受"),
+  mistake: tr("Mistake", "失误"),
+  blunder: tr("Blunder", "大错"),
+};
+export const ACT_TEXT: Record<SeatAct, string> = {
+  fold: tr("Fold", "弃牌"),
+  check: tr("Check", "过牌"),
+  call: tr("Call", "跟注"),
+  bet: tr("Bet", "下注"),
+  raise: tr("Raise", "加注"),
+  allin: tr("All-in", "全下"),
+};
 
 /** 座位锚点（相对牌桌宽高的百分比），下标 = 从 hero 开始顺时针第几个座位。 */
 const ANCHORS: Record<TableShape, Record<number, readonly (readonly [number, number])[]>> = {
@@ -188,7 +201,7 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
       const loss = grade.lossBb != null && grade.lossBb > 0.005 && !grade.mixed ? ` −${grade.lossBb < 0.1 ? grade.lossBb.toFixed(2) : grade.lossBb.toFixed(1)}bb` : "";
       items.push(
         <span key="grade" className={`pt-abs pt-grade g-${grade.grade}`} style={pos(gx, gy)} data-testid="table-grade" data-grade={grade.grade}>
-          {grade.mixed && grade.grade === "best" ? "混合 · " : ""}{GRADE_TEXT[grade.grade]}{loss}
+          {grade.mixed && grade.grade === "best" ? tr("Mixed · ", "混合 · ") : ""}{GRADE_TEXT[grade.grade]}{loss}
         </span>,
       );
     }
@@ -213,13 +226,13 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
       </div>
       {/* 本街还有注没收进底池时另标总底池（含本街注）：算底池赔率要的是这个数 */}
       {frame.pot > 0 ? (
-        <span className="pt-abs pt-chips pt-pot" style={pos(50, shape === "wide" ? 29 : 36)} data-testid="pot" aria-label={`底池 ${fmtBb(frame.pot + streetBets, frame.bigBlind)}bb`}>
+        <span className="pt-abs pt-chips pt-pot" style={pos(50, shape === "wide" ? 29 : 36)} data-testid="pot" aria-label={tr(`Pot ${fmtBb(frame.pot + streetBets, frame.bigBlind)}bb`, `底池 ${fmtBb(frame.pot + streetBets, frame.bigBlind)}bb`)}>
           <ChipStack amount={frame.pot} bigBlind={frame.bigBlind} big />
-          {!mini && streetBets > 0 ? <small className="pt-potlabel" data-testid="pot-total">共 {fmtBb(frame.pot + streetBets, frame.bigBlind)}</small> : null}
+          {!mini && streetBets > 0 ? <small className="pt-potlabel" data-testid="pot-total">{tr("Total ", "共 ")}{fmtBb(frame.pot + streetBets, frame.bigBlind)}</small> : null}
         </span>
       ) : !mini && streetBets > 0 ? (
         <span className="pt-abs pt-potlabel" style={pos(50, shape === "wide" ? 29 : 36)} data-testid="pot-total">
-          底池 {fmtBb(streetBets, frame.bigBlind)}
+          {tr("Pot ", "底池 ")}{fmtBb(streetBets, frame.bigBlind)}
         </span>
       ) : null}
       {items}
@@ -236,7 +249,7 @@ function Seat({ seat, isHero, mini, style, acting, bigBlind, showLabel, onClick,
   const showName = !mini && !isHero && !isAnonymousSeat(seat.name);
   const showMark = showName && styleTag !== null;
   const dealerNode = dealer ? (
-    <span className={`pt-dealer ${dealer.cls}`} style={dealer.style} aria-label="庄家按钮" data-testid="dealer-button">D</span>
+    <span className={`pt-dealer ${dealer.cls}`} style={dealer.style} aria-label={tr("Dealer button", "庄家按钮")} data-testid="dealer-button">D</span>
   ) : null;
   return (
     <div
@@ -261,7 +274,7 @@ function Seat({ seat, isHero, mini, style, acting, bigBlind, showLabel, onClick,
         ) : (
           <>
             {act ? <span className={`pt-act a-${act}`}>{ACT_TEXT[act]}</span> : null}
-            <span className="pt-ava" style={{ background: isHero ? "var(--brass)" : seatColor(styleTag ?? seat.name) }}>{isHero ? "你" : seatInitial(seat.name)}</span>
+            <span className="pt-ava" style={{ background: isHero ? "var(--brass)" : seatColor(styleTag ?? seat.name) }}>{isHero ? tr("You", "你") : seatInitial(seat.name)}</span>
             <span className="pt-who">
               {showName ? (
                 <span className="pt-namerow">
@@ -269,10 +282,10 @@ function Seat({ seat, isHero, mini, style, acting, bigBlind, showLabel, onClick,
                   {showMark ? <span className="pt-stylemark" style={{ background: seatColor(styleTag) }}>{SEAT_STYLE_MARK[styleTag]}</span> : null}
                 </span>
               ) : null}
-              <span className="pt-stk">{seat.allIn && seat.stack === 0 ? "全下" : fmtBb(seat.stack, bigBlind)}</span>
+              <span className="pt-stk">{seat.allIn && seat.stack === 0 ? tr("All-in", "全下") : fmtBb(seat.stack, bigBlind)}</span>
             </span>
             {acting ? <span className="pt-timer" /> : null}
-            {seat.thinking && !mini ? <span className="pt-think" aria-label="思考中"><i /><i /><i /></span> : null}
+            {seat.thinking && !mini ? <span className="pt-think" aria-label={tr("Thinking", "思考中")}><i /><i /><i /></span> : null}
           </>
         )}
       </div>

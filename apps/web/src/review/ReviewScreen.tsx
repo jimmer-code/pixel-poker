@@ -8,7 +8,8 @@ import type { Grade } from "@pp/coach";
 import { ProOverlay } from "../viz";
 import { ensureExplainData } from "../viz/explainData";
 import { explainForHud } from "../hud/explain";
-import { ACT_TEXT, PokerTable } from "../table/PokerTable";
+import { ACT_TEXT, GRADE_TEXT, PokerTable } from "../table/PokerTable";
+import { tr } from "../i18n";
 import { ActionPad } from "../table/ActionPad";
 import { adviceChoices, betContextOf, legalChoices, type Choice } from "../table/choices";
 import { fmtBb } from "../table/format";
@@ -20,7 +21,7 @@ import { handSteps, heroNet, type ReplayStep } from "./steps";
 import { Counterfactual, EquityCurveChart, RangeTools, useEquityCurve } from "./tools";
 import "./review.css";
 
-const GRADE_ZH: Record<Grade, string> = { best: "最佳", ok: "可接受", mistake: "失误", blunder: "大错" };
+const GRADE_ZH: Record<Grade, string> = GRADE_TEXT;
 const GRADE_RANK: Record<Grade, number> = { best: 0, ok: 1, mistake: 2, blunder: 3 };
 
 function gradeOf(d: ReplayDecision): Grade | null {
@@ -73,18 +74,18 @@ export function ReviewScreen({
   return (
     <div className="scr" data-testid="review-screen" data-view="list" data-empty={records.length === 0}>
       <header className="bar">
-        <button type="button" className="bar-back" data-testid="review-back" onClick={onExit}>← 首页</button>
-        <span className="bar-title">复盘</span>
+        <button type="button" className="bar-back" data-testid="review-back" onClick={onExit}>← {tr("Home", "首页")}</button>
+        <span className="bar-title">{tr("Hand Review", "复盘")}</span>
         <span className="bar-sp" />
-        {records.length > 0 ? <span className="bar-chip">{records.length} 手</span> : null}
+        {records.length > 0 ? <span className="bar-chip">{tr(`${records.length} hands`, `${records.length} 手`)}</span> : null}
       </header>
       {records.length === 0 ? (
         <div className="rv-empty" data-testid="review-empty">
           <div className="pt-stage rv-empty-table" aria-hidden="true">
             <div className="rv-empty-felt" />
           </div>
-          <p>打完的每一手都会出现在这里。</p>
-          <button type="button" className="ap-chip is-on" onClick={onExit}>去打一手</button>
+          <p>{tr("Every hand you finish shows up here.", "打完的每一手都会出现在这里。")}</p>
+          <button type="button" className="ap-chip is-on" onClick={onExit}>{tr("Play a hand", "去打一手")}</button>
         </div>
       ) : (
         <div className="rv-list">
@@ -121,7 +122,7 @@ function RecordThumb({ record, index, onOpen }: { record: HandRecord; index: num
       <span className="thumb-meta">
         <span className={`bar-num${net > 0 ? " is-up" : net < 0 ? " is-down" : ""}`}>{signed(net, bb)}<small>bb</small></span>
         <span className="sp" />
-        <span className={`badge ${g ? `g-${g}` : "g-none"}`} data-testid={`review-row-worst-${index}`}>{g ? GRADE_ZH[g] : "无建议"}</span>
+        <span className={`badge ${g ? `g-${g}` : "g-none"}`} data-testid={`review-row-worst-${index}`}>{g ? GRADE_ZH[g] : tr("No advice", "无建议")}</span>
         <span className="thumb-dim">{stamp(record.savedAt)}</span>
       </span>
     </button>
@@ -158,14 +159,14 @@ function choicesFor(d: ReplayDecision): { choices: Choice[]; reveal: boolean; pi
       const own: Choice = {
         key: `own:${to}`,
         kind: ctx.legal.betRange && to >= ctx.legal.betRange.max ? "allin" : d.action.type,
-        label: d.action.type === "bet" ? "下注" : "加注",
-        detail: `到 ${fmtBb(to, ctx.bigBlind)}`,
+        label: d.action.type === "bet" ? ACT_TEXT.bet : ACT_TEXT.raise,
+        detail: tr(`to ${fmtBb(to, ctx.bigBlind)}`, `到 ${fmtBb(to, ctx.bigBlind)}`),
         action: d.action,
         freq: d.advice ? 0 : null,
         lossBb: d.evLossChips !== null ? d.evLossChips / Math.max(1, ctx.bigBlind) : null,
         stat: null,
       };
-      if (own.kind === "allin") own.label = "全下";
+      if (own.kind === "allin") own.label = ACT_TEXT.allin;
       choices.push(own);
       picked = own.key;
     }
@@ -279,7 +280,7 @@ function ReplayView({ record, onBack, onExit }: { record: HandRecord; onBack: ()
   const panel = (
     <div className="rv-panel">
       <div className="rv-tabs" role="tablist">
-        {([["coach", "点评"], ["range", "范围"], ["trend", "走势"]] as const).map(([k, label]) => (
+        {([["coach", tr("Feedback", "点评")], ["range", tr("Ranges", "范围")], ["trend", tr("Stack graph", "走势")]] as const).map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} data-testid={`review-tab-${k}`} onClick={() => setTab(k)}>{label}</button>
         ))}
       </div>
@@ -303,7 +304,7 @@ function ReplayView({ record, onBack, onExit }: { record: HandRecord; onBack: ()
                       <i className={g ? `g-${g}` : "g-none"} />
                       <span>{STREET_LABEL[d.obs.street]}</span>
                       <b>{d.actionText}</b>
-                      <em data-testid={`review-grade-${d.index}`}>{g ? GRADE_ZH[g] : d.noAdvice ? "没有建议" : "无法评级"}</em>
+                      <em data-testid={`review-grade-${d.index}`}>{g ? GRADE_ZH[g] : d.noAdvice ? tr("No advice", "没有建议") : tr("Not graded", "无法评级")}</em>
                     </button>
                   );
                 })}
@@ -320,9 +321,9 @@ function ReplayView({ record, onBack, onExit }: { record: HandRecord; onBack: ()
                 testId="review-coach"
               />
             ) : coachDecision ? (
-              <p className="rv-note" data-testid={`review-no-advice-${coachDecision.index}`}>这一步当时没有算出建议。</p>
+              <p className="rv-note" data-testid={`review-no-advice-${coachDecision.index}`}>{tr("No advice was computed for this decision.", "这一步当时没有算出建议。")}</p>
             ) : (
-              <p className="rv-note">这手你没有做过决定。</p>
+              <p className="rv-note">{tr("You made no decisions this hand.", "这手你没有做过决定。")}</p>
             )}
           </>
         ) : tab === "range" ? (
@@ -348,8 +349,8 @@ function ReplayView({ record, onBack, onExit }: { record: HandRecord; onBack: ()
   return (
     <div className="scr" data-testid="review-screen" data-view="hand" data-step={cursor}>
       <header className="bar">
-        <button type="button" className="bar-back" data-testid="review-back" onClick={onBack}>← 复盘</button>
-        <span className="bar-title">第 {record.history.id} 手</span>
+        <button type="button" className="bar-back" data-testid="review-back" onClick={onBack}>← {tr("Hand Review", "复盘")}</button>
+        <span className="bar-title">{tr(`Hand ${record.history.id}`, `第 ${record.history.id} 手`)}</span>
         <span className={`bar-num${net > 0 ? " is-up" : net < 0 ? " is-down" : ""}`} data-testid="review-result">{signed(net, bb)}bb</span>
         <span className="bar-sp" />
       </header>
@@ -390,7 +391,7 @@ function ReplayView({ record, onBack, onExit }: { record: HandRecord; onBack: ()
                 setPlaying(false);
                 nextDecision();
               }}
-              extra={!side ? <button type="button" className="ap-chip" data-testid="review-sheet-open" onClick={() => setSheetOpen(true)}>点评 ▴</button> : null}
+              extra={!side ? <button type="button" className="ap-chip" data-testid="review-sheet-open" onClick={() => setSheetOpen(true)}>{tr("Feedback ▴", "点评 ▴")}</button> : null}
             />
           </div>
         </div>
@@ -400,7 +401,7 @@ function ReplayView({ record, onBack, onExit }: { record: HandRecord; onBack: ()
         <>
           {sheetOpen ? <div className="sheet-scrim" onClick={() => setSheetOpen(false)} /> : null}
           <div className={`sheet${sheetOpen ? " is-open" : ""}`} data-expanded={sheetOpen}>
-            <button type="button" className="sheet-grab" aria-label="收起" onClick={() => setSheetOpen(false)} />
+            <button type="button" className="sheet-grab" aria-label={tr("Close", "收起")} onClick={() => setSheetOpen(false)} />
             <div className="sheet-body">{panel}</div>
           </div>
         </>
@@ -448,10 +449,10 @@ function Timeline({
   return (
     <div className="rv-tl" data-testid="review-timeline">
       <div className="rv-tl-ctl">
-        <button type="button" className="rv-tl-btn" data-testid="review-step-prev" aria-label="上一步" disabled={cursor <= 0} onClick={() => onGo(cursor - 1)}>◀</button>
-        <button type="button" className="rv-tl-btn is-main" data-testid="review-play" aria-label={playing ? "暂停" : "播放"} onClick={onPlay}>{playing ? "❚❚" : "▶"}</button>
-        <button type="button" className="rv-tl-btn" data-testid="review-step-next" aria-label="下一步" disabled={cursor >= steps.length - 1} onClick={() => onGo(cursor + 1)}>▶︎</button>
-        <button type="button" className="ap-chip" data-testid="review-next-decision" disabled={!hasNextDecision} onClick={onNextDecision}>下个决策 ⏭</button>
+        <button type="button" className="rv-tl-btn" data-testid="review-step-prev" aria-label={tr("Previous step", "上一步")} disabled={cursor <= 0} onClick={() => onGo(cursor - 1)}>◀</button>
+        <button type="button" className="rv-tl-btn is-main" data-testid="review-play" aria-label={playing ? tr("Pause", "暂停") : tr("Play", "播放")} onClick={onPlay}>{playing ? "❚❚" : "▶"}</button>
+        <button type="button" className="rv-tl-btn" data-testid="review-step-next" aria-label={tr("Next step", "下一步")} disabled={cursor >= steps.length - 1} onClick={() => onGo(cursor + 1)}>▶︎</button>
+        <button type="button" className="ap-chip" data-testid="review-next-decision" disabled={!hasNextDecision} onClick={onNextDecision}>{tr("Next decision ⏭", "下个决策 ⏭")}</button>
         <span className="bar-sp" />
         {extra}
       </div>
@@ -464,13 +465,13 @@ function Timeline({
             return <button key={i} type="button" className={`rv-tl-street is-btn${cur}${past}`} data-testid={`review-street-${s.street}`} onClick={() => onGo(i)}>{STREET_LABEL[s.street]}</button>;
           }
           if (s.kind === "end") {
-            return <button key={i} type="button" className={`rv-tl-end${cur}${past}`} data-testid="review-step-end" aria-label="结果" onClick={() => onGo(i)}>◆</button>;
+            return <button key={i} type="button" className={`rv-tl-end${cur}${past}`} data-testid="review-step-end" aria-label={tr("Result", "结果")} onClick={() => onGo(i)}>◆</button>;
           }
           const d = s.decision !== null ? decisions.find((x) => x.index === s.decision) : undefined;
           const g = d ? gradeOf(d) : null;
           const hero = s.seat === heroSeat;
           const actor = s.frame.seats.find((x) => x.seat === s.seat);
-          const label = d ? `你的决策 · ${d.actionText}` : `${hero ? "你" : actor?.name ?? "对手"} · ${actor?.lastAct ? ACT_TEXT[actor.lastAct] : "动作"}`;
+          const label = d ? tr(`Your decision · ${d.actionText}`, `你的决策 · ${d.actionText}`) : `${hero ? tr("You", "你") : actor?.name ?? tr("Opponent", "对手")} · ${actor?.lastAct ? ACT_TEXT[actor.lastAct] : tr("Action", "动作")}`;
           return (
             <button
               key={i}
@@ -484,7 +485,10 @@ function Timeline({
           );
         })}
       </div>
-      <p className="rv-tl-legend">每个点是一次动作：带颜色的大点是你的决策（颜色 = 评级），小点是其他人；点一下跳到那一步。</p>
+      <p className="rv-tl-legend">{tr(
+        "Each dot is an action: large colored dots are your decisions (color = grade), small dots are other players. Tap one to jump there.",
+        "每个点是一次动作：带颜色的大点是你的决策（颜色 = 评级），小点是其他人；点一下跳到那一步。",
+      )}</p>
     </div>
   );
 }

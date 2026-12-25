@@ -3,13 +3,14 @@ import { useState } from "react";
 import { Calculator } from "./Calculator";
 import { CheatSheet } from "./CheatSheet";
 import { MentalDrill } from "./MentalDrill";
+import { tr } from "../i18n";
 
 type Tab = "calc" | "drill" | "sheet";
 
 const TABS: readonly { id: Tab; label: string }[] = [
-  { id: "calc", label: "计算器" },
-  { id: "drill", label: "心算速练" },
-  { id: "sheet", label: "速查卡" },
+  { id: "calc", label: tr("Equity Calculator", "计算器") },
+  { id: "drill", label: tr("Mental Math", "心算速练") },
+  { id: "sheet", label: tr("Cheat Sheet", "速查卡") },
 ];
 
 export function App() {
@@ -17,8 +18,8 @@ export function App() {
   return (
     <div className="app calc-app">
       <header className="calc-topbar">
-        <b>牌室 · 算牌器</b>
-        <span>赛后复盘 + 心算练习</span>
+        <b>{tr("Pixel Poker · Equity Calculator", "牌室 · 算牌器")}</b>
+        <span>{tr("Post-session analysis + mental math practice", "赛后复盘 + 心算练习")}</span>
         <a
           href="/"
           style={{
@@ -29,7 +30,7 @@ export function App() {
             textDecoration: "none",
           }}
         >
-          ← 回首页
+          ← {tr("Home", "回首页")}
         </a>
       </header>
       <nav className="calc-tabs" data-testid="calc-tabs">

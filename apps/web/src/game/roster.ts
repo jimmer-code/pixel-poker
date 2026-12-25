@@ -11,6 +11,7 @@ import {
   type Persona,
 } from "@pp/bots";
 import { gtoAdvisorFactory } from "./gto";
+import { lang, tr } from "../i18n";
 
 /** 本地对手风格。"gto" 经 createGtoBot + 浏览器端 advisor（T-24）。 */
 export type RosterStyle = "novice" | "gto" | Persona;
@@ -34,26 +35,26 @@ export const ROSTER_STYLES: readonly RosterStyle[] = [
 ];
 
 export const ROSTER_STYLE_LABELS: Record<RosterStyle, string> = {
-  novice: "新手",
-  rock: "岩石",
-  maniac: "疯子",
-  fish: "鱼",
-  reg: "老手",
+  novice: tr("Novice", "新手"),
+  rock: tr("Rock", "岩石"),
+  maniac: tr("Maniac", "疯子"),
+  fish: tr("Fish", "鱼"),
+  reg: tr("Reg", "老手"),
   gto: "GTO",
 };
 
 export const ROSTER_MODES: { value: RosterMode; label: string; hint: string }[] = [
-  { value: "beginner", label: "新手桌", hint: "5 个新手，先熟悉节奏" },
-  { value: "mixed", label: "混合桌", hint: "岩石 / 疯子 / 鱼 / 老手 / 新手 各一" },
-  { value: "custom", label: "自选", hint: "5 个座位各选风格，难度统一" },
+  { value: "beginner", label: tr("Beginner table", "新手桌"), hint: tr("5 novices to learn the pace", "5 个新手，先熟悉节奏") },
+  { value: "mixed", label: tr("Mixed table", "混合桌"), hint: tr("One each: rock, maniac, fish, reg, novice", "岩石 / 疯子 / 鱼 / 老手 / 新手 各一") },
+  { value: "custom", label: tr("Custom", "自选"), hint: tr("Pick a style for each of the 5 seats", "5 个座位各选风格，难度统一") },
 ];
 
 export const DIFFICULTIES: readonly Difficulty[] = ["easy", "normal", "hard"];
 
 export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  easy: "简单",
-  normal: "普通",
-  hard: "困难",
+  easy: tr("Easy", "简单"),
+  normal: tr("Normal", "普通"),
+  hard: tr("Hard", "困难"),
 };
 
 /** 混合桌：5 个风格各一，新手坐最后一个座位。 */
@@ -111,7 +112,7 @@ export function difficultyOf(roster: TableRoster): Difficulty {
  * 每个风格一组固定中文昵称（2–3 字的口语外号，不用名人名），每种 ≥ 6 个。
  * 池之间不重名，名字只做展示，Bot 行为/统计/训练记录都不读名字。
  */
-export const NICKNAME_POOLS: Record<RosterStyle, readonly string[]> = {
+const NICKNAME_POOLS_ZH: Record<RosterStyle, readonly string[]> = {
   novice: ["小胖", "阿新", "菜鸟", "萌新", "阿文", "小虎"],
   rock: ["老周", "稳哥", "石叔", "阿岩", "铁蛋", "闷三"],
   maniac: ["疯哥", "阿飙", "猛子", "大炮", "狂刀", "热手"],
@@ -119,6 +120,21 @@ export const NICKNAME_POOLS: Record<RosterStyle, readonly string[]> = {
   reg: ["老陈", "师傅", "老练", "阿稳", "棋哥", "老猫"],
   gto: ["阿算", "零号", "冷机", "硅基", "算法哥", "阿零"],
 };
+
+/** English nicknames, same rules: no famous names, no overlap between pools. */
+const NICKNAME_POOLS_EN: Record<RosterStyle, readonly string[]> = {
+  novice: ["Rookie", "Newt", "Pip", "Sprout", "Tad", "Fresh"],
+  rock: ["Stone", "Granite", "Flint", "Slate", "Boulder", "Pebble"],
+  maniac: ["Blaze", "Rocket", "Turbo", "Wildcard", "Torch", "Riot"],
+  fish: ["Guppy", "Minnow", "Bubbles", "Finn", "Splash", "Goldie"],
+  reg: ["Grinder", "Sarge", "Doc", "Vet", "Steady", "Major"],
+  gto: ["Solver", "Zero", "Kernel", "Vector", "Matrix", "Sigma"],
+};
+
+export const NICKNAME_POOLS: Record<RosterStyle, readonly string[]> = lang === "zh" ? NICKNAME_POOLS_ZH : NICKNAME_POOLS_EN;
+
+/** Both languages, so hand records saved in either one still map back to a style. */
+export const ALL_NICKNAME_POOLS: readonly Record<RosterStyle, readonly string[]>[] = [NICKNAME_POOLS_ZH, NICKNAME_POOLS_EN];
 
 /**
  * 座位昵称：按座位号从该风格的池里取。同桌的座位号互不相同、池 ≥ 6 个，

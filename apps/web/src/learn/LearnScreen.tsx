@@ -24,6 +24,9 @@ import { openHandbook, type HandbookLocation } from "./handbook/data";
 import { Ability } from "./Ability";
 import { HowProvider } from "./components/How";
 import { useLayout } from "./useLayout";
+import { tr } from "../i18n";
+import { useLicense } from "../pro/license";
+import { ProLock } from "../pro/ProLock";
 import "./learn.css";
 
 export interface LearnScreenProps {
@@ -48,14 +51,15 @@ function readSeed(): number | null {
 }
 
 const TABS: { id: LearnTab; label: string; icon: string }[] = [
-  { id: "arena", label: "训练场", icon: "◆" },
-  { id: "wrongbook", label: "错题本", icon: "✎" },
-  { id: "handbook", label: "扑克手册", icon: "▤" },
-  { id: "ability", label: "我的能力", icon: "◉" },
+  { id: "arena", label: tr("Drill Arena", "训练场"), icon: "◆" },
+  { id: "wrongbook", label: tr("Mistake Notebook", "错题本"), icon: "✎" },
+  { id: "handbook", label: tr("Handbook", "扑克手册"), icon: "▤" },
+  { id: "ability", label: tr("My Skills", "我的能力"), icon: "◉" },
 ];
 
 export function LearnScreen({ onExit, initialTab = "arena", onPracticeSpots }: LearnScreenProps): ReactNode {
   const layout = useLayout();
+  const { pro } = useLicense();
   const [state, setState] = useState<ProgressState | null>(null);
   const [meta, setMeta] = useState<LearnMeta | null>(null);
   const [tab, setTab] = useState<LearnTab>(initialTab);
@@ -226,10 +230,10 @@ export function LearnScreen({ onExit, initialTab = "arena", onPracticeSpots }: L
     return (
       <div className="learn-screen" data-testid="learn-screen" data-layout={layout}>
         <div className="learn-card">
-          <h2 className="learn-h2">学习模式加载失败</h2>
+          <h2 className="learn-h2">{tr("Couldn't load your study progress", "学习模式加载失败")}</h2>
           <p className="learn-error">{loadError}</p>
           <button type="button" className="learn-btn" onClick={exit}>
-            返回主菜单
+            {tr("Back to home", "返回主菜单")}
           </button>
         </div>
       </div>
@@ -240,7 +244,7 @@ export function LearnScreen({ onExit, initialTab = "arena", onPracticeSpots }: L
     return (
       <div className="learn-screen" data-testid="learn-screen" data-layout={layout} data-loading="true">
         <div className="learn-loading" data-testid="learn-loading">
-          正在读取进度…
+          {tr("Loading progress…", "正在读取进度…")}
         </div>
       </div>
     );
@@ -263,19 +267,19 @@ export function LearnScreen({ onExit, initialTab = "arena", onPracticeSpots }: L
               ♠
             </span>
             <div>
-              <b>扑克训练营</b>
-              <small>训练场 · 错题本 · 手册 · 我的能力</small>
+              <b>{tr("Study Camp", "扑克训练营")}</b>
+              <small>{tr("Drills · Mistakes · Handbook · Skills", "训练场 · 错题本 · 手册 · 我的能力")}</small>
             </div>
           </div>
           <div className="learn-top-right">
-            <div className="learn-mode" role="group" aria-label="表达模式">
+            <div className="learn-mode" role="group" aria-label={tr("Explanation style", "表达模式")}>
               <button
                 type="button"
                 data-testid="mode-simple"
                 className={`learn-mode-btn${meta.mode === "simple" ? " on" : ""}`}
                 onClick={() => changeMode("simple")}
               >
-                简明
+                {tr("Simple", "简明")}
               </button>
               <button
                 type="button"
@@ -283,17 +287,17 @@ export function LearnScreen({ onExit, initialTab = "arena", onPracticeSpots }: L
                 className={`learn-mode-btn${meta.mode === "pro" ? " on" : ""}`}
                 onClick={() => changeMode("pro")}
               >
-                专业
+                {tr("Pro", "专业")}
               </button>
             </div>
             <button type="button" className="learn-btn learn-btn-sm" data-testid="learn-exit" onClick={exit}>
-              返回
+              {tr("Back", "返回")}
             </button>
           </div>
         </header>
 
         <div className="learn-shell">
-          <nav className="learn-rail" aria-label="学习模式导航">
+          <nav className="learn-rail" aria-label={tr("Study Camp sections", "学习模式导航")}>
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -326,7 +330,17 @@ export function LearnScreen({ onExit, initialTab = "arena", onPracticeSpots }: L
             {tab === "arena" ? (
               <Arena state={state} ctx={ctx} mode={meta.mode} rng={rngRef.current} e2e={E2E && seed !== null} onResult={handleResult} />
             ) : null}
-            {tab === "wrongbook" ? (
+            {tab === "wrongbook" && !pro ? (
+              <ProLock
+                testId="wrongbook-lock"
+                title={tr("Mistake Notebook is part of Pro", "错题本是 Pro 功能")}
+                detail={tr(
+                  `Every spot you miss is saved here${due > 0 ? ` (${due} due now)` : ""}. Pro schedules spaced reviews so each mistake comes back until you get it right.`,
+                  `你做错的局面都保存在这里${due > 0 ? `（现在有 ${due} 题到期）` : ""}。Pro 按间隔复习安排重练，直到你做对为止。`,
+                )}
+              />
+            ) : null}
+            {tab === "wrongbook" && pro ? (
               <Wrongbook state={state} mode={meta.mode} e2e={E2E && seed !== null} onReview={handleReview} onPracticeSpots={onPracticeSpots} />
             ) : null}
             {tab === "handbook" ? (

@@ -11,6 +11,9 @@ import { listHandRecords, type HandRecord } from "../review/record";
 import { heroNet } from "../review/steps";
 import { Card } from "../table/Card";
 import { signedBb } from "../table/format";
+import { tr } from "../i18n";
+import { LangSwitch } from "../pro/LangSwitch";
+import { spotsLeft, useLicense } from "../pro/license";
 import "./menu.css";
 
 interface Props {
@@ -25,6 +28,7 @@ interface Props {
   onHandbook: () => void;
   onOnline: () => void;
   onAbout: () => void;
+  onUpgrade: () => void;
   onReview: () => void;
   onlineUnavailable?: boolean;
 }
@@ -32,13 +36,15 @@ interface Props {
 const TRUSTED = new Set(["L1", "L2", "L3"]);
 const lossOf = (row: DecisionLog): number => row.evLossBb ?? (row.grade === "blunder" ? 1.5 : row.grade === "mistake" ? 0.5 : 0);
 
-export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, onWrongbook, onReviewHand, onHandbook, onOnline, onAbout, onReview, onlineUnavailable = false }: Props) {
+export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, onWrongbook, onReviewHand, onHandbook, onOnline, onAbout, onUpgrade, onReview, onlineUnavailable = false }: Props) {
   const [roster, setRoster] = useState<TableRoster>(() => loadTableRoster());
   const [resetStacksEachHand, setResetStacksEachHand] = useState(loadResetStacksEachHand);
   const [picking, setPicking] = useState(false);
   const [logs, setLogs] = useState<DecisionLog[] | null>(null);
   const [due, setDue] = useState<number | null>(null);
   const [daily] = useState(readDailyProgress);
+  const license = useLicense();
+  const left = spotsLeft(license);
 
   useEffect(() => {
     void listDecisionLogs().then(setLogs).catch(() => setLogs([]));
@@ -69,9 +75,13 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, 
   return (
     <div className="scr" data-testid="menu-screen">
       <header className="bar">
-        <span className="hm-brand">牌室</span>
+        <span className="hm-brand">Pixel Poker</span>
+        <span className="hm-tag">{tr("GTO Study Trainer", "GTO 数学训练器")}</span>
         <span className="bar-sp" />
-        <button type="button" className="bar-chip hm-settings" data-testid="open-settings" onClick={onSettings}>设置</button>
+        <button type="button" className={`bar-chip hm-pro${license.pro ? " is-pro" : ""}`} data-testid="open-upgrade" onClick={onUpgrade}>
+          {license.pro ? "PRO" : tr("Go Pro", "升级 Pro")}
+        </button>
+        <button type="button" className="bar-chip hm-settings" data-testid="open-settings" onClick={onSettings}>{tr("Settings", "设置")}</button>
       </header>
       <main className="hm">
         <div className="hm-top">
@@ -80,21 +90,23 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, 
         </div>
         <LeakReport logs={logs} onPractice={onPractice} />
         <RecentHands onOpen={onReviewHand ?? (() => onReview())} onAll={onReview} />
-        <nav className="hm-nav" aria-label="训练工具">
-          <button type="button" data-testid="start-game" onClick={() => setPicking(true)}><b>自由桌</b><span>和 5 个风格 AI 打</span></button>
-          <button type="button" data-testid="open-practice" onClick={() => onPractice()}><b>快练</b><span>一题一个决策</span></button>
-          <button type="button" data-testid="open-review" onClick={onReview}><b>复盘</b><span>整手放回桌上重放</span></button>
-          <button type="button" data-testid="open-wrongbook" onClick={onWrongbook}><b>错题本</b><span>{due ? `${due} 题待复习` : "做错的局面再练"}</span></button>
-          <button type="button" data-testid="open-handbook" onClick={onHandbook}><b>手册</b><span>赔率、范围、牌面</span></button>
-          <a data-testid="open-calc" href="/calc.html"><b>算牌器</b><span>胜率、心算、速查</span></a>
+        <nav className="hm-nav" aria-label={tr("Study tools", "训练工具")}>
+          <button type="button" data-testid="start-game" onClick={() => setPicking(true)}><b>{tr("Practice Table", "练习桌")}</b><span>{tr("Play 5 AI styles", "和 5 个风格 AI 打")}</span></button>
+          <button type="button" data-testid="open-practice" onClick={() => onPractice()}><b>{tr("Spot Trainer", "局面快练")}</b><span>{left === Number.POSITIVE_INFINITY ? tr("Unlimited spots", "不限题数") : tr(`${left} free spots left today`, `今天还剩 ${left} 道免费题`)}</span></button>
+          <button type="button" data-testid="open-review" onClick={onReview}><b>{tr("Hand Review", "复盘")}</b><span>{tr("Replay any hand on the table", "整手放回桌上重放")}</span></button>
+          <button type="button" data-testid="open-wrongbook" onClick={onWrongbook}><b>{tr("Mistake Notebook", "错题本")}{license.pro ? null : <i className="hm-pro-tag">PRO</i>}</b><span>{due ? tr(`${due} due for review`, `${due} 题待复习`) : tr("Re-drill the spots you missed", "做错的局面再练")}</span></button>
+          <button type="button" data-testid="open-handbook" onClick={onHandbook}><b>{tr("Handbook", "手册")}</b><span>{tr("Odds, ranges, board texture", "赔率、范围、牌面")}</span></button>
+          <a data-testid="open-calc" href="/calc.html"><b>{tr("Equity Calculator", "算牌器")}</b><span>{tr("Equity, mental math, cheat sheet", "胜率、心算、速查")}</span></a>
         </nav>
         <footer className="hm-foot">
-          <button type="button" data-testid="open-learn" onClick={onLearn}>训练营 · 我的能力</button>
-          <button type="button" data-testid="open-online" onClick={onOnline}>联机对战</button>
-          <button type="button" data-testid="open-about" onClick={onAbout}>关于 · 致谢</button>
+          <button type="button" data-testid="open-learn" onClick={onLearn}>{tr("Study Camp · My Skills", "训练营 · 我的能力")}</button>
+          <button type="button" data-testid="open-online" onClick={onOnline}>{tr("Multiplayer", "联机对战")}</button>
+          <button type="button" data-testid="open-about" onClick={onAbout}>{tr("About · Credits", "关于 · 致谢")}</button>
+          <span className="bar-sp" />
+          <LangSwitch />
         </footer>
         {onlineUnavailable ? (
-          <div className="hm-notice" data-testid="online-static-notice">联机需要服务器，这个站点只能单机练。</div>
+          <div className="hm-notice" data-testid="online-static-notice">{tr("Multiplayer needs a server; this site is single-player only.", "联机需要服务器，这个站点只能单机练。")}</div>
         ) : null}
       </main>
     </div>
@@ -102,10 +114,10 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, 
 }
 
 const DAILY_STEPS: readonly { id: DailyStep; label: string }[] = [
-  { id: "wrongbook", label: "错题" },
-  { id: "leaks", label: "快练 20" },
-  { id: "hands", label: "实战 30" },
-  { id: "summary", label: "小结" },
+  { id: "wrongbook", label: tr("Review", "错题") },
+  { id: "leaks", label: tr("20 spots", "快练 20") },
+  { id: "hands", label: tr("30 hands", "实战 30") },
+  { id: "summary", label: tr("Recap", "小结") },
 ];
 
 function Today({ step, hands, due, onDaily }: { step: DailyStep; hands: number; due: number | null; onDaily: () => void }): ReactNode {
@@ -119,17 +131,18 @@ function Today({ step, hands, due, onDaily }: { step: DailyStep; hands: number; 
   ];
   return (
     <section className="hm-today" data-testid="daily-card">
-      <h2>今天练 15 分钟</h2>
+      <span className="hm-eyebrow">{tr("Daily GTO Challenge · free", "每日 GTO 挑战 · 免费")}</span>
+      <h2>{tr("15 minutes of study today", "今天练 15 分钟")}</h2>
       <ol className="hm-steps">
         {DAILY_STEPS.map((s, i) => (
           <li key={s.id} className={i === at ? "is-on" : i < at ? "is-done" : ""}>
             {vis[i]}
-            <span>{s.id === "wrongbook" && due !== null ? `错题 ${Math.min(10, due)}` : s.id === "hands" && hands > 0 ? `实战 ${hands}/30` : s.label}</span>
+            <span>{s.id === "wrongbook" && due !== null ? tr(`Review ${Math.min(10, due)}`, `错题 ${Math.min(10, due)}`) : s.id === "hands" && hands > 0 ? tr(`${hands}/30 hands`, `实战 ${hands}/30`) : s.label}</span>
           </li>
         ))}
       </ol>
       <button type="button" className="hm-cta" data-testid="open-daily" onClick={onDaily}>
-        {step === "summary" ? "看今天的小结" : started ? "继续" : "开始"}
+        {step === "summary" ? tr("See today's recap", "看今天的小结") : started ? tr("Continue", "继续") : tr("Start challenge", "开始")}
       </button>
     </section>
   );
@@ -163,21 +176,21 @@ function Trend({ logs }: { logs: DecisionLog[] | null }): ReactNode {
 
   return (
     <section className="hm-trend" data-testid="loss-curve-placeholder">
-      <div className="hm-sec-h"><h3>平均每个决策少赚</h3><span>近 7 天</span></div>
+      <div className="hm-sec-h"><h3>{tr("Avg EV lost per decision", "平均每个决策少赚")}</h3><span>{tr("Last 7 days", "近 7 天")}</span></div>
       {avg === null ? (
-        <p className="hm-dim">打几手或做一组快练后显示。</p>
+        <p className="hm-dim">{tr("Play a few hands or a drill set to see this.", "打几手或做一组快练后显示。")}</p>
       ) : (
         <>
           <div className="hm-big">{avg.toFixed(2)}<small>bb</small></div>
-          {known.length < 2 ? <p className="hm-dim" data-testid="loss-curve-data">再练一天就能看到走势。</p> : (
-          <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" data-testid="loss-curve-data" aria-label="近 7 天每个决策平均少赚">
+          {known.length < 2 ? <p className="hm-dim" data-testid="loss-curve-data">{tr("One more day of study to see the trend.", "再练一天就能看到走势。")}</p> : (
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" data-testid="loss-curve-data" aria-label={tr("Average EV lost per decision, last 7 days", "近 7 天每个决策平均少赚")}>
             <path d={`M${path}L${pt(last![0], 0)[0]},${H}L${pt(known[0]![0], 0)[0]},${H}Z`} className="hm-area" />
             <path d={`M${path}`} className="hm-line" />
             {last ? <circle cx={pt(last[0], last[1])[0]} cy={pt(last[0], last[1])[1]} r="4" className="hm-dot" /> : null}
           </svg>
           )}
           {change !== null ? (
-            <span className={`hm-dim ${change <= 0 ? "is-good" : "is-bad"}`}>比上周{change <= 0 ? "少亏" : "多亏"} {Math.abs(Math.round(change * 100))}%</span>
+            <span className={`hm-dim ${change <= 0 ? "is-good" : "is-bad"}`}>{change <= 0 ? tr("Down", "比上周少亏") : tr("Up", "比上周多亏")} {Math.abs(Math.round(change * 100))}%{tr(" vs last week", "")}</span>
           ) : null}
         </>
       )}
@@ -197,7 +210,7 @@ function RecentHands({ onOpen, onAll }: { onOpen: (index: number) => void; onAll
   if (records.length === 0) return null;
   return (
     <section className="hm-recent" data-testid="recent-hands">
-      <div className="hm-sec-h"><h3>最近几手</h3><button type="button" className="hm-recent-all" onClick={onAll}>全部复盘 →</button></div>
+      <div className="hm-sec-h"><h3>{tr("Recent hands", "最近几手")}</h3><button type="button" className="hm-recent-all" onClick={onAll}>{tr("Review all →", "全部复盘 →")}</button></div>
       <div className="hm-recent-row">
         {records.map((r, i) => {
           const net = heroNet(r) / Math.max(1, r.history.config.bigBlind);
@@ -206,7 +219,7 @@ function RecentHands({ onOpen, onAll }: { onOpen: (index: number) => void; onAll
             <button type="button" key={`${r.savedAt}-${r.history.id}`} className="hm-recent-hand" data-testid={`recent-hand-${i}`} onClick={() => onOpen(i)}>
               <span className="pt-cardrow">{cards ? cards.map((c) => <Card key={c} card={c} />) : null}</span>
               <span className={`hm-recent-net ${net > 0 ? "is-up" : net < 0 ? "is-down" : ""}`}>{signedBb(net)}<small>bb</small></span>
-              <span className="hm-recent-go">复盘</span>
+              <span className="hm-recent-go">{tr("Review", "复盘")}</span>
             </button>
           );
         })}

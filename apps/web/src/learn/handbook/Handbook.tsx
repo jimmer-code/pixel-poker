@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { HANDBOOK, volumeOf, type HbSection } from "./data";
 import type { LearnMeta } from "../types";
+import { tr } from "../../i18n";
 
 export interface HandbookProps {
   meta: LearnMeta;
@@ -19,8 +20,11 @@ export function Handbook({ meta, volume, initialSection, onOpenVolume, onProgres
       <div className="learn-handbook" data-testid="handbook-list">
         <div className="learn-section-head">
           <div>
-            <h2 className="learn-h2">扑克手册</h2>
-            <p className="learn-sub">7 册，从底池赔率到剥削。术语会从教练点评、复盘和专业视图跳到对应页。</p>
+            <h2 className="learn-h2">{tr("Handbook", "扑克手册")}</h2>
+            <p className="learn-sub">{tr(
+              "7 volumes, from pot odds to exploitative adjustments. Terms in coach feedback, hand review and the Pro view link straight to the right page. Chapters are currently written in Chinese.",
+              "7 册，从底池赔率到剥削。术语会从教练点评、复盘和专业视图跳到对应页。",
+            )}</p>
           </div>
           <span className="learn-tag">Markdown · docs/handbook</span>
         </div>
@@ -37,16 +41,16 @@ export function Handbook({ meta, volume, initialSection, onOpenVolume, onProgres
                 onClick={() => onOpenVolume(vol.no)}
               >
                 <span className="learn-book-no">
-                  <small>第</small>
+                  <small>{tr("Vol.", "第")}</small>
                   {vol.no}
-                  <small>册</small>
+                  <small>{tr("", "册")}</small>
                 </span>
                 <span className="learn-book-body">
                   <b>{vol.subtitle}</b>
                   <span className="learn-book-excerpt">{vol.excerpt}</span>
                   <span className="learn-book-meta">
-                    {vol.sections.length} 节 ·{" "}
-                    {section ? `读到「${section.title}」` : "未读"}
+                    {tr(`${vol.sections.length} sections · `, `${vol.sections.length} 节 · `)}
+                    {section ? tr(`Last read: ${section.title}`, `读到「${section.title}」`) : tr("Not started", "未读")}
                   </span>
                 </span>
                 <span className="learn-book-go" aria-hidden="true">
@@ -64,9 +68,9 @@ export function Handbook({ meta, volume, initialSection, onOpenVolume, onProgres
   if (!vol) {
     return (
       <div className="learn-card">
-        <p className="learn-error">找不到第 {volume} 册。</p>
+        <p className="learn-error">{tr(`Volume ${volume} not found.`, `找不到第 ${volume} 册。`)}</p>
         <button type="button" className="learn-btn" onClick={() => onOpenVolume(null)}>
-          返回手册目录
+          {tr("Back to contents", "返回手册目录")}
         </button>
       </div>
     );
@@ -198,20 +202,20 @@ function Reader({
     <div className="learn-handbook" data-testid="handbook-reader">
       <div className="learn-hb-head">
         <button type="button" className="learn-back" data-testid="handbook-back" onClick={onBack}>
-          ← 手册目录
+          ← {tr("Contents", "手册目录")}
         </button>
         <div className="learn-hb-title">
-          <span className="learn-kicker">第 {volNo} 册</span>
+          <span className="learn-kicker">{tr(`Volume ${volNo}`, `第 ${volNo} 册`)}</span>
           <h2 className="learn-h2">{subtitle}</h2>
         </div>
         <span className="learn-hb-current" data-testid="handbook-current">
-          正在读：{currentTitle}
+          {tr("Reading: ", "正在读：")}{currentTitle}
         </span>
       </div>
 
       <div className="learn-hb-body">
-        <aside className="learn-hb-toc" aria-label="册内目录">
-          <div className="learn-hb-toc-title">册内目录</div>
+        <aside className="learn-hb-toc" aria-label={tr("In this volume", "册内目录")}>
+          <div className="learn-hb-toc-title">{tr("In this volume", "册内目录")}</div>
           <ol>
             {sections.map((s) => (
               <li key={s.id} className={s.id === current ? "on" : ""}>
@@ -239,14 +243,14 @@ function Reader({
           <div className="learn-hb-foot">
             {prev ? (
               <button type="button" className="learn-btn" onClick={() => onOpenVolume(prev.no)}>
-                ← 第 {prev.no} 册
+                ← {tr(`Volume ${prev.no}`, `第 ${prev.no} 册`)}
               </button>
             ) : (
               <span />
             )}
             {next ? (
               <button type="button" className="learn-btn" onClick={() => onOpenVolume(next.no)}>
-                第 {next.no} 册 →
+                {tr(`Volume ${next.no}`, `第 ${next.no} 册`)} →
               </button>
             ) : (
               <span />

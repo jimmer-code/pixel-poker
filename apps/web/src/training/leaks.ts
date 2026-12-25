@@ -1,5 +1,6 @@
 // 漏洞报告是纯函数：只读取已完成的 DecisionLog，不触碰存储或 UI。
 import type { DecisionLog, Leak } from "./types";
+import { tr } from "../i18n";
 
 const DAY_MS = 86_400_000;
 
@@ -20,29 +21,29 @@ function has(ids: ReadonlySet<string>, ...values: string[]): boolean {
 
 function preflopBucket(ids: ReadonlySet<string>): Bucket {
   const position = ["UTG", "HJ", "CO", "BTN", "SB"].find((pos) => ids.has(`preflop.rfi.${pos}`));
-  if (position) return { id: `preflop.rfi.${position}`, name: `${position} 开池`, conceptIds: [`preflop.rfi.${position}`] };
-  if (ids.has("preflop.bb-defense")) return { id: "preflop.bb-defense", name: "大盲防守", conceptIds: ["preflop.bb-defense"] };
+  if (position) return { id: `preflop.rfi.${position}`, name: tr(`${position} open raise`, `${position} 开池`), conceptIds: [`preflop.rfi.${position}`] };
+  if (ids.has("preflop.bb-defense")) return { id: "preflop.bb-defense", name: tr("Big blind defense", "大盲防守"), conceptIds: ["preflop.bb-defense"] };
   if (has(ids, "preflop.vs4bet", "preflop.vs5bet", "preflop.4bet")) {
-    return { id: "preflop.vs4bet", name: "面对 4bet 及以上", conceptIds: ["preflop.vs4bet"] };
+    return { id: "preflop.vs4bet", name: tr("Facing 4-bet and up", "面对 4bet 及以上"), conceptIds: ["preflop.vs4bet"] };
   }
-  if (has(ids, "preflop.vs3bet", "preflop.3bet")) return { id: "preflop.vs3bet", name: "面对 3bet", conceptIds: ["preflop.vs3bet"] };
-  if (ids.has("preflop.vs-rfi")) return { id: "preflop.vs-rfi", name: "面对开池", conceptIds: ["preflop.vs-rfi"] };
-  if (ids.has("preflop.rfi")) return { id: "preflop.rfi", name: "开池（RFI）", conceptIds: ["preflop.rfi"] };
-  return { id: "preflop", name: "翻前其他", conceptIds: ["preflop"] };
+  if (has(ids, "preflop.vs3bet", "preflop.3bet")) return { id: "preflop.vs3bet", name: tr("Facing a 3-bet", "面对 3bet"), conceptIds: ["preflop.vs3bet"] };
+  if (ids.has("preflop.vs-rfi")) return { id: "preflop.vs-rfi", name: tr("Facing an open raise", "面对开池"), conceptIds: ["preflop.vs-rfi"] };
+  if (ids.has("preflop.rfi")) return { id: "preflop.rfi", name: tr("Open raise (RFI)", "开池（RFI）"), conceptIds: ["preflop.rfi"] };
+  return { id: "preflop", name: tr("Other preflop", "翻前其他"), conceptIds: ["preflop"] };
 }
 
 function bucketOf(log: DecisionLog): Bucket {
   const ids = new Set(log.conceptIds);
   if (log.street === "preflop") return preflopBucket(ids);
   if (log.street === "flop") {
-    if (ids.has("flop.cbet.dry")) return { id: "flop.cbet.dry", name: "翻牌持续下注（干燥）", conceptIds: ["flop.cbet.dry"] };
-    if (ids.has("flop.cbet.wet")) return { id: "flop.cbet.wet", name: "翻牌持续下注（湿润）", conceptIds: ["flop.cbet.wet"] };
-    if (ids.has("flop.vs-cbet")) return { id: "flop.vs-cbet", name: "面对持续下注", conceptIds: ["flop.vs-cbet"] };
-    return { id: "flop", name: "翻牌其他", conceptIds: ["flop"] };
+    if (ids.has("flop.cbet.dry")) return { id: "flop.cbet.dry", name: tr("Flop c-bet (dry board)", "翻牌持续下注（干燥）"), conceptIds: ["flop.cbet.dry"] };
+    if (ids.has("flop.cbet.wet")) return { id: "flop.cbet.wet", name: tr("Flop c-bet (wet board)", "翻牌持续下注（湿润）"), conceptIds: ["flop.cbet.wet"] };
+    if (ids.has("flop.vs-cbet")) return { id: "flop.vs-cbet", name: tr("Facing a c-bet", "面对持续下注"), conceptIds: ["flop.vs-cbet"] };
+    return { id: "flop", name: tr("Other flop", "翻牌其他"), conceptIds: ["flop"] };
   }
-  if (log.street === "turn") return { id: "turn", name: "转牌", conceptIds: ["turn"] };
-  if (ids.has("river.bluffcatch")) return { id: "river.bluffcatch", name: "河牌面对下注（抓诈）", conceptIds: ["river.bluffcatch"] };
-  return { id: "river", name: "河牌其他", conceptIds: ["river"] };
+  if (log.street === "turn") return { id: "turn", name: tr("Turn", "转牌"), conceptIds: ["turn"] };
+  if (ids.has("river.bluffcatch")) return { id: "river.bluffcatch", name: tr("River bluff-catching", "河牌面对下注（抓诈）"), conceptIds: ["river.bluffcatch"] };
+  return { id: "river", name: tr("Other river", "河牌其他"), conceptIds: ["river"] };
 }
 
 /**

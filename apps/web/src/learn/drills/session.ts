@@ -4,6 +4,7 @@
 import { DRILL_KINDS, generate, type Difficulty, type Drill, type DrillKind } from "@pp/drills";
 import { seededRng, type Rng } from "@pp/evaluator";
 import type { DrillRef, LiveDrill } from "../types";
+import { tr } from "../../i18n";
 
 export interface KindMeta {
   name: string;
@@ -17,60 +18,60 @@ export interface KindMeta {
 /** 七种题型（PLAN 6.1D 表格）与 @pp/drills 的 kind 一一对应。 */
 export const KIND_META: Record<DrillKind, KindMeta> = {
   preflop: {
-    name: "翻前范围",
-    short: "翻前",
-    desc: "给位置和行动，选加注 / 跟注 / 弃牌",
+    name: tr("Preflop ranges", "翻前范围"),
+    short: tr("Preflop", "翻前"),
+    desc: tr("Given position and action, pick raise / call / fold", "给位置和行动，选加注 / 跟注 / 弃牌"),
     icon: "♠",
     roots: ["preflop"],
   },
   outs: {
-    name: "数 outs",
+    name: tr("Count outs", "数 outs"),
     short: "outs",
-    desc: "数出能反超的牌，排除脏 outs",
+    desc: tr("Count the cards that overtake, excluding dirty outs", "数出能反超的牌，排除脏 outs"),
     icon: "◈",
     roots: ["odds.outs"],
   },
   equity: {
-    name: "估胜率",
-    short: "胜率",
-    desc: "用 2/4 法则估算胜率，±5 个百分点算对",
+    name: tr("Estimate equity", "估胜率"),
+    short: tr("Equity", "胜率"),
+    desc: tr("Estimate equity with the rule of 2 and 4; within ±5 points counts", "用 2/4 法则估算胜率，±5 个百分点算对"),
     icon: "≈",
     roots: ["odds.rule-24"],
   },
   "pot-odds": {
-    name: "底池赔率",
-    short: "赔率",
-    desc: "面对下注，算跟注至少需要多少胜率",
+    name: tr("Pot odds", "底池赔率"),
+    short: tr("Odds", "赔率"),
+    desc: tr("Facing a bet, find the minimum equity to call", "面对下注，算跟注至少需要多少胜率"),
     icon: "%",
     roots: ["odds.pot-odds"],
   },
   "mdf-bluff": {
-    name: "MDF / 诈唬比",
+    name: tr("MDF / bluff ratio", "MDF / 诈唬比"),
     short: "MDF",
-    desc: "算最小防守频率与极化范围的诈唬占比",
+    desc: tr("Compute minimum defense frequency and the bluff share of a polarized range", "算最小防守频率与极化范围的诈唬占比"),
     icon: "▤",
     roots: ["mdf", "sizing.polarized"],
   },
   texture: {
-    name: "牌面纹理",
-    short: "纹理",
-    desc: "判断谁有范围优势、谁有坚果优势",
+    name: tr("Board texture", "牌面纹理"),
+    short: tr("Texture", "纹理"),
+    desc: tr("Decide who has the range advantage and the nut advantage", "判断谁有范围优势、谁有坚果优势"),
     icon: "▦",
     roots: ["texture"],
   },
   blockers: {
-    name: "阻断牌",
-    short: "阻断",
-    desc: "河牌诈唬时，选挡掉对手继续组合最多的一手",
+    name: tr("Blockers", "阻断牌"),
+    short: tr("Blockers", "阻断"),
+    desc: tr("When bluffing the river, pick the hand that blocks the most continuing combos", "河牌诈唬时，选挡掉对手继续组合最多的一手"),
     icon: "⊘",
     roots: ["river.blocker"],
   },
 };
 
 export const DIFFICULTY_META: Record<Difficulty, { name: string; desc: string }> = {
-  easy: { name: "入门", desc: "基础局面，先把手感练出来" },
-  medium: { name: "进阶", desc: "带干扰项，开始练「排除」" },
-  hard: { name: "挑战", desc: "边缘局面，接近实战难度" },
+  easy: { name: tr("Beginner", "入门"), desc: tr("Core spots to build the feel", "基础局面，先把手感练出来") },
+  medium: { name: tr("Intermediate", "进阶"), desc: tr("Distractors included; practice ruling things out", "带干扰项，开始练「排除」") },
+  hard: { name: tr("Advanced", "挑战"), desc: tr("Borderline spots close to real-table difficulty", "边缘局面，接近实战难度") },
 };
 
 /** 一组 10 题。 */

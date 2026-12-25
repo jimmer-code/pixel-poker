@@ -1,7 +1,8 @@
 // 座位风格（AI 角色）的展示数据：头像颜色、姓名牌上的小号风格标记、从旧座位名反查风格。
 // 风格现在是显式数据：PokerTable 优先读 seat.style（自由桌由 controller 从 Bot.kind 传下来）；
 // 联机座位和旧复盘记录没有这个字段，才退回名字判断（旧格式「岩石·2」的前缀 / 昵称池）。
-import { NICKNAME_POOLS } from "../game/roster";
+import { ALL_NICKNAME_POOLS } from "../game/roster";
+import { tr } from "../i18n";
 
 export type SeatStyle = "novice" | "rock" | "maniac" | "fish" | "reg" | "gto";
 
@@ -20,11 +21,11 @@ const UNKNOWN_COLOR = "#5d6b66";
 
 /** 姓名牌上名字旁边的小号风格标记（「岩」「疯」「鱼」「老」「新」「GTO」）。 */
 export const SEAT_STYLE_MARK: Record<SeatStyle, string> = {
-  novice: "新",
-  rock: "岩",
-  maniac: "疯",
-  fish: "鱼",
-  reg: "老",
+  novice: tr("NEW", "新"),
+  rock: tr("ROCK", "岩"),
+  maniac: tr("LAG", "疯"),
+  fish: tr("FISH", "鱼"),
+  reg: tr("REG", "老"),
   gto: "GTO",
 };
 
@@ -40,7 +41,7 @@ const STYLE_BY_PREFIX: readonly (readonly [string, SeatStyle])[] = [
 
 /** 昵称 → 风格：新复盘记录只存了昵称，没有显式风格字段时用它恢复头像配色和标记。 */
 const STYLE_BY_NICKNAME = new Map<string, SeatStyle>(
-  SEAT_STYLES.flatMap((style) => NICKNAME_POOLS[style].map((name) => [name, style] as const)),
+  ALL_NICKNAME_POOLS.flatMap((pools) => SEAT_STYLES.flatMap((style) => pools[style].map((name) => [name, style] as const))),
 );
 
 export function isSeatStyle(value: unknown): value is SeatStyle {
@@ -68,7 +69,7 @@ export function seatColor(styleOrName: SeatStyle | string | null | undefined): s
 
 /** 训练题里的座位没有真名（"BTN"、"p3"）：不显示名字，头像留空。 */
 export function isAnonymousSeat(name: string): boolean {
-  return /^(UTG(\+\d)?|LJ|HJ|CO|BTN|SB|BB|p\d+|座位 ?\d+)$/i.test(name.trim());
+  return /^(UTG(\+\d)?|LJ|HJ|CO|BTN|SB|BB|p\d+|座位 ?\d+|Seat ?\d+)$/i.test(name.trim());
 }
 
 /** 头像字母：匿名座位留空，GTO·2 这类旧名用 G，昵称用第一个字。 */

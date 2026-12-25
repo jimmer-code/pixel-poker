@@ -47,7 +47,7 @@
 .hm-nav b { font-size: 15px; font-weight: 600; }
 .hm-nav span { font-size: 12px; color: var(--ivory-3); }
 @media (hover: hover) and (pointer: fine) { .hm-nav > *:hover { border-color: var(--brass-soft); } }
-.hm-foot { display: flex; gap: 6px 18px; flex-wrap: wrap; }
+.hm-foot { display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: center; }
 .hm-foot button { font-size: 13px; color: var(--ivory-3); padding: 6px 0; min-height: 36px; }
 .hm-notice { font-size: 12.5px; color: var(--ivory-3); }
 
@@ -85,3 +85,11 @@
 /* 内容不够高时整体垂直居中（不裁切：auto 外边距在溢出时归零） */
 .hm > :first-child { margin-top: auto; }
 .hm > :last-child { margin-bottom: auto; }
+
+/* Brand line, Pro entry, daily eyebrow */
+.hm-tag { font-size: 12.5px; color: var(--ivory-3); white-space: nowrap; }
+.hm-eyebrow { font: 600 12px/1 var(--font-num); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); }
+.bar .hm-pro { min-height: 44px; padding: 0 14px; border-color: var(--brass-soft); color: var(--brass); font-weight: 600; }
+.bar .hm-pro.is-pro { background: var(--brass); color: var(--bg-0); font-family: var(--font-num); letter-spacing: 0.1em; }
+.hm-pro-tag { font: 700 9.5px/1 var(--font-num); font-style: normal; letter-spacing: 0.1em; padding: 3px 5px; margin-left: 6px; border-radius: 4px; background: var(--brass-faint); color: var(--brass); vertical-align: 2px; }
+@media (max-width: 640px) { .hm-tag { display: none; } }

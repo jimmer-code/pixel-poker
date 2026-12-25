@@ -5,6 +5,9 @@ import { getSpot, listDecisionLogs } from "./store";
 import type { DecisionLog, Leak, TrainingSpot } from "./types";
 import { PokerTable } from "../table/PokerTable";
 import { frameFromObservation } from "../table/frame";
+import { tr } from "../i18n";
+import { useLicense } from "../pro/license";
+import { ProLock } from "../pro/ProLock";
 import "../ui/menu.css";
 
 export interface LeakReportProps {
@@ -15,7 +18,7 @@ export interface LeakReportProps {
   title?: string;
 }
 
-export function LeakReport({ onPractice, logs: given, top = 3, title = "亏得最多的局面" }: LeakReportProps): ReactNode {
+export function LeakReport({ onPractice, logs: given, top = 3, title = tr("Leak Report · biggest EV losses", "亏得最多的局面") }: LeakReportProps): ReactNode {
   const [own, setOwn] = useState<DecisionLog[] | null>(null);
   useEffect(() => {
     if (given !== undefined) return;
@@ -26,6 +29,7 @@ export function LeakReport({ onPractice, logs: given, top = 3, title = "亏得�
     };
   }, [given]);
   const logs = given !== undefined ? given : own;
+  const { pro } = useLicense();
 
   const leaks = useMemo<Leak[]>(
     () => (logs ? leakReport(logs, { top: top * 2 }).filter((l) => l.mistakes > 0 || l.evLostBb >= 0.05).slice(0, top) : []),
@@ -48,15 +52,15 @@ export function LeakReport({ onPractice, logs: given, top = 3, title = "亏得�
   const maxLost = Math.max(1, ...leaks.map((l) => l.evLostBb));
   return (
     <section className="hm-leaks" data-testid="leak-report-placeholder">
-      <div className="hm-sec-h"><h3>{title}</h3><span>{leaks.length ? "点开直接快练" : ""}</span></div>
+      <div className="hm-sec-h"><h3>{title}</h3><span>{leaks.length ? tr("Tap a spot to drill it", "点开直接快练") : ""}</span></div>
       {leaks.length === 0 ? (
         <button type="button" className="hm-leak-empty" data-testid="leak-report" onClick={() => onPractice([])}>
-          <span>还没有数据。先做一组快练，这里会排出最该练的局面。</span>
-          <b>做一组快练 →</b>
+          <span>{tr("No data yet. Do a drill set and your costliest spots will rank here.", "还没有数据。先做一组快练，这里会排出最该练的局面。")}</span>
+          <b>{tr("Start a drill set →", "做一组快练 →")}</b>
         </button>
       ) : (
         <div className="thumbs hm-leak-grid" data-testid="leak-report">
-          {leaks.map((leak) => {
+          {(pro ? leaks : leaks.slice(0, 1)).map((leak) => {
             const spot = spots[leak.conceptId];
             const trend = leak.trend === "better" ? "↓" : leak.trend === "worse" ? "↑" : "";
             return (
@@ -65,16 +69,23 @@ export function LeakReport({ onPractice, logs: given, top = 3, title = "亏得�
                   {spot ? <PokerTable frame={frameFromObservation(spot.obs)} shape="wide" mini collapseFolded /> : <span className="hm-thumb-felt" />}
                 </span>
                 <span className="thumb-meta hm-leak-meta">
-                  <span className="hm-leak-title"><span className="thumb-name">{leak.name}</span><span className="hm-leak-go">练这个 →</span></span>
+                  <span className="hm-leak-title"><span className="thumb-name">{leak.name}</span><span className="hm-leak-go">{tr("Drill this →", "练这个 →")}</span></span>
                   <span className="hm-lossbar"><b style={{ width: `${(leak.evLostBb / maxLost) * 100}%` }} /></span>
                   <span className="hm-leak-row">
-                    <span>少赚 {leak.evLostBb.toFixed(1)}bb {trend}</span>
-                    <span>{leak.mistakes}/{leak.decisions} 次失误</span>
+                    <span>{tr(`−${leak.evLostBb.toFixed(1)}bb EV`, `少赚 ${leak.evLostBb.toFixed(1)}bb`)} {trend}</span>
+                    <span>{tr(`${leak.mistakes}/${leak.decisions} mistakes`, `${leak.mistakes}/${leak.decisions} 次失误`)}</span>
                   </span>
                 </span>
               </button>
             );
           })}
+          {!pro && leaks.length > 1 ? (
+            <ProLock
+              testId="leak-report-lock"
+              title={tr(`${leaks.length - 1} more leak${leaks.length - 1 === 1 ? "" : "s"} found`, `还有 ${leaks.length - 1} 个漏洞`)}
+              detail={tr("Pro shows the full Leak Report breakdown, with EV lost and mistake rate for every spot family.", "Pro 显示完整漏洞报告：每类局面的 EV 损失和失误率。")}
+            />
+          ) : null}
         </div>
       )}
     </section>

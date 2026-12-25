@@ -17,6 +17,7 @@ import { seatColor, type SeatStyle } from "../table/seatStyle";
 import type { TableFrame } from "../table/frame";
 import { useLayoutMode } from "./useLayoutMode";
 import "./picker.css";
+import { tr } from "../i18n";
 
 interface Props {
   roster: TableRoster;
@@ -28,12 +29,12 @@ interface Props {
 }
 
 const STYLE_HINT: Record<RosterStyle, string> = {
-  novice: "常犯基础错误",
-  rock: "只玩好牌，很少诈唬",
-  maniac: "频繁加注，诈唬多",
-  fish: "跟得太多，不爱弃牌",
-  reg: "接近正常打法",
-  gto: "求解器打法，最难剥削",
+  novice: tr("Makes basic mistakes", "常犯基础错误"),
+  rock: tr("Plays only strong hands, rarely bluffs", "只玩好牌，很少诈唬"),
+  maniac: tr("Raises constantly, bluffs a lot", "频繁加注，诈唬多"),
+  fish: tr("Calls too much, hates folding", "跟得太多，不爱弃牌"),
+  reg: tr("Close to solid standard play", "接近正常打法"),
+  gto: tr("Solver strategy, hardest to exploit", "求解器打法，最难剥削"),
 };
 
 function rosterFrame(roster: TableRoster): TableFrame {
@@ -55,7 +56,7 @@ function rosterFrame(roster: TableRoster): TableFrame {
     thinking: false,
   });
   return {
-    seats: [seat(0, "你"), ...names.map((n, i) => seat(i + 1, n, styles[i]))],
+    seats: [seat(0, tr("You", "你")), ...names.map((n, i) => seat(i + 1, n, styles[i]))],
     button: 0,
     heroSeat: 0,
     board: [],
@@ -88,10 +89,10 @@ export function OpponentPicker({ roster, onChange, resetStacksEachHand, onResetS
   return (
     <div className="scr" data-testid="roster-picker">
       <header className="bar">
-        <button type="button" className="bar-back" data-testid="roster-back" onClick={onBack}>← 首页</button>
-        <span className="bar-title">自由桌</span>
+        <button type="button" className="bar-back" data-testid="roster-back" onClick={onBack}>← {tr("Home", "首页")}</button>
+        <span className="bar-title">{tr("Practice Table", "自由桌")}</span>
         <span className="bar-sp" />
-        <span className="bar-chip">100bb · 盲注 1/2</span>
+        <span className="bar-chip">{tr("100bb · 6-max", "100bb · 盲注 1/2")}</span>
       </header>
       <div className={`op${layout === "mobile" ? " is-tall" : ""}`}>
         <div className="pt-stage op-stage">
@@ -104,7 +105,7 @@ export function OpponentPicker({ roster, onChange, resetStacksEachHand, onResetS
           />
         </div>
         <aside className="op-side">
-          <div className="seg2 op-modes" role="group" aria-label="牌桌阵容">
+          <div className="seg2 op-modes" role="group" aria-label={tr("Table lineup", "牌桌阵容")}>
             {ROSTER_MODES.map((mode) => (
               <button
                 type="button"
@@ -124,7 +125,7 @@ export function OpponentPicker({ roster, onChange, resetStacksEachHand, onResetS
 
           {picked !== null && roster.mode === "custom" ? (
             <div className="op-styles" data-testid="roster-custom">
-              <div className="op-styles-h">座位 {picked + 1}<span className="bar-sp" /><button type="button" className="op-x" aria-label="完成" onClick={() => setPicked(null)}>完成</button></div>
+              <div className="op-styles-h">{tr(`Seat ${picked + 1}`, `座位 ${picked + 1}`)}<span className="bar-sp" /><button type="button" className="op-x" aria-label={tr("Done", "完成")} onClick={() => setPicked(null)}>{tr("Done", "完成")}</button></div>
               <div className="op-style-grid">
                 {ROSTER_STYLES.map((style) => (
                   <button
@@ -143,12 +144,12 @@ export function OpponentPicker({ roster, onChange, resetStacksEachHand, onResetS
               </div>
             </div>
           ) : (
-            <p className="op-tip">点桌上的座位换人</p>
+            <p className="op-tip">{tr("Tap a seat on the table to change the opponent", "点桌上的座位换人")}</p>
           )}
 
           {roster.mode === "custom" ? (
             <div className="op-row">
-              <span>难度</span>
+              <span>{tr("Difficulty", "难度")}</span>
               <div className="seg2" data-testid="roster-difficulties">
                 {DIFFICULTIES.map((item) => (
                   <button
@@ -166,11 +167,11 @@ export function OpponentPicker({ roster, onChange, resetStacksEachHand, onResetS
           ) : null}
 
           <label className="op-row op-toggle" data-testid="reset-stacks-toggle">
-            <span>每手补满 100bb</span>
+            <span>{tr("Reset to 100bb every hand", "每手补满 100bb")}</span>
             <input type="checkbox" checked={resetStacksEachHand} onChange={(event) => onResetStacksEachHandChange(event.target.checked)} />
           </label>
 
-          <button type="button" className="op-start" data-testid="roster-start" onClick={onStart}>开始牌局</button>
+          <button type="button" className="op-start" data-testid="roster-start" onClick={onStart}>{tr("Start session", "开始牌局")}</button>
         </aside>
       </div>
     </div>

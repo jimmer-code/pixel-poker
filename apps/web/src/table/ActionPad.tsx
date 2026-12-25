@@ -2,6 +2,7 @@
 // 下面一行写这个动作比最佳少赚多少。实战、快练、联机共用。
 import { useEffect, useState, type ReactNode } from "react";
 import { NEED_SEP, type Choice } from "./choices";
+import { tr } from "../i18n";
 import "./pad.css";
 
 export interface Sizer {
@@ -114,12 +115,12 @@ export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disable
             >
               <span className="ap-fill" style={{ width: reveal && choice.freq !== null ? `${Math.round(freq * 100)}%` : "0%" }} />
               <span className="ap-key">{KEY_HINT[choice.kind]}</span>
-              <span className="ap-label">{isArmed ? "确认全下" : choice.label}</span>
+              <span className="ap-label">{isArmed ? tr("Confirm all-in", "确认全下") : choice.label}</span>
               <span className="ap-detail">{detailParts(choice)}</span>
               {reveal && choice.freq !== null ? (
                 <>
                   <span className="ap-freq">{Math.round(freq * 100)}%</span>
-                  <span className="ap-ev">{choice.lossBb === null ? "" : choice.lossBb < 0.005 ? "EV 最高" : `少赚 ${choice.lossBb < 0.1 ? choice.lossBb.toFixed(2) : choice.lossBb.toFixed(1)}bb`}</span>
+                  <span className="ap-ev">{choice.lossBb === null ? "" : choice.lossBb < 0.005 ? tr("Top EV", "EV 最高") : `${tr("−", "少赚 ")}${choice.lossBb < 0.1 ? choice.lossBb.toFixed(2) : choice.lossBb.toFixed(1)}bb${tr(" EV", "")}`}</span>
                 </>
               ) : null}
             </button>
@@ -133,7 +134,7 @@ export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disable
               <div className="ap-sizer">
                 <input
                   type="range"
-                  aria-label="下注金额"
+                  aria-label={tr("Bet size", "下注金额")}
                   data-testid="bet-slider"
                   min={sizer.min}
                   max={sizer.max}
@@ -143,12 +144,12 @@ export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disable
                   onChange={(e) => sizer.onChange(Number(e.target.value))}
                 />
                 <button type="button" className="ap-chip is-on" data-testid="bet-custom-go" disabled={disabled} onClick={() => { setCustom(false); onCustom(sizer.value); }}>
-                  到 {(sizer.value / Math.max(1, sizer.bigBlind)).toFixed(1).replace(/\.0$/, "")}bb
+                  {tr("to ", "到 ")}{(sizer.value / Math.max(1, sizer.bigBlind)).toFixed(1).replace(/\.0$/, "")}bb
                 </button>
-                <button type="button" className="ap-chip" onClick={() => setCustom(false)}>取消</button>
+                <button type="button" className="ap-chip" onClick={() => setCustom(false)}>{tr("Cancel", "取消")}</button>
               </div>
             ) : (
-              <button type="button" className="ap-chip" data-testid="bet-custom" disabled={disabled} onClick={() => setCustom(true)}>自定义尺度</button>
+              <button type="button" className="ap-chip" data-testid="bet-custom" disabled={disabled} onClick={() => setCustom(true)}>{tr("Custom size", "自定义尺度")}</button>
             )
           ) : null}
           {footer}
@@ -163,5 +164,5 @@ function detailParts(choice: Choice): ReactNode {
   if (!choice.detail) return " ";
   if (choice.kind !== "call" || !choice.detail.includes(NEED_SEP)) return choice.detail;
   const [amount, need] = choice.detail.split(NEED_SEP);
-  return <>{amount}<span className="ap-need" title="跟注需要的胜率（底池赔率）">{NEED_SEP}{need}</span></>;
+  return <>{amount}<span className="ap-need" title={tr("Equity needed to call (pot odds)", "跟注需要的胜率（底池赔率）")}>{NEED_SEP}{need}</span></>;
 }

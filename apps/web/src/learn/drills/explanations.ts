@@ -257,7 +257,7 @@ function mdfChips(drill: Drill, mode: Mode): ExplainChip[] {
               formula: "p ÷ (p + b)",
               substitution: `${p} ÷ (${p} + ${b}) = ${p} ÷ ${p + b}`,
               result: pct(v),
-              note: "你的范围至少要用这么多继续（跟注或加注），否则对手拿空气下注就能立刻赚钱。",
+              note: "你的范围至少要用这么多继续（跟注或加注），否则对手拿空气下注就能立刻获得正 EV。",
               method: "@pp/strategy mdf",
             }
           : {

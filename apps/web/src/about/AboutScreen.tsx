@@ -1,6 +1,7 @@
 // 关于 / 致谢页：项目介绍、源代码许可、翻前范围与求解器署名、其余运行时依赖。
 // 数据见 credits.ts（只从 THIRD_PARTY_LICENSES.md 和 data/preflop/README.md 抄）。
 import "./about.css";
+import { tr } from "../i18n";
 import {
   PREFLOP_DATA,
   RUNTIME_DEPENDENCIES,
@@ -19,41 +20,43 @@ export function AboutScreen({ onExit }: Props) {
         <div className="about-wrap">
           <header className="about-head">
             <button type="button" className="btn btn-ghost" data-testid="about-back" onClick={onExit}>
-              ← 首页
+              ← {tr("Home", "首页")}
             </button>
-            <span className="about-kicker">PIXEL POKER · 关于</span>
+            <span className="about-kicker">PIXEL POKER · {tr("About", "关于")}</span>
           </header>
 
           <section className="about-card">
-            <h1 className="about-title">关于</h1>
+            <h1 className="about-title">{tr("About", "关于")}</h1>
             <p className="about-lead">
-              牌室里的德州扑克：单人模式边打 AI 边学 GTO，联机模式和朋友开房间纯对局。
-              只用虚拟筹码，不涉及真钱。
+              {tr(
+                "Pixel Poker is a mathematical game-theory (GTO) study trainer for Texas Hold'em decisions. Every answer is computed in your browser by a WebAssembly solver; your study data stays on your device. Results are measured in big blinds (bb) as an abstract unit of expected value.",
+                "Pixel Poker 是德州扑克决策的博弈论（GTO）数学训练器。每个答案都在你的浏览器里由 WebAssembly 求解器算出，学习数据只保存在你的设备上。结果以大盲（bb）为单位，作为期望值的抽象度量。",
+              )}
             </p>
             <p className="about-line">
               <a href={SOURCE_URL} target="_blank" rel="noreferrer noopener">
-                源代码（AGPL-3.0）
+                {tr("Source code (AGPL-3.0)", "源代码（AGPL-3.0）")}
               </a>
-              <span className="about-todo">仓库公开后会在这里提供项目链接。</span>
+              <span className="about-todo">{tr("A project link will appear here once the repository is public.", "仓库公开后会在这里提供项目链接。")}</span>
             </p>
           </section>
 
           <section className="about-card" data-testid="about-credits">
-            <h2>致谢</h2>
+            <h2>{tr("Credits", "致谢")}</h2>
 
             <article className="about-item">
-              <h3>翻前范围数据</h3>
+              <h3>{tr("Preflop range data", "翻前范围数据")}</h3>
               <p>
                 <b>{PREFLOP_DATA.name}</b> v{PREFLOP_DATA.version}
               </p>
               <p>
-                作者 {PREFLOP_DATA.author} ·{" "}
+                {tr("By ", "作者 ")}{PREFLOP_DATA.author} ·{" "}
                 <a href={PREFLOP_DATA.repoUrl} target="_blank" rel="noreferrer noopener">
-                  上游仓库
+                  {tr("Upstream repository", "上游仓库")}
                 </a>
               </p>
               <p>
-                许可证{" "}
+                {tr("License", "许可证")}{" "}
                 <a href={PREFLOP_DATA.licenseUrl} target="_blank" rel="noreferrer noopener">
                   {PREFLOP_DATA.license}
                 </a>
@@ -62,7 +65,7 @@ export function AboutScreen({ onExit }: Props) {
             </article>
 
             <article className="about-item">
-              <h3>求解器</h3>
+              <h3>{tr("Solver", "求解器")}</h3>
               <p>
                 <b>{SOLVER.name}</b>（{SOLVER.license}）·{" "}
                 <a href={SOLVER.repoUrl} target="_blank" rel="noreferrer noopener">
@@ -73,16 +76,16 @@ export function AboutScreen({ onExit }: Props) {
             </article>
 
             <article className="about-item">
-              <h3>本项目</h3>
+              <h3>{tr("This project", "本项目")}</h3>
               <p>
-                以 AGPL-3.0-only 发布。完整的第三方依赖清单见仓库根目录{" "}
+                {tr("Released under AGPL-3.0-only. The full third-party list is in the repository root at", "以 AGPL-3.0-only 发布。完整的第三方依赖清单见仓库根目录")}{" "}
                 <code>THIRD_PARTY_LICENSES.md</code>。
               </p>
             </article>
           </section>
 
           <details className="about-details" data-testid="about-dependencies">
-            <summary>其他运行时依赖（{RUNTIME_DEPENDENCIES.length}）</summary>
+            <summary>{tr(`Other runtime dependencies (${RUNTIME_DEPENDENCIES.length})`, `其他运行时依赖（${RUNTIME_DEPENDENCIES.length}）`)}</summary>
             <ul>
               {RUNTIME_DEPENDENCIES.map((dep) => (
                 <li key={dep.name}>
@@ -96,8 +99,10 @@ export function AboutScreen({ onExit }: Props) {
           </details>
 
           <p className="about-foot">
-            牌桌、牌面和界面素材都由代码生成；界面字体 Space Grotesk、数字字体 Barlow Condensed（均为 SIL OFL 1.1）。
-            反馈或问题：等仓库公开后开 issue。
+            {tr(
+              "The table, cards and UI art are generated in code. UI font Space Grotesk, numeral font Barlow Condensed (both SIL OFL 1.1). Feedback: open an issue once the repository is public.",
+              "牌桌、牌面和界面素材都由代码生成；界面字体 Space Grotesk、数字字体 Barlow Condensed（均为 SIL OFL 1.1）。反馈或问题：等仓库公开后开 issue。",
+            )}
           </p>
         </div>
       </div>

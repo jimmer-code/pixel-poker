@@ -13,6 +13,9 @@ import { Coach } from "../coach/Coach";
 import { ProOverlay } from "../viz";
 import { OPEN_REVIEW_EVENT } from "./ResultPanel";
 import { loadCoachAssist, loadCoachMode, saveCoachAssist, saveCoachMode, type AssistLevel, type CoachMode } from "../settings";
+import { tr } from "../i18n";
+import { useLicense } from "../pro/license";
+import { ProDialog } from "../pro/ProLock";
 
 interface Props {
   controller: GameController;
@@ -34,10 +37,14 @@ interface Frozen {
   revealed: boolean;
 }
 
-export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSettings, title = "自由桌", progress }: Props) {
+export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSettings, title = tr("Practice Table", "自由桌"), progress }: Props) {
   const view = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const mode = useLayoutMode();
-  const [coachMode, setCoachMode] = useState<CoachMode>(() => loadCoachMode() ?? "simple");
+  const { pro } = useLicense();
+  const [savedCoachMode, setCoachMode] = useState<CoachMode>(() => loadCoachMode() ?? "simple");
+  // The Pro coach depth (full EV / frequency breakdown) needs the Pro Study Pass.
+  const coachMode: CoachMode = pro ? savedCoachMode : "simple";
+  const [locked, setLocked] = useState<"range" | "coach" | null>(null);
   const [assist, setAssist] = useState<AssistLevel>(() => loadCoachAssist());
   const [sheetOpen, setSheetOpen] = useState(false);
   const [proOpen, setProOpen] = useState(false);
@@ -89,7 +96,7 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
     // 先交给引擎，接受了才冻结按钮；被拒绝时留一行提示，按钮保持可点，牌局不会卡住。
     const ok = controller.act(choice.action);
     if (!ok) {
-      setRejected(`「${choice.label}」现在不合法，换一个动作`);
+      setRejected(tr(`"${choice.label}" isn't legal right now. Pick another action.`, `「${choice.label}」现在不合法，换一个动作`));
       return;
     }
     setRejected(null);
@@ -115,9 +122,15 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
       hidden={coachHidden}
       guess={view.waitingForHero && currentAssist === "L2" && !l2Revealed ? { onReveal: () => setL2Revealed(true) } : null}
       mode={coachMode}
-      onMode={(m) => { setCoachMode(m); saveCoachMode(m); }}
-      onOpenRange={view.advice && view.coachObservation ? () => setProOpen(true) : null}
-      idleHint="轮到你时，这里会讲这一步为什么这样打。"
+      onMode={(m) => {
+        if (m === "pro" && !pro) {
+          setLocked("coach");
+          return;
+        }
+        setCoachMode(m);
+        saveCoachMode(m);
+      }}
+      onOpenRange={view.advice && view.coachObservation ? () => (pro ? setProOpen(true) : setLocked("range")) : null}
     />
   );
 
@@ -127,10 +140,10 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
     pad = (
       <div className="result-strip" data-testid="result-panel" data-hand={result.handId} data-showdown={result.showdowns.length}>
         <span className={`bar-num ${profit > 0 ? "is-up" : profit < 0 ? "is-down" : ""}`} data-testid="result-profit">{signedBb(profit)}<small style={{ fontSize: 14 }}>bb</small></span>
-        <span className="muted">{result.byFold ? "没到摊牌" : "摊牌"}</span>
+        <span className="muted">{result.byFold ? tr("No showdown", "没到摊牌") : tr("Showdown", "摊牌")}</span>
         <span className="bar-sp" />
-        <button type="button" className="ap-chip" data-testid="review-this-hand" onClick={() => globalThis.dispatchEvent(new CustomEvent(OPEN_REVIEW_EVENT))}>复盘这手</button>
-        <button type="button" className="ap-chip is-on" data-testid="next-hand" onClick={() => controller.nextHand()}>下一手 →</button>
+        <button type="button" className="ap-chip" data-testid="review-this-hand" onClick={() => globalThis.dispatchEvent(new CustomEvent(OPEN_REVIEW_EVENT))}>{tr("Review hand", "复盘这手")}</button>
+        <button type="button" className="ap-chip is-on" data-testid="next-hand" onClick={() => controller.nextHand()}>{tr("Next hand →", "下一手 →")}</button>
       </div>
     );
   } else {
@@ -152,7 +165,7 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
         }}
         footer={!side ? (
           <button type="button" className="ap-chip" data-testid="hud-grip" onClick={() => setSheetOpen(true)} style={{ marginLeft: "auto" }}>
-            {review ? "看点评 ▴" : "讲解 ▴"}
+            {review ? tr("Feedback ▴", "看点评 ▴") : tr("Coach ▴", "讲解 ▴")}
           </button>
         ) : null}
       />
@@ -164,20 +177,20 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
   return (
     <div className="scr" data-testid="game-screen" data-layout={mode} data-autoplay={view.autoplayTarget !== null ? "true" : undefined} data-opponents={opponentNames}>
       <header className="bar">
-        <button type="button" className="bar-back" data-testid="back-menu" onClick={onExit}>← 首页</button>
+        <button type="button" className="bar-back" data-testid="back-menu" onClick={onExit}>← {tr("Home", "首页")}</button>
         <span className="bar-title">{title}</span>
         {progress}
-        <span className="bar-chip bar-dim" data-testid="hand-count">第 {view.handId} 手</span>
+        <span className="bar-chip bar-dim" data-testid="hand-count">{tr(`Hand ${view.handId}`, `第 ${view.handId} 手`)}</span>
         <span className="bar-sp" />
         {view.autoplayTarget !== null ? <AutoplayStatus view={view} /> : null}
-        <span className={`bar-num ${profit > 0 ? "is-up" : profit < 0 ? "is-down" : ""}`} title="本局累计" data-testid="session-profit">{signedBb(profit)}</span>
+        <span className={`bar-num ${profit > 0 ? "is-up" : profit < 0 ? "is-down" : ""}`} title={tr("Session total", "本局累计")} data-testid="session-profit">{signedBb(profit)}</span>
         <AssistSwitch assist={currentAssist} auto={view.assistAuto === true} onAssist={(level) => { window.dispatchEvent(new Event("pixel-poker:coach-assist-manual")); setAssist(level); saveCoachAssist(level); }} />
         {mode !== "mobile" ? (
-          <button type="button" className="bar-chip" data-testid="speed-chip" data-speed={speed} aria-label="切换动画速度" onClick={() => onSpeedChange?.(speed === "slow" ? "normal" : speed === "normal" ? "fast" : speed === "fast" ? "max" : "slow")}>
+          <button type="button" className="bar-chip" data-testid="speed-chip" data-speed={speed} aria-label={tr("Change animation speed", "切换动画速度")} onClick={() => onSpeedChange?.(speed === "slow" ? "normal" : speed === "normal" ? "fast" : speed === "fast" ? "max" : "slow")}>
             {SPEED_LABELS[speed]}
           </button>
         ) : null}
-        <button type="button" className="bar-chip" onClick={onOpenSettings} aria-label="设置">⚙</button>
+        <button type="button" className="bar-chip" onClick={onOpenSettings} aria-label={tr("Settings", "设置")}>⚙</button>
       </header>
 
       <div className={`play${side ? " has-side" : ""}`}>
@@ -193,7 +206,7 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
       {!side ? (
         <>
           <div className={`sheet${sheetOpen ? " is-open" : ""}`} data-testid="coach-drawer" data-expanded={sheetOpen}>
-            <button type="button" className="sheet-grab" aria-label="收起" onClick={() => setSheetOpen(false)} />
+            <button type="button" className="sheet-grab" aria-label={tr("Close", "收起")} onClick={() => setSheetOpen(false)} />
             <div className="sheet-body">{coach}</div>
           </div>
         </>
@@ -202,29 +215,36 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
       {view.needsRebuy ? (
         <div className="overlay" role="dialog" aria-modal="true">
           <div className="dialog" data-testid="rebuy-dialog">
-            <h3>筹码输光了</h3>
-            <p>补满 {Math.round(controller.rebuyStack / Math.max(1, view.bigBlind))}bb 继续，或回首页。</p>
+            <h3>{tr("Out of chips", "筹码输光了")}</h3>
+            <p>{tr(`Reload to ${Math.round(controller.rebuyStack / Math.max(1, view.bigBlind))}bb and keep practicing, or head home.`, `补满 ${Math.round(controller.rebuyStack / Math.max(1, view.bigBlind))}bb 继续，或回首页。`)}</p>
             <div className="dialog-actions">
-              <button type="button" className="btn" onClick={onExit}>回首页</button>
-              <button type="button" className="btn btn-primary" data-testid="rebuy-button" onClick={() => controller.rebuy()}>补码</button>
+              <button type="button" className="btn" onClick={onExit}>{tr("Home", "回首页")}</button>
+              <button type="button" className="btn btn-primary" data-testid="rebuy-button" onClick={() => controller.rebuy()}>{tr("Reload stack", "补码")}</button>
             </div>
           </div>
         </div>
       ) : null}
 
       {rejected ? <div className="error-banner" role="alert" data-testid="illegal-action">{rejected}</div> : null}
-      {view.errors.length > 0 ? <div className="error-banner" data-testid="error-banner">错误 {view.errors.length}：{view.errors[view.errors.length - 1]}</div> : null}
+      {view.errors.length > 0 ? <div className="error-banner" data-testid="error-banner">{tr(`Error ${view.errors.length}: `, `错误 ${view.errors.length}：`)}{view.errors[view.errors.length - 1]}</div> : null}
 
       {view.done ? (
         <div className="overlay">
           <div className="dialog" data-testid="done-banner">
-            <h3>自动打完成</h3>
-            <p>{view.handsPlayed} 手 · 错误 {view.errors.length}</p>
-            <div className="dialog-actions"><button type="button" className="btn btn-primary" onClick={onExit}>回首页</button></div>
+            <h3>{tr("Autoplay finished", "自动打完成")}</h3>
+            <p>{tr(`${view.handsPlayed} hands · ${view.errors.length} errors`, `${view.handsPlayed} 手 · 错误 ${view.errors.length}`)}</p>
+            <div className="dialog-actions"><button type="button" className="btn btn-primary" onClick={onExit}>{tr("Home", "回首页")}</button></div>
           </div>
         </div>
       ) : null}
 
+      {locked ? (
+        <ProDialog
+          title={locked === "range" ? tr("Range & EV breakdown is a Pro feature", "范围与 EV 拆解是 Pro 功能") : tr("Pro coach depth is a Pro feature", "专业讲解是 Pro 功能")}
+          detail={tr("See the full GTO frequency and EV breakdown behind every decision with the Pro Study Pass.", "Pro 通行证可查看每个决策背后完整的 GTO 频率与 EV 拆解。")}
+          onClose={() => setLocked(null)}
+        />
+      ) : null}
       {proOpen && view.advice && view.coachObservation ? (
         <ProOverlay advice={view.advice} obs={view.coachObservation} mode={coachMode} layout={mode === "pc" ? "pc" : "mobile"} onClose={() => setProOpen(false)} />
       ) : null}
@@ -234,21 +254,21 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
 
 function AssistSwitch({ assist, auto, onAssist }: { assist: AssistLevel; auto: boolean; onAssist: (level: AssistLevel) => void }) {
   const items: { id: "auto" | AssistLevel; label: string }[] = [
-    { id: "auto", label: "自动" },
-    { id: "L1", label: "无" },
-    { id: "L2", label: "半" },
-    { id: "L3", label: "全" },
+    { id: "auto", label: tr("Auto", "自动") },
+    { id: "L1", label: tr("Off", "无") },
+    { id: "L2", label: tr("Guess", "半") },
+    { id: "L3", label: tr("Full", "全") },
   ];
   return (
-    <span className="seg2" role="group" aria-label="提示" data-testid="assist-switch" data-assist={assist} data-assist-mode={auto ? "auto" : "manual"}>
-      <span className="seg2-label" aria-hidden="true">提示</span>
+    <span className="seg2" role="group" aria-label={tr("Hints", "提示")} data-testid="assist-switch" data-assist={assist} data-assist-mode={auto ? "auto" : "manual"}>
+      <span className="seg2-label" aria-hidden="true">{tr("Hints", "提示")}</span>
       {items.map((item) => (
         <button
           key={item.id}
           type="button"
           data-testid={`assist-${item.id}`}
           aria-pressed={item.id === "auto" ? auto : !auto && assist === item.id}
-          title={item.id === "auto" ? "按熟练度自动" : item.id === "L1" ? "行动前不提示" : item.id === "L2" ? "先猜再看" : "按钮上直接显示 GTO 频率"}
+          title={item.id === "auto" ? tr("Adjusts to your skill level", "按熟练度自动") : item.id === "L1" ? tr("No hints before you act", "行动前不提示") : item.id === "L2" ? tr("Guess first, then reveal", "先猜再看") : tr("Show GTO frequencies on the buttons", "按钮上直接显示 GTO 频率")}
           onClick={() => (item.id === "auto" ? window.dispatchEvent(new Event("pixel-poker:coach-assist-auto")) : onAssist(item.id))}
         >
           {item.label}
@@ -262,7 +282,7 @@ function AutoplayStatus({ view }: { view: GameView }) {
   const target = view.autoplayTarget ?? 0;
   return (
     <span className="bar-chip" data-testid="autoplay-status" data-hands={view.handsPlayed} data-errors={view.errors.length} data-done={view.done} data-target={target}>
-      自动 {view.handsPlayed}/{target}
+      {tr("Auto", "自动")} {view.handsPlayed}/{target}
     </span>
   );
 }
