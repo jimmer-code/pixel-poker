@@ -459,7 +459,7 @@ export function explain(advice: Advice, obs: Observation, opts: ExplainOptions =
     // 溜入底池（T-43）：教练侧命中 limped 表时，用专门模板讲「为什么隔离 / 跟着溜入 /
     // 弃牌 / 大盲过牌」；数字（溜入人数）与位置都来自引擎，仍标「启发式」。
     const limp =
-      obs.street === "preflop" && advice.approximations.some((a) => a.includes("溜入底池启发式表"))
+      obs.street === "preflop" && advice.approximations.some((a) => a.includes("溜入底池启发式表") || a.includes("Limped pot heuristic chart"))
         ? limpedPreflopInfo(obs)
         : null;
     const limpKind = top?.action.kind;
