@@ -18,6 +18,7 @@ import {
   potOdds,
 } from "@pp/strategy";
 import { enumerateOuts } from "@pp/drills";
+import { tr } from "../i18n";
 
 function checkNonNeg(x: number, name: string): void {
   if (!Number.isFinite(x) || x < 0) {
@@ -156,7 +157,10 @@ export function outsEstimate(outs: number, unseen: number, street: "one" | "two"
     exact,
     estimateText:
       outs > 8
-        ? `${outs} × 4 − (${outs} − 8) = ${estPct}%（outs 多 ×4 会高估，要打折）`
+        ? tr(
+            `${outs} × 4 − (${outs} − 8) = ${estPct}% (×4 overshoots with many outs, discount it)`,
+            `${outs} × 4 − (${outs} − 8) = ${estPct}%（outs 多 ×4 会高估，要打折）`,
+          )
         : `${outs} × 4 = ${estPct}%`,
     exactText: `1 − C(${unseen}−${outs},2) ÷ C(${unseen},2) = ${(exact * 100).toFixed(1)}%`,
   };
@@ -177,22 +181,22 @@ export interface RangePreset {
 export const RANGE_PRESETS: readonly RangePreset[] = [
   {
     id: "tight",
-    label: "紧 ~10%",
+    get label() { return tr("Tight ~10%", "紧 ~10%"); },
     text: "88+,A9s+,KTs+,QTs+,J9s+,T9s,AQo+,KQo",
   },
   {
     id: "mid",
-    label: "中 ~20%",
+    get label() { return tr("Medium ~20%", "中 ~20%"); },
     text: "66+,A2s+,K9s+,Q9s+,J9s+,T8s+,98s,A8o+,KJo+,QJo",
   },
   {
     id: "loose",
-    label: "松 ~35%",
+    get label() { return tr("Loose ~35%", "松 ~35%"); },
     text: "22+,A2s+,K4s+,Q7s+,J8s+,T8s+,98s,87s,76s,A2o+,K9o+,Q9o+,J9o+",
   },
   {
     id: "station",
-    label: "跟注站 ~50%",
+    get label() { return tr("Calling station ~50%", "跟注站 ~50%"); },
     text: "22+,A2s+,K2s+,Q2s+,J6s+,T7s+,97s+,87s,76s,65s,54s,A2o+,K5o+,Q7o+,J8o+,T8o+,98o,87o,76o",
   },
 ];
@@ -216,14 +220,14 @@ export interface SizingRow {
 
 export function sizingRows(): SizingRow[] {
   const ratios: { label: string; ratio: number }[] = [
-    { label: "1/4 池", ratio: 0.25 },
-    { label: "1/3 池", ratio: 1 / 3 },
-    { label: "半池", ratio: 0.5 },
-    { label: "2/3 池", ratio: 2 / 3 },
-    { label: "3/4 池", ratio: 0.75 },
-    { label: "满池", ratio: 1 },
-    { label: "1.5 倍池", ratio: 1.5 },
-    { label: "2 倍池", ratio: 2 },
+    { label: tr("1/4 pot", "1/4 池"), ratio: 0.25 },
+    { label: tr("1/3 pot", "1/3 池"), ratio: 1 / 3 },
+    { label: tr("Half pot", "半池"), ratio: 0.5 },
+    { label: tr("2/3 pot", "2/3 池"), ratio: 2 / 3 },
+    { label: tr("3/4 pot", "3/4 池"), ratio: 0.75 },
+    { label: tr("Full pot", "满池"), ratio: 1 },
+    { label: tr("1.5x pot", "1.5 倍池"), ratio: 1.5 },
+    { label: tr("2x pot", "2 倍池"), ratio: 2 },
   ];
   return ratios.map(({ label, ratio }) => ({
     label,
@@ -246,12 +250,12 @@ export interface DrawRow {
 
 export function drawRows(): DrawRow[] {
   const draws: { label: string; outs: number }[] = [
-    { label: "卡顺", outs: 4 },
-    { label: "两高张对子听牌", outs: 6 },
-    { label: "两头顺", outs: 8 },
-    { label: "同花", outs: 9 },
-    { label: "同花 + 卡顺", outs: 12 },
-    { label: "同花 + 两头顺", outs: 15 },
+    { label: tr("Gutshot", "卡顺"), outs: 4 },
+    { label: tr("Two overcards", "两高张对子听牌"), outs: 6 },
+    { label: tr("Open-ended straight draw", "两头顺"), outs: 8 },
+    { label: tr("Flush draw", "同花"), outs: 9 },
+    { label: tr("Flush draw + gutshot", "同花 + 卡顺"), outs: 12 },
+    { label: tr("Flush draw + OESD", "同花 + 两头顺"), outs: 15 },
   ];
   return draws.map(({ label, outs }) => ({
     label,
@@ -272,12 +276,12 @@ export interface PreflopRow {
 
 /** 翻前常见对抗的固定示例牌（胜率由 equityExact 现算）。 */
 export const PREFLOP_MATCHUPS: readonly { label: string; hero: [Card, Card]; villain: [Card, Card] }[] = [
-  { label: "高对 vs 低对（AA vs KK）", hero: ["Ah", "As"], villain: ["Kd", "Kc"] },
-  { label: "对子 vs 两高张（QQ vs AK）", hero: ["Qh", "Qs"], villain: ["Ah", "Kd"] },
-  { label: "两高 vs 两低（AK vs 76）", hero: ["Ah", "Kd"], villain: ["7d", "6c"] },
-  { label: "压制（AK vs AQ）", hero: ["Ah", "Kd"], villain: ["Ad", "Qc"] },
-  { label: "小对 vs 两高（88 vs AK）", hero: ["8h", "8c"], villain: ["Ah", "Kd"] },
-  { label: "同花连张 vs 两高（JTs vs AK）", hero: ["Jh", "Th"], villain: ["Ac", "Kd"] },
+  { get label() { return tr("Overpair vs underpair (AA vs KK)", "高对 vs 低对（AA vs KK）"); }, hero: ["Ah", "As"], villain: ["Kd", "Kc"] },
+  { get label() { return tr("Pair vs overcards (QQ vs AK)", "对子 vs 两高张（QQ vs AK）"); }, hero: ["Qh", "Qs"], villain: ["Ah", "Kd"] },
+  { get label() { return tr("Two overs vs two unders (AK vs 76)", "两高 vs 两低（AK vs 76）"); }, hero: ["Ah", "Kd"], villain: ["7d", "6c"] },
+  { get label() { return tr("Domination (AK vs AQ)", "压制（AK vs AQ）"); }, hero: ["Ah", "Kd"], villain: ["Ad", "Qc"] },
+  { get label() { return tr("Underpair vs overcards (88 vs AK)", "小对 vs 两高（88 vs AK）"); }, hero: ["8h", "8c"], villain: ["Ah", "Kd"] },
+  { get label() { return tr("Suited connectors vs overcards (JTs vs AK)", "同花连张 vs 两高（JTs vs AK）"); }, hero: ["Jh", "Th"], villain: ["Ac", "Kd"] },
 ];
 
 /** 翻前表每行都跑精确枚举（约 1.7M 组合/行），调用方按需异步构建。 */

@@ -14,6 +14,7 @@ import {
   type MentalQuestion,
   type MentalResult,
 } from "./mental";
+import { tr } from "../i18n";
 
 type Phase = "menu" | "asking" | "revealed" | "summary";
 
@@ -24,17 +25,17 @@ function QuestionCards({ q }: { q: MentalQuestion }) {
     <div className="q-cards">
       {q.hero && (
         <span>
-          你 <CardsRow cards={q.hero} />
+          {tr("Hero", "你")} <CardsRow cards={q.hero} />
         </span>
       )}
       {q.board && q.board.length > 0 && (
         <span>
-          公共牌 <CardsRow cards={q.board} />
+          {tr("Board", "公共牌")} <CardsRow cards={q.board} />
         </span>
       )}
       {q.villain && (
         <span>
-          对手 <CardsRow cards={q.villain} />
+          {tr("Villain", "对手")} <CardsRow cards={q.villain} />
         </span>
       )}
     </div>
@@ -72,7 +73,7 @@ function NumPad({
           </button>
         ))}
         <button type="button" className="go" data-testid="num-ok" onClick={onSubmit} style={{ gridColumn: "1 / -1" }}>
-          确定
+          {tr("Submit", "确定")}
         </button>
       </div>
     </>
@@ -147,7 +148,7 @@ export function MentalDrill({
   if (phase === "menu") {
     return (
       <section className="calc-section" data-testid="drill-menu">
-        <h3>心算速练 · 一组 20 题，没有时间限制</h3>
+        <h3>{tr("Mental math · 20 questions, no time limit", "心算速练 · 一组 20 题，没有时间限制")}</h3>
         <div className="drill-kind" data-testid="kind-pick">
           <button
             type="button"
@@ -155,7 +156,7 @@ export function MentalDrill({
             data-testid="kind-mixed"
             onClick={() => setKindSel("mixed")}
           >
-            混合
+            {tr("Mixed", "混合")}
           </button>
           {MENTAL_KINDS.map((k) => (
             <button
@@ -171,7 +172,9 @@ export function MentalDrill({
         </div>
         {history.length > 0 && (
           <>
-            <h3 style={{ marginTop: 12 }}>近期正确率（最近 {history.length} 条记录）</h3>
+            <h3 style={{ marginTop: 12 }}>
+              {tr(`Recent accuracy (last ${history.length} answers)`, `近期正确率（最近 ${history.length} 条记录）`)}
+            </h3>
             <div className="stat-grid" data-testid="recent-stats">
               {MENTAL_KINDS.map((k) => {
                 const s = stats[k.id];
@@ -179,7 +182,7 @@ export function MentalDrill({
                   <div key={k.id} className="stat-cell">
                     {k.label}
                     <b>{s.acc === null ? "—" : pct(s.acc)}</b>
-                    <span className="calc-hint">{s.n} 题</span>
+                    <span className="calc-hint">{tr(`${s.n} ${s.n === 1 ? "q" : "qs"}`, `${s.n} 题`)}</span>
                   </div>
                 );
               })}
@@ -187,7 +190,7 @@ export function MentalDrill({
           </>
         )}
         <button type="button" className="big-btn" data-testid="drill-start" onClick={start}>
-          开始 20 题
+          {tr("Start 20 questions", "开始 20 题")}
         </button>
       </section>
     );
@@ -207,20 +210,20 @@ export function MentalDrill({
     }
     return (
       <section className="calc-section" data-testid="drill-summary">
-        <h3>本组小结</h3>
+        <h3>{tr("Set summary", "本组小结")}</h3>
         <div className="stat-grid">
           <div className="stat-cell">
-            正确率<b>{pct(n === 0 ? 0 : correct / n)}</b>
+            {tr("Accuracy", "正确率")}<b>{pct(n === 0 ? 0 : correct / n)}</b>
             <span className="calc-hint">
               {correct}/{n}
             </span>
           </div>
           <div className="stat-cell">
-            平均用时<b>{(avgMs / 1000).toFixed(1)}s</b>
-            <span className="calc-hint">只记录，不评判</span>
+            {tr("Avg time", "平均用时")}<b>{(avgMs / 1000).toFixed(1)}s</b>
+            <span className="calc-hint">{tr("Tracked silently", "只记录，不评判")}</span>
           </div>
         </div>
-        <h3 style={{ marginTop: 12 }}>各题型</h3>
+        <h3 style={{ marginTop: 12 }}>{tr("By question type", "各题型")}</h3>
         <div className="stat-grid" data-testid="per-kind-stats">
           {MENTAL_KINDS.map((k) => {
             const s = per[k.id];
@@ -237,14 +240,14 @@ export function MentalDrill({
         </div>
         {worst !== null && (
           <p className="calc-hint" data-testid="weakest">
-            错得最多的题型：{worst.label}（{pct(worst.acc)}）。
+            {tr(`Weakest type: ${worst.label} (${pct(worst.acc)}).`, `错得最多的题型：${worst.label}（${pct(worst.acc)}）。`)}
           </p>
         )}
         <button type="button" className="big-btn" data-testid="drill-again" onClick={start}>
-          再来一组
+          {tr("Play another set", "再来一组")}
         </button>
         <button type="button" className="ghost-btn" data-testid="drill-back" onClick={() => setPhase("menu")}>
-          返回选题
+          {tr("Back to menu", "返回选题")}
         </button>
       </section>
     );
@@ -306,15 +309,15 @@ export function MentalDrill({
       {phase === "revealed" && graded && (
         <>
           <div className="reveal" data-ok={graded.correct} data-testid="reveal">
-            <b>{graded.correct ? "✓ 对了" : "✗ 错了"}</b>
+            <b>{graded.correct ? tr("✓ Correct", "✓ 对了") : tr("✗ Wrong", "✗ 错了")}</b>
             <p>
-              正确答案：{graded.expected}
-              {isNumber && q.tolerance > 0 && `（±${q.tolerance} 个百分点内都算对）`}
+              {tr("Answer: ", "正确答案：")}{graded.expected}
+              {isNumber && q.tolerance > 0 && tr(` (±${q.tolerance} pts counts)`, `（±${q.tolerance} 个百分点内都算对）`)}
             </p>
             <p>{graded.explain}</p>
           </div>
           <button type="button" className="big-btn" data-testid="next-btn" onClick={next}>
-            {idx + 1 >= qs.length ? "看小结" : "下一题"}
+            {idx + 1 >= qs.length ? tr("See summary", "看小结") : tr("Next", "下一题")}
           </button>
         </>
       )}
