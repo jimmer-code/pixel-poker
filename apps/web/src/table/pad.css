@@ -53,7 +53,8 @@
 
 @media (max-width: 640px) {
   .ap-row { grid-template-columns: repeat(min(var(--n), 4), minmax(0, 1fr)); gap: 6px; }
-  .ap-btn { min-height: 60px; padding: 8px 8px 8px 11px; column-gap: 4px; }
+  /* 手机四个按钮：动作名独占一行，尺度和频率在第二行，不再把「Check」截成「Che…」 */
+  .ap-btn { min-height: 60px; padding: 8px 8px 8px 11px; column-gap: 4px; grid-template-areas: "label label" "detail freq"; }
   .ap-label { font-size: 15px; }
   .ap-detail { font-size: 13px; }
   .ap-freq { font-size: 18px; }
