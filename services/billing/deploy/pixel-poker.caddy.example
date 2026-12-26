@@ -19,7 +19,7 @@ poker.acity.me {
 
   handle {
     root * /opt/pixel-poker/apps/web/dist
-    try_files {path} /index.html
+    try_files {path} {path}.html /index.html
     file_server
   }
 }

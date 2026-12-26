@@ -60,6 +60,7 @@
 .pro-sticky { display: none; }
 .pro-cta:disabled { opacity: 0.5; cursor: not-allowed; }
 .pro-fine { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ivory-4); }
+.pro-fine a { color: var(--ivory-3); text-decoration: underline; text-underline-offset: 2px; }
 .pro-note { margin: 0; font-size: 13px; color: var(--ivory-3); }
 .pro-error { margin: 0; font-size: 13px; color: var(--g-mistake); }
 .pro-ok { margin: 0; font-size: 13px; color: var(--g-best); }

@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1513" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Privacy Policy · Pixel Poker · GTO Study Trainer</title>
+    <meta
+      name="description"
+      content="Privacy Policy for Pixel Poker · GTO Study Trainer. Study data stays in your browser; payments are handled by Creem."
+    />
+    <link rel="stylesheet" href="/src/legal/legal.css" />
+  </head>
+  <body>
+    <div class="legal-shell">
+      <header class="legal-bar">
+        <a class="legal-brand" href="/">← Pixel Poker</a>
+        <nav class="legal-nav" aria-label="Legal documents">
+          <a href="/privacy.html" aria-current="page">Privacy</a>
+          <a href="/terms.html">Terms</a>
+          <a href="/refund.html">Refunds</a>
+        </nav>
+      </header>
+
+      <main class="legal-card">
+        <p class="legal-kicker">Pixel Poker · GTO Study Trainer</p>
+        <h1>Privacy Policy</h1>
+        <p class="legal-meta">
+          <span>Effective date: <time datetime="2026-12-26">2026-12-26</time></span>
+          <a class="legal-lang-link" href="#zh">中文版 ↓</a>
+        </p>
+
+        <section id="en" lang="en">
+          <p class="legal-callout">
+            <strong>Short version:</strong> There are no user accounts, no tracking cookies, and no
+            analytics scripts. Your study progress and GTO solver runs stay in your own browser. The
+            only personal data sent to our server is what is needed to process a Pro Study Pass
+            purchase and validate your license key.
+          </p>
+
+          <h2>1. What stays on your device</h2>
+          <p>
+            Pixel Poker is a mathematical game-theory (GTO) study trainer for Texas Hold&apos;em
+            decisions. All training sessions, practice hands, solver calculations (WebAssembly),
+            mistake notebook entries, leak reports, preferences, and saved hand histories are stored
+            locally in your browser&apos;s <code>localStorage</code>. They are not uploaded to us.
+          </p>
+          <p>
+            If you activate a Pro Study Pass, the app also stores the license key, its last
+            validation response (active flag, tier, plan code, expiry date, masked email, and last
+            check time), and your daily free Spot Trainer count in <code>localStorage</code>.
+            Clearing your browser data removes this local copy; you can re-activate Pro anytime with
+            your original license key.
+          </p>
+
+          <h2>2. What is sent when you buy or activate Pro</h2>
+          <p>
+            The hosted site makes only the following billing API calls (all same-origin under
+            <code>/api</code>):
+          </p>
+          <div class="legal-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Endpoint</th>
+                  <th>Data sent</th>
+                  <th>Purpose</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>GET /api/plans</code></td>
+                  <td>None</td>
+                  <td>Shows available Pro plans and whether checkout is enabled.</td>
+                </tr>
+                <tr>
+                  <td><code>POST /api/checkout</code></td>
+                  <td>Selected plan code and your email address</td>
+                  <td>Creates a hosted checkout session with Creem and tells Creem where to send your receipt/key.</td>
+                </tr>
+                <tr>
+                  <td><code>POST /api/license/activate</code></td>
+                  <td>Your license key</td>
+                  <td>Verifies whether the pass is active. Called when you click Activate and automatically once every 24 hours while online. Returns active status, tier, plan, expiry, and a masked email (for example <code>j***@example.com</code>).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            If the license check cannot reach the server (for example when offline), the app keeps
+            the cached local result so offline study continues to work.
+          </p>
+
+          <h2>3. Payment processing and third parties</h2>
+          <ul>
+            <li>
+              <strong>Creem (merchant of record):</strong> Checkout, payment cards, billing address,
+              taxes/VAT, receipts, and subscription billing are handled directly by Creem on their
+              hosted checkout page. Pixel Poker never receives or stores your card number or full
+              payment credentials.
+            </li>
+            <li>
+              <strong>Resend (transactional email):</strong> When enabled, our billing service sends
+              your Pro license key once via Resend to the email address you provided at checkout.
+            </li>
+          </ul>
+
+          <h2>4. What our billing service stores and logs</h2>
+          <p>
+            When Creem confirms a payment via webhook, our billing service stores the customer email
+            address, plan code, license status, Creem order/subscription/transaction identifiers,
+            expiry timestamp, and a <strong>SHA-256 hash</strong> plus short prefix of your license
+            key in a SQLite database. We do <strong>not</strong> store plaintext license keys, so a
+            lost key cannot be recovered from our database. Server logs mask email addresses and
+            never record plaintext license keys.
+          </p>
+
+          <h2>5. Cookies and tracking</h2>
+          <p>
+            We do not use advertising cookies, cross-site trackers, or third-party analytics. The
+            web server serves standard cross-origin isolation headers required to run the
+            browser-side WebAssembly solver.
+          </p>
+
+          <h2>6. Data retention and your choices</h2>
+          <p>
+            Billing and license records are retained as long as needed to validate your Pro access,
+            prevent fraud/chargebacks, and satisfy tax or accounting obligations. Because study data
+            lives in your browser, you can export or delete it directly by clearing site storage.
+          </p>
+          <p>
+            To request access to or deletion of your billing email record, contact us at
+            <!-- TODO(Jimmy): confirm contact address -->
+            <a href="mailto:support@acity.me">support@acity.me</a>.
+          </p>
+
+          <h2>7. Changes</h2>
+          <p>
+            If this policy changes, we will update this page and change the effective date above.
+          </p>
+        </section>
+
+        <section id="zh" class="legal-zh" lang="zh-CN">
+          <p class="legal-kicker">中文说明</p>
+          <h2>隐私政策</h2>
+          <p class="legal-callout">
+            <strong>一句话总结：</strong>本站没有账号系统、没有追踪 Cookie、没有第三方统计脚本。
+            你的练习进度和 GTO 求解都在你自己的浏览器里完成。唯一发送到我们服务器的信息，
+            是购买 Pro 学习通行证与验证授权码所需的必要数据。
+          </p>
+
+          <h2>1. 仅保存在你设备上的数据</h2>
+          <p>
+            Pixel Poker 是德州扑克博弈论（GTO）数学训练器。所有训练记录、对局复盘、WebAssembly
+            求解计算、错题本、漏洞报告、偏好设置都只保存在你浏览器的 <code>localStorage</code>
+            中，不会上传到我们的服务器。
+          </p>
+          <p>
+            如果你激活了 Pro 学习通行证，浏览器还会保存你的授权码、最近一次校验结果（有效标志、等级、
+            套餐、到期时间、脱敏邮箱、校验时间）以及免费版每日快练计数。清除浏览器数据会删掉本地副本，
+            之后用原授权码重新激活即可。
+          </p>
+
+          <h2>2. 购买或激活 Pro 时发送的数据</h2>
+          <ul>
+            <li><code>GET /api/plans</code>：不发送任何个人数据，仅获取套餐列表与购买开关状态。</li>
+            <li><code>POST /api/checkout</code>：发送所选套餐与你的邮箱，用于向 Creem 创建托管结账会话。</li>
+            <li>
+              <code>POST /api/license/activate</code>：发送你的授权码，在点击激活时以及联网状态下每
+              24 小时自动校验一次通行证是否有效，返回有效标志、等级、套餐、到期时间和脱敏邮箱（如
+              <code>j***@example.com</code>）。离线或请求失败时沿用本地缓存结果。
+            </li>
+          </ul>
+
+          <h2>3. 支付与第三方服务</h2>
+          <ul>
+            <li>
+              <strong>Creem（Merchant of Record / 登记商户）：</strong>支付、银行卡信息、账单地址、
+              税费/VAT、收据和订阅扣费都由 Creem 在其托管结账页面直接处理。Pixel Poker 不会收到或
+              存储你的卡号等支付凭据。
+            </li>
+            <li>
+              <strong>Resend（事务邮件）：</strong>启用邮件发送时，账单服务会通过 Resend 将你的 Pro
+              授权码一次性发送至下单邮箱。
+            </li>
+          </ul>
+
+          <h2>4. 账单服务保存的内容</h2>
+          <p>
+            收到 Creem 的支付确认 webhook 后，账单服务会在 SQLite 中保存客户邮箱、套餐代码、授权状态、
+            Creem 订单/订阅/交易编号、到期时间，以及授权码的 <strong>SHA-256 哈希</strong>与短前缀。
+            服务端<strong>不保存明文授权码</strong>，因此授权码遗失后无法从数据库找回；日志中的邮箱
+            也会做脱敏处理，不记录明文授权码。
+          </p>
+
+          <h2>5. Cookie 与追踪</h2>
+          <p>
+            本站不使用广告 Cookie、跨站追踪器或第三方分析统计。Web 服务器仅下发运行浏览器
+            WebAssembly 求解器所需的跨域隔离响应头。
+          </p>
+
+          <h2>6. 数据保留与联系方式</h2>
+          <p>
+            账单与授权记录仅在校验 Pro 权限、防范欺诈/拒付及履行税务会计义务所需期间保留。
+            本地学习数据可通过清除浏览器站点数据随时删除。如需查询或删除与你邮箱相关的账单记录，
+            请联系：
+            <!-- TODO(Jimmy): confirm contact address -->
+            <a href="mailto:support@acity.me">support@acity.me</a>。
+          </p>
+          <p>如本政策有更新，我们会在此页同步更新生效日期。</p>
+        </section>
+
+        <footer class="legal-foot">
+          <div class="legal-foot-links">
+            <a href="/">Home</a>
+            <a href="/privacy.html">Privacy</a>
+            <a href="/terms.html">Terms</a>
+            <a href="/refund.html">Refunds</a>
+            <!-- TODO(Jimmy): confirm contact address -->
+            <a href="mailto:support@acity.me">support@acity.me</a>
+          </div>
+          <p>
+            Licensed under AGPL-3.0-only —
+            <!-- TODO(Jimmy): set public repo URL (AGPL §13) -->
+            <a data-source-link href="#">source code</a>.
+          </p>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

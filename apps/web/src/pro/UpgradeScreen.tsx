@@ -174,6 +174,13 @@ export function UpgradeScreen({ onExit, checkoutSuccess = false }: Props): React
         )}
 
         <LicenseBox />
+        <footer className="pro-fine">
+          <a href="/privacy.html">{tr("Privacy", "隐私政策")}</a>
+          {" · "}
+          <a href="/terms.html">{tr("Terms", "服务条款")}</a>
+          {" · "}
+          <a href="/refund.html">{tr("Refunds", "退款政策")}</a>
+        </footer>
       </main>
     </div>
   );
@@ -183,10 +190,10 @@ export function UpgradeScreen({ onExit, checkoutSuccess = false }: Props): React
 function TrustRow(): ReactNode {
   return (
     <ul className="pro-trust" data-testid="pro-trust">
-      <li><b>{tr("7-day refund", "7 天无理由退款")}</b><a href="/refund">{tr("Refund policy", "退款政策")}</a></li>
+      <li><b>{tr("7-day refund", "7 天无理由退款")}</b><a href="/refund.html">{tr("Refund policy", "退款政策")}</a></li>
       <li><b>{tr("Secure checkout", "安全支付")}</b><span>{tr("Processed by Creem", "由 Creem 处理")}</span></li>
-      <li><b>{tr("Cancel anytime", "随时取消")}</b><a href="/terms">{tr("Terms", "服务条款")}</a></li>
-      <li><b>{tr("No account needed", "无需注册")}</b><a href="/privacy">{tr("Privacy", "隐私政策")}</a></li>
+      <li><b>{tr("Cancel anytime", "随时取消")}</b><a href="/terms.html">{tr("Terms", "服务条款")}</a></li>
+      <li><b>{tr("No account needed", "无需注册")}</b><a href="/privacy.html">{tr("Privacy", "隐私政策")}</a></li>
     </ul>
   );
 }
