@@ -10,25 +10,51 @@ import type { Card } from "@pp/evaluator";
 import type { Action, HandHistory, Observation, SeatIndex, Street } from "@pp/engine";
 import type { StrategyActionView } from "@pp/coach";
 import type { HandRecord } from "./record";
+import { tr } from "../i18n";
 
-export type GradeZh = "最佳" | "可接受" | "失误" | "大错" | "未评级" | null;
+export type GradeZh = string | null;
 
-/** @pp/explain 的 Grade（best/ok/mistake/blunder）→ 界面中文。 */
+const GRADE_PAIRS: Record<DecisionReview["grade"], readonly [string, string]> = {
+  best: ["Best", "最佳"],
+  ok: ["OK", "可接受"],
+  mistake: ["Mistake", "失误"],
+  blunder: ["Blunder", "大错"],
+  ungraded: ["Not graded", "未评级"],
+};
+
+export function gradeLabel(grade: DecisionReview["grade"]): string {
+  const [en, zh] = GRADE_PAIRS[grade];
+  return tr(en, zh);
+}
+
+/** @pp/explain 的 Grade（best/ok/mistake/blunder/ungraded）→ 当前语言文案。 */
 export const GRADE_ZH: Record<DecisionReview["grade"], Exclude<GradeZh, null>> = {
-  best: "最佳",
-  ok: "可接受",
-  mistake: "失误",
-  blunder: "大错",
-  ungraded: "未评级",
+  get best() { return gradeLabel("best"); },
+  get ok() { return gradeLabel("ok"); },
+  get mistake() { return gradeLabel("mistake"); },
+  get blunder() { return gradeLabel("blunder"); },
+  get ungraded() { return gradeLabel("ungraded"); },
 };
 
 export const STREETS: readonly Street[] = ["preflop", "flop", "turn", "river"];
 
+const STREET_PAIRS: Record<Street, readonly [string, string]> = {
+  preflop: ["Preflop", "翻前"],
+  flop: ["Flop", "翻牌"],
+  turn: ["Turn", "转牌"],
+  river: ["River", "河牌"],
+};
+
+export function streetLabel(street: Street): string {
+  const [en, zh] = STREET_PAIRS[street];
+  return tr(en, zh);
+}
+
 export const STREET_LABEL: Record<Street, string> = {
-  preflop: "翻前",
-  flop: "翻牌",
-  turn: "转牌",
-  river: "河牌",
+  get preflop() { return streetLabel("preflop"); },
+  get flop() { return streetLabel("flop"); },
+  get turn() { return streetLabel("turn"); },
+  get river() { return streetLabel("river"); },
 };
 
 export interface ReplayEvent {
@@ -106,15 +132,15 @@ export interface CounterfactualPoint {
 export function actionLabelOf(action: Action): string {
   switch (action.type) {
     case "fold":
-      return "弃牌";
+      return tr("Fold", "弃牌");
     case "check":
-      return "过牌";
+      return tr("Check", "过牌");
     case "call":
-      return "跟注";
+      return tr("Call", "跟注");
     case "bet":
-      return `下注 ${action.to}`;
+      return tr(`Bet ${action.to}`, `下注 ${action.to}`);
     case "raise":
-      return `加注 ${action.to}`;
+      return tr(`Raise ${action.to}`, `加注 ${action.to}`);
   }
 }
 
@@ -151,7 +177,7 @@ export function buildReplay(record: HandRecord): ReplayModel {
   const decisions: ReplayDecision[] = record.decisions.map((d, index) => {
     const review = reviewOf(d.advice, d.obs, d.action);
     // 混合策略下按 PLAN 6.5.7 显示「最佳」+「混合，正常」；EV 损失由 explainDecision 置 0。
-    const grade: GradeZh = review ? (review.mixed ? "最佳" : GRADE_ZH[review.grade]) : null;
+    const grade: GradeZh = review ? (review.mixed ? GRADE_ZH.best : GRADE_ZH[review.grade]) : null;
     // 没有 EV（L1/L4）时 explainDecision 的 evLossPotPct 为 null → evLossChips 也是 null；
     // 混合策略时它给 0（PLAN 6.5.7：混合内的动作损失按 0 显示）。
     const evLossChips =
@@ -173,7 +199,7 @@ export function buildReplay(record: HandRecord): ReplayModel {
       evLossBb100: review?.evLossBb100 ? review.evLossBb100.value : null,
       numbers: review?.numbers ?? {},
       noAdvice: d.advice === null,
-      note: review ? review.notes.join("；") : d.advice ? "" : "这一步没有建议",
+      note: review ? review.notes.join(tr("; ", "；")) : d.advice ? "" : tr("No advice for this step", "这一步没有建议"),
     };
   });
 
@@ -276,13 +302,13 @@ function resultOf(h: HandHistory, heroSeat: SeatIndex): string {
   const start = h.startingStacks[heroSeat] ?? 0;
   const end = h.finalStacks[heroSeat] ?? start;
   const delta = Math.round(end - start);
-  if (delta === 0) return "这手不输不赢";
-  return delta > 0 ? `你 +${delta}` : `你 ${delta}`;
+  if (delta === 0) return tr("Break-even", "这手不输不赢");
+  return delta > 0 ? tr(`You +${delta}`, `你 +${delta}`) : tr(`You ${delta}`, `你 ${delta}`);
 }
 
 function worstGradeOf(decisions: readonly ReplayDecision[]): GradeZh {
-  const order: Exclude<GradeZh, null>[] = ["大错", "失误", "可接受", "最佳"];
-  for (const g of order) if (decisions.some((d) => d.grade === g)) return g;
+  const order: DecisionReview["grade"][] = ["blunder", "mistake", "ok", "best"];
+  for (const g of order) if (decisions.some((d) => d.grade === GRADE_ZH[g])) return GRADE_ZH[g];
   return null;
 }
 

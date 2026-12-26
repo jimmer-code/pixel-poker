@@ -1,8 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { HandHistory, PublicEvent } from "@pp/engine";
 import type { Advice } from "@pp/advisor";
 import type { SpotStrategy } from "@pp/coach";
-import { buildReplay, actionLabelOf, GRADE_ZH } from "../src/review/replay";
+import { setLocale } from "@pp/i18n";
+import {
+  buildReplay,
+  actionLabelOf,
+  gradeLabel,
+  streetLabel,
+  GRADE_ZH,
+  STREET_LABEL,
+  STREETS,
+} from "../src/review/replay";
 import { ensureExplainData } from "../src/viz/explainData";
 import type { HandRecord } from "../src/review/record";
 
@@ -285,5 +294,72 @@ describe("handSteps（复盘时间轴）", () => {
     expect(end.frame.seats.find((s) => s.seat === 2)!.won).toBe(550);
     // 对手底牌在没摊牌时不出现。
     expect(end.frame.seats.find((s) => s.seat === 1)!.cards).toBeNull();
+  });
+});
+
+describe("review replay labels in English locale (no CJK)", () => {
+  const CJK = /[\u3400-\u9fff]/;
+
+  afterEach(() => {
+    setLocale("zh");
+  });
+
+  it("grade, street, action, result, and no-advice labels contain no CJK", () => {
+    setLocale("en");
+    for (const st of STREETS) {
+      expect(STREET_LABEL[st]).not.toMatch(CJK);
+      expect(streetLabel(st)).toBe(STREET_LABEL[st]);
+    }
+    for (const g of ["best", "ok", "mistake", "blunder", "ungraded"] as const) {
+      expect(GRADE_ZH[g]).not.toMatch(CJK);
+      expect(gradeLabel(g)).toBe(GRADE_ZH[g]);
+    }
+    expect(actionLabelOf({ type: "fold" })).toBe("Fold");
+    expect(actionLabelOf({ type: "check" })).toBe("Check");
+    expect(actionLabelOf({ type: "call" })).toBe("Call");
+    expect(actionLabelOf({ type: "bet", to: 300 })).toBe("Bet 300");
+    expect(actionLabelOf({ type: "raise", to: 900 })).toBe("Raise 900");
+
+    const rec = record();
+    rec.decisions[1] = {
+      ...rec.decisions[1]!,
+      advice: advice(
+        spot(
+          [
+            { action: { kind: "check" }, freq: 0, ev: 60 },
+            { action: { kind: "bet", potPct: 0.66, to: 363 }, freq: 1, ev: 100 },
+          ],
+          550,
+        ),
+      ),
+    };
+    const m = buildReplay(rec);
+    expect(m.resultText).toBe("You +350");
+    expect(m.worstGrade).toBe("Mistake");
+    for (const s of m.streets) {
+      expect(s.label).not.toMatch(CJK);
+      for (const e of s.events) expect(e.text).not.toMatch(CJK);
+      for (const d of s.decisions) {
+        expect(d.actionText).not.toMatch(CJK);
+        if (d.grade) expect(d.grade).not.toMatch(CJK);
+      }
+    }
+
+    const noAdv = record();
+    noAdv.decisions[1] = { ...noAdv.decisions[1]!, advice: null };
+    const m2 = buildReplay(noAdv);
+    expect(m2.streets[1]!.decisions[0]!.note).not.toMatch(CJK);
+  });
+
+  it("handSteps fallback seat name contains no CJK", async () => {
+    setLocale("en");
+    const { handSteps } = await import("../src/review/steps");
+    const r = record();
+    r.decisions = [];
+    r.history.events = r.history.events.filter((e) => e.type !== "hand-start");
+    const hs = handSteps(r);
+    for (const seat of hs.frames[0]!.seats) {
+      expect(seat.name).not.toMatch(CJK);
+    }
   });
 });

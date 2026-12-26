@@ -18,6 +18,7 @@ import {
 } from "./format";
 import { tierNoteFor, type TierBucket } from "./tiers";
 import type { ClassCell, ClassMap } from "./ranges";
+import { tr } from "../i18n";
 
 const GUIDE_KEY = "pp.viz.guide.heatmap.v1";
 
@@ -100,15 +101,18 @@ export function RangeHeatmap({
   return (
     <section className="vz-panel vz-heatmap" data-testid={testid}>
       <div className="vz-panel-head">
-        <b>{title ?? "13×13 范围热力图"}</b>
-        <span className="vz-tag">{mode === "pro" ? "专业" : "简明"}</span>
+        <b>{title ?? tr("13×13 range heatmap", "13×13 范围热力图")}</b>
+        <span className="vz-tag">{mode === "pro" ? tr("Pro", "专业") : tr("Simple", "简明")}</span>
       </div>
 
       {showGuide ? (
         <div className="vz-guide" data-testid="viz-heatmap-guide">
           <span>
-            <b>首次使用：</b>每格是一类起手牌 —— 对角线是对子，右上是同花（s），左下是不同花（o）。
-            颜色和字母一起看：F 弃牌、X 过牌、C 跟注、B 下注、R 加注、A 全下。
+            <b>{tr("First time here:", "首次使用：")}</b>
+            {tr(
+              " Each cell is a starting hand class — pairs on the diagonal, suited (s) above, offsuit (o) below. Read color and letter together: F Fold, X Check, C Call, B Bet, R Raise, A All-in.",
+              "每格是一类起手牌 —— 对角线是对子，右上是同花（s），左下是不同花（o）。颜色和字母一起看：F 弃牌、X 过牌、C 跟注、B 下注、R 加注、A 全下。",
+            )}
           </span>
           <button
             type="button"
@@ -119,7 +123,7 @@ export function RangeHeatmap({
               markGuideSeen();
             }}
           >
-            知道了
+            {tr("Got it", "知道了")}
           </button>
         </div>
       ) : null}
@@ -150,7 +154,7 @@ export function RangeHeatmap({
                   );
                 })}
               </span>
-              <span className="vz-tier-n">{combosText(t.combos)} 组</span>
+              <span className="vz-tier-n">{tr(`${combosText(t.combos)} combos`, `${combosText(t.combos)} 组`)}</span>
             </button>
           ))}
           <p className="vz-note">{tierNoteFor(simpleBuckets)}</p>
@@ -161,16 +165,22 @@ export function RangeHeatmap({
               data-testid="viz-heatmap-to-pro"
               onClick={onShowPro}
             >
-              切到专业看完整 13×13 →
+              {tr("Switch to Pro for full 13×13 →", "切到专业看完整 13×13 →")}
             </button>
           ) : null}
         </div>
       ) : hasStrategy ? (
         <div className="vz-grid-wrap">
-          <div className="vz-grid13" data-testid="viz-grid-13" role="grid" aria-label="13×13 起手牌范围">
+          <div className="vz-grid13" data-testid="viz-grid-13" role="grid" aria-label={tr("13×13 starting hand range", "13×13 起手牌范围")}>
             {HAND_CLASSES.map((hc) => {
               const c = classes.cell(hc);
               const a = dominantActionOf(c.freqs, actions);
+              const cellAria = c.inRange
+                ? tr(
+                    `${hc}, ${actions.map((x, i) => `${actionName(x, bigBlind)} ${pct(c.freqs[i] ?? 0)}`).join(", ")}`,
+                    `${hc}，${actions.map((x, i) => `${actionName(x, bigBlind)} ${pct(c.freqs[i] ?? 0)}`).join("，")}`,
+                  )
+                : tr(`${hc}, out of range`, `${hc}，不在范围`);
               return (
                 <button
                   type="button"
@@ -184,7 +194,7 @@ export function RangeHeatmap({
                   onFocus={() => setHover(hc)}
                   onBlur={() => setHover(null)}
                   onClick={() => setSelected(hc)}
-                  aria-label={`${hc}${c.inRange ? `，${actions.map((x, i) => `${actionName(x, bigBlind)} ${pct(c.freqs[i] ?? 0)}`).join("，")}` : "，不在范围"}`}
+                  aria-label={cellAria}
                 >
                   {c.inRange ? (
                     <span className="vz-gfill">
@@ -203,7 +213,7 @@ export function RangeHeatmap({
                   ) : null}
                   <span className="vz-glabel">{hc}</span>
                   {c.inRange && a ? <span className="vz-gletter">{actionLetter(a.kind)}</span> : null}
-                  {hc === heroClass ? <span className="vz-gme">你</span> : null}
+                  {hc === heroClass ? <span className="vz-gme">{tr("You", "你")}</span> : null}
                 </button>
               );
             })}
@@ -220,10 +230,10 @@ export function RangeHeatmap({
         </div>
       ) : (
         <div className="vz-missing" data-testid="viz-heatmap-missing">
-          <b>这个局面没有完整范围策略（启发式）</b>
-          <p>{missingNote ?? "advisor 没有给出逐组合策略，范围对比仍按双方范围显示。"}</p>
+          <b>{tr("No full range strategy for this spot (heuristic)", "这个局面没有完整范围策略（启发式）")}</b>
+          <p>{missingNote ?? tr("Advisor did not provide per-combo strategies. Range comparison still uses both ranges.", "advisor 没有给出逐组合策略，范围对比仍按双方范围显示。")}</p>
           {classes ? (
-            <div className="vz-grid13 vz-grid13-mono" data-testid="viz-grid-13" role="grid" aria-label="13×13 起手牌范围（只有权重）">
+            <div className="vz-grid13 vz-grid13-mono" data-testid="viz-grid-13" role="grid" aria-label={tr("13×13 starting hand range (weights only)", "13×13 起手牌范围（只有权重）")}>
               {HAND_CLASSES.map((hc) => {
                 const c = classes.cell(hc);
                 const share = c.freqs[0] ?? 0;
@@ -252,7 +262,7 @@ export function RangeHeatmap({
           </span>
         ))}
         <span>
-          <i className="vz-f-out" />不在范围
+          <i className="vz-f-out" />{tr("Out of range", "不在范围")}
         </span>
       </div>
     </section>
@@ -281,11 +291,11 @@ function CellDetail({
         <b>{hc}</b>
         {cell?.inRange ? (
           <span>
-            {combosText(cell.combos)} 组
+            {tr(`${combosText(cell.combos)} combos`, `${combosText(cell.combos)} 组`)}
             {cell.evs ? <>・EV {signedChips(weightedEv(cell.evs, cell.freqs))}</> : null}
           </span>
         ) : (
-          <span className="vz-muted">不在该节点范围</span>
+          <span className="vz-muted">{tr("Out of range at this node", "不在该节点范围")}</span>
         )}
       </div>
       {cell?.inRange ? (
@@ -304,7 +314,7 @@ function CellDetail({
           </div>
           {hasStrategy && cell.combosDetail.length > 0 ? (
             <div className="vz-combo-list" data-testid="viz-combo-list">
-              <span className="vz-muted vz-small">具体组合（同类别不同花色可能不一样）：</span>
+              <span className="vz-muted vz-small">{tr("Combos (different suits in the same class can play differently):", "具体组合（同类别不同花色可能不一样）：")}</span>
               <div className="vz-combos">
                 {cell.combosDetail.map((c) => (
                   <span className="vz-combo" key={c.combo} data-testid={`viz-combo-${c.combo}`}>
@@ -320,7 +330,7 @@ function CellDetail({
           ) : null}
         </>
       ) : (
-        <p className="vz-note">这手牌不在当前节点的范围里（或者已经被牌面挡住）。</p>
+        <p className="vz-note">{tr("This hand is not in the current node's range (or is blocked by the board).", "这手牌不在当前节点的范围里（或者已经被牌面挡住）。")}</p>
       )}
     </div>
   );

@@ -12,6 +12,7 @@ import {
   type Card,
   type HandClass,
 } from "@pp/evaluator";
+import { tr } from "../i18n";
 
 /** 翻后档位（顺序 = 从强到弱）。 */
 export type PostflopTier = "nuts" | "strong" | "topPair" | "pair" | "draw" | "air";
@@ -36,22 +37,47 @@ export const PREFLOP_TIERS: readonly PreflopTier[] = [
   "weak",
 ];
 
-export const TIER_LABEL: Record<TierKey, string> = {
-  nuts: "超强牌",
-  strong: "强牌",
-  topPair: "顶对",
-  pair: "中对及以下",
-  draw: "听牌",
-  air: "空气",
-  premium: "超强牌",
-  medium: "中等牌",
-  marginal: "边缘牌",
-  weak: "弱牌",
+const TIER_LABEL_PAIRS: Record<TierKey, readonly [string, string]> = {
+  nuts: ["Very strong", "超强牌"],
+  strong: ["Strong", "强牌"],
+  topPair: ["Top pair", "顶对"],
+  pair: ["Middle pair & below", "中对及以下"],
+  draw: ["Draw", "听牌"],
+  air: ["Air", "空气"],
+  premium: ["Premium", "超强牌"],
+  medium: ["Medium", "中等牌"],
+  marginal: ["Marginal", "边缘牌"],
+  weak: ["Weak", "弱牌"],
 };
+
+export function tierLabel(key: TierKey): string {
+  const [en, zh] = TIER_LABEL_PAIRS[key];
+  return tr(en, zh);
+}
+
+/** 档位标签（按当前语言动态读取，支持运行时切换）。 */
+export const TIER_LABEL: Record<TierKey, string> = {
+  get nuts() { return tierLabel("nuts"); },
+  get strong() { return tierLabel("strong"); },
+  get topPair() { return tierLabel("topPair"); },
+  get pair() { return tierLabel("pair"); },
+  get draw() { return tierLabel("draw"); },
+  get air() { return tierLabel("air"); },
+  get premium() { return tierLabel("premium"); },
+  get medium() { return tierLabel("medium"); },
+  get marginal() { return tierLabel("marginal"); },
+  get weak() { return tierLabel("weak"); },
+};
+
+const TIER_NOTE_EN =
+  "Made hands are grouped by @pp/evaluator hand category: straight or better = Very strong, trips / two pair = Strong, one pair split into Top pair (incl. overpairs) and Middle pair & below; unpaired hands with a flush or straight draw = Draw, everything else = Air.";
 
 /** 档位口径说明（界面角标/提示用）。 */
 export const TIER_NOTE =
   "成手牌按 @pp/evaluator 的牌型分档：顺子及以上=超强牌，三条/两对=强牌，一对拆成顶对（含超对）和对中及以下；还没成牌但有同花/顺子听牌=听牌，其余=空气。";
+
+const PREFLOP_TIER_NOTE_EN =
+  "No community cards yet preflop: hands are grouped by equity vs a random hand (≥70% Premium, ≥62% Strong, ≥55% Medium, ≥47% Marginal, else Weak).";
 
 /** 翻前档位口径。 */
 export const PREFLOP_TIER_NOTE =
@@ -60,7 +86,9 @@ export const PREFLOP_TIER_NOTE =
 /** 按档位桶选口径说明：翻前桶用翻前说明，翻后用牌型说明。 */
 export function tierNoteFor(buckets: readonly { key: TierKey }[]): string {
   const preflopOnly = new Set<string>(["premium", "medium", "marginal", "weak"]);
-  return buckets.some((b) => preflopOnly.has(b.key)) ? PREFLOP_TIER_NOTE : TIER_NOTE;
+  return buckets.some((b) => preflopOnly.has(b.key))
+    ? tr(PREFLOP_TIER_NOTE_EN, PREFLOP_TIER_NOTE)
+    : tr(TIER_NOTE_EN, TIER_NOTE);
 }
 
 /** 翻前权益 → 档位（阈值是经验值；权益由 @pp/evaluator 对随机手牌算出）。 */

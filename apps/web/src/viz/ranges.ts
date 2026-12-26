@@ -16,6 +16,7 @@ import {
 import type { RangeStrategy } from "@pp/advisor";
 import type { StrategyActionView } from "@pp/coach";
 import type { TierEntry } from "./tiers";
+import { tr } from "../i18n";
 
 /** 13×13 网格的一格：某个起手牌类别在当前节点的聚合策略。 */
 export interface ClassCell {
@@ -254,7 +255,7 @@ export async function equityDistribution(
       mean: 0,
       combos: 0,
       samples: 0,
-      method: "对手范围为空，无法计算权益分布。",
+      method: tr("Villain range is empty; cannot compute equity distribution.", "对手范围为空，无法计算权益分布。"),
     };
   }
 
@@ -284,7 +285,10 @@ export async function equityDistribution(
     mean,
     combos: weightSum,
     samples: heroes.length * iterations,
-    method: `对 ${heroes.length} 个组合各抽 ${iterations} 次发完剩余公共牌，用 @pp/evaluator 算对对手范围的胜率，按组合权重放进 20 个 5% 宽的桶。`,
+    method: tr(
+      `Run ${iterations} rollouts per combo across ${heroes.length} combos with @pp/evaluator to compute equity vs villain range, bucketed into 20 × 5% bins.`,
+      `对 ${heroes.length} 个组合各抽 ${iterations} 次发完剩余公共牌，用 @pp/evaluator 算对对手范围的胜率，按组合权重放进 20 个 5% 宽的桶。`,
+    ),
   };
 }
 
