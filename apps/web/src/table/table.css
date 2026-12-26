@@ -133,6 +133,8 @@
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
 }
 .pt-seat.is-hero .pt-ava { color: #1c160a; }
+/* 英文 "You" 三个字母：头像横向撑开成胶囊，小牌桌上 12px 下限也不裁字。 */
+.pt-seat.is-hero .pt-ava { width: auto; min-width: calc(var(--seatw) * 0.26); height: calc(var(--seatw) * 0.26); aspect-ratio: auto; padding-inline: 3px; border-radius: 999px; }
 .pt-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.12; }
 .pt-namerow { display: flex; align-items: center; gap: calc(var(--seatw) * 0.04); min-width: 0; }
 .pt-name { font-size: calc(var(--seatw) * 0.115); color: var(--ivory-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -182,6 +184,8 @@
   z-index: 4;
   animation: pt-pop 180ms var(--ease-out) both;
 }
+/* 有风格角标（左下角）时，动作标签改贴右下角，两者互不遮挡（手机座位窄，12px 下限会撞在一起）。 */
+.pt-act.has-mark { left: auto; right: calc(var(--seatw) * 0.03); translate: 0 78%; }
 .pt-act.a-fold { background: var(--a-fold); }
 .pt-act.a-check, .pt-act.a-call { background: var(--a-call); }
 .pt-act.a-bet, .pt-act.a-raise { background: var(--a-raise); }

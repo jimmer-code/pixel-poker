@@ -96,15 +96,15 @@ templates:
   dr.l1.best: "翻前范围表里 {s:action} 是标准打法（{n:freqHero}）。"
   dr.l1.mixed: "翻前表里这手牌是混合打法（{s:action} 占 {n:freqHero}），这么打没问题。"
   dr.l1.low: "翻前表里 {s:action} 只占 {n:freqHero}：低频打法，更常规的选择是 {s:best}。"
-  dr.l1.zero: "翻前范围里从不 {s:action}（{n:freqHero}），标准打法是 {s:best}。"
+  dr.l1.zero: "翻前范围里从不 {s:action}，标准打法是 {s:best}。"
   dr.nc.best: "求解还没完全收敛，只按频率看：{s:action} 占 {n:freqHero}，是常用打法。"
   dr.nc.mixed: "求解还没完全收敛，只按频率看：这里是混合打法（{s:action} 占 {n:freqHero}），这么打没问题。"
   dr.nc.low: "求解还没完全收敛，只按频率看：{s:action} 只占 {n:freqHero}，更常规的选择是 {s:best}。"
-  dr.nc.zero: "求解还没完全收敛，只按频率看：策略里从不 {s:action}（{n:freqHero}），更常规的选择是 {s:best}。"
+  dr.nc.zero: "求解还没完全收敛，只按频率看：策略里从不 {s:action}，更常规的选择是 {s:best}。"
   dr.l4.best: "启发式建议里 {s:action} 是常用打法（占 {n:freqHero}）。"
   dr.l4.mixed: "启发式建议里这是混合打法（{s:action} 占 {n:freqHero}），这么打没问题。"
   dr.l4.low: "启发式建议里 {s:action} 只占 {n:freqHero}，更常规的选择是 {s:best}。"
-  dr.l4.zero: "启发式建议里从不 {s:action}（{n:freqHero}），更常规的选择是 {s:best}。"
+  dr.l4.zero: "启发式建议里从不 {s:action}，更常规的选择是 {s:best}。"
   dr.l4.fallback: "这个局面不在解库里，不评级、不计 EV，仅供参考经验判断。"
 
 # 局面/位置/类别的中文短语（供 {s:} 参数）。

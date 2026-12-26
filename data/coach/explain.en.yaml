@@ -92,15 +92,15 @@ templates:
   dr.l1.best: "In the preflop chart, {s:action} is the standard play ({n:freqHero})."
   dr.l1.mixed: "This hand mixes in the preflop chart ({s:action} at {n:freqHero}), so this play is fine."
   dr.l1.low: "In the preflop chart, {s:action} is only {n:freqHero}: low-frequency option; {s:best} is more standard."
-  dr.l1.zero: "The preflop range never chooses {s:action} ({n:freqHero}); the standard play is {s:best}."
+  dr.l1.zero: "The preflop range never chooses {s:action}; the standard play is {s:best}."
   dr.nc.best: "The solve hasn't fully converged, going by frequency only: {s:action} is {n:freqHero}, a common play."
   dr.nc.mixed: "The solve hasn't fully converged, going by frequency only: this mixes ({s:action} at {n:freqHero}), so this play is fine."
   dr.nc.low: "The solve hasn't fully converged, going by frequency only: {s:action} is just {n:freqHero}; {s:best} is more standard."
-  dr.nc.zero: "The solve hasn't fully converged, going by frequency only: the strategy never chooses {s:action} ({n:freqHero}); {s:best} is more standard."
+  dr.nc.zero: "The solve hasn't fully converged, going by frequency only: the strategy never chooses {s:action}; {s:best} is more standard."
   dr.l4.best: "Heuristic advice frequently chooses {s:action} ({n:freqHero})."
   dr.l4.mixed: "Heuristic advice mixes here ({s:action} at {n:freqHero}), so this play is fine."
   dr.l4.low: "Heuristic advice only plays {s:action} at {n:freqHero}; {s:best} is more standard."
-  dr.l4.zero: "Heuristic advice never chooses {s:action} ({n:freqHero}); {s:best} is more standard."
+  dr.l4.zero: "Heuristic advice never chooses {s:action}; {s:best} is more standard."
   dr.l4.fallback: "This spot isn't in the solver library — ungraded with no EV calculated, shown as a rule of thumb only."
 
 # Fixed English phrases for {s:} params.
