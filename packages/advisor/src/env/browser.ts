@@ -7,6 +7,7 @@
 //   （相对 @pp/solver 模块 URL），应用需托管该 data 目录；
 // - Worker 里 loadBetTree 同样 fetch data/bet-trees/<name>.yaml；
 // - 缺某个翻牌文件（404）时沿用 advisor 降级逻辑：翻牌 L4、转/河 L3。
+import { tr } from "@pp/i18n";
 import {
   decodeFlopFile,
   loadFlopIndex,
@@ -59,7 +60,7 @@ function makeWorkerSolver(): SolverLike | null {
           worker.onmessage = (e) => {
             if (e.data.error) rej(new Error(e.data.error));
             else if (e.data.result) res(e.data.result);
-            else rej(new Error("solver worker 返回了空消息"));
+            else rej(new Error(tr("solver worker returned an empty message", "solver worker 返回了空消息")));
           };
           worker.postMessage({ input });
         }),
@@ -86,7 +87,12 @@ export function createBrowserAdvisor(opts: BrowserAdvisorOptions): Advisor {
         const rep = representativeOf(flop);
         const res = await fetch(`${base}/${scenarioId}/${rep.flop.join("")}.ppflop`);
         if (!res.ok) {
-          throw new Error(`解库文件缺失 ${scenarioId}/${rep.flop.join("")}.ppflop: HTTP ${res.status}`);
+          throw new Error(
+            tr(
+              `Missing solver file ${scenarioId}/${rep.flop.join("")}.ppflop: HTTP ${res.status}`,
+              `解库文件缺失 ${scenarioId}/${rep.flop.join("")}.ppflop: HTTP ${res.status}`,
+            ),
+          );
         }
         const solution = await decodeFlopFile(new Uint8Array(await res.arrayBuffer()));
         return { exact: rep.exact, flop: rep.flop, solution };

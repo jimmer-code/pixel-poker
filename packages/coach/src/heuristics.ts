@@ -4,6 +4,7 @@
 // 规则写成数据表 data/coach/heuristics.yaml：命中条件 → 频率/阈值调整 + reasonKey。
 // 权益用 @pp/evaluator 的 equityVsRanges（hero 对全部对手范围）。
 import type { Observation } from "@pp/engine";
+import { tr } from "@pp/i18n";
 import {
   equityVsRanges,
   handClassOf,
@@ -621,10 +622,10 @@ export function heuristicSpot(res: HeuristicResult, ctx: { pot: number; bigBlind
   const fallback = res.firedRules.includes("pf-base-fold") && !hasSpecificPreflopRule;
   return spotFromActions("L4", res.actions, ctx, {
     approximations: fallback
-      ? ["启发式", "翻前未覆盖：固定兜底"]
+      ? [tr("Heuristic", "启发式"), tr("Preflop not covered: fixed fallback", "翻前未覆盖：固定兜底")]
       : limped
-        ? ["启发式", "溜入底池启发式表"]
-        : ["启发式"],
+        ? [tr("Heuristic", "启发式"), tr("Limped pot heuristic chart", "溜入底池启发式表")]
+        : [tr("Heuristic", "启发式")],
     ...(fallback ? { fallback: true } : {}),
   });
 }

@@ -212,6 +212,9 @@ describe("tagDecision：翻后", () => {
 
     const mapped = spotFromActions("L3", [{ action: { kind: "bet", to: 50, potPct: 0.5 }, freq: 1, ev: 10 }], { pot: 200, bigBlind: 10 }, { approximations: ["已按 33%/75% 尺度近似"] });
     expect(tagDecision(obs, mapped, CONCEPTS)).toContain("sizing.mapped");
+
+    const mappedEn = spotFromActions("L3", [{ action: { kind: "bet", to: 50, potPct: 0.5 }, freq: 1, ev: 10 }], { pot: 200, bigBlind: 10 }, { approximations: ["Approximated to 33%/75% pot (50%/50% split)"] });
+    expect(tagDecision(obs, mappedEn, CONCEPTS)).toContain("sizing.mapped");
   });
 
   it("不传概念树时返回原始 id（含树里没有的也能发）", () => {

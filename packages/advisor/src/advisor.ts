@@ -183,16 +183,16 @@ async function preflopFallback(
     (id) => id.startsWith("pf-") && !id.startsWith("pf-base-"),
   );
   if (hasSpecificPreflopRule) {
-    notes.push("翻前未覆盖线：L4 翻前启发式");
+    notes.push(tr("Preflop spot not covered: L4 preflop heuristic", "翻前未覆盖线：L4 翻前启发式"));
     const sp = heuristicSpot(l4, ctx);
     return {
       ...sp,
       approximate: true,
-      approximations: [...sp.approximations, "翻前启发式"],
+      approximations: [...sp.approximations, tr("Preflop heuristic", "翻前启发式")],
     };
   }
   if (l4.firedRules.includes("pf-base-fold")) {
-    notes.push("翻前无可用范围表：固定兜底频率");
+    notes.push(tr("No preflop chart available: fixed fallback", "翻前无可用范围表：固定兜底频率"));
     return heuristicSpot(l4, ctx);
   }
   const hole = obs.holeCards!;
@@ -201,17 +201,20 @@ async function preflopFallback(
     for (const s of relaxedSpots(guess)) {
       const sp = spotFromPreflop(s, hole, ctx);
       if (sp) {
-        notes.push("翻前未覆盖线：按最近主线表近似");
+        notes.push(tr("Preflop spot not covered: approximated from closest standard chart", "翻前未覆盖线：按最近主线表近似"));
         return {
           ...sp,
           source: "L4",
           approximate: true,
-          approximations: ["启发式", "翻前未覆盖：按最近主线表近似"],
+          approximations: [
+            tr("Heuristic", "启发式"),
+            tr("Preflop not covered: closest standard chart", "翻前未覆盖：按最近主线表近似"),
+          ],
         };
       }
     }
   }
-  notes.push("翻前无可用范围表：固定兜底频率");
+  notes.push(tr("No preflop chart available: fixed fallback", "翻前无可用范围表：固定兜底频率"));
   return spotFromActions(
     "L4",
     [
@@ -220,7 +223,13 @@ async function preflopFallback(
       { action: { kind: "raise" }, freq: 0.05, ev: null },
     ],
     ctx,
-    { approximations: ["启发式", "翻前未覆盖：固定兜底"], fallback: true },
+    {
+      approximations: [
+        tr("Heuristic", "启发式"),
+        tr("Preflop not covered: fixed fallback", "翻前未覆盖：固定兜底"),
+      ],
+      fallback: true,
+    },
   );
 }
 
@@ -312,12 +321,19 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
   const advise = async (obs: Observation, heroSeat: SeatIndex = obs.seat): Promise<Advice> => {
     const t0 = performance.now();
     if (heroSeat !== obs.seat) {
-      throw new Error("advise: obs 不是 heroSeat 视角（公平性：只评自己这一侧）");
+      throw new Error(
+        tr(
+          "advise: obs is not from heroSeat perspective (fairness: only evaluate hero's side)",
+          "advise: obs 不是 heroSeat 视角（公平性：只评自己这一侧）",
+        ),
+      );
     }
     if (obs.toAct !== heroSeat || !obs.legal) {
-      throw new Error("advise: 当前不是该座位的决策点");
+      throw new Error(tr("advise: not this seat's turn to act", "advise: 当前不是该座位的决策点"));
     }
-    if (!obs.holeCards) throw new Error("advise: 该座位本手无底牌");
+    if (!obs.holeCards) {
+      throw new Error(tr("advise: this seat has no hole cards", "advise: 该座位本手无底牌"));
+    }
     bumpHand(obs.handId);
 
     const track = await trackHand(obs, envFor(await ensureScenarios()));
@@ -340,7 +356,10 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
             approximate: true,
             approximations: [
               ...spot.approximations,
-              "上游缺该线的全下表：频率为查询层合成近似",
+              tr(
+                "All-in chart missing upstream: frequencies are synthesized approximation",
+                "上游缺该线的全下表：频率为查询层合成近似",
+              ),
             ],
           };
         }
@@ -365,13 +384,13 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
         track.node.player === heroSide &&
         track.heroHandName !== null;
       if (!track.headsUp) {
-        notes.push("多人底池：启发式兜底");
+        notes.push(tr("Multiway pot: heuristic fallback", "多人底池：启发式兜底"));
       } else if (!track.scenario) {
-        notes.push("解库未覆盖该线/深度/场景：启发式兜底");
+        notes.push(tr("Spot/stack/scenario not in solver library: heuristic fallback", "解库未覆盖该线/深度/场景：启发式兜底"));
       } else if (obs.street === "flop") {
         if (nodeReady) {
           const approx: string[] = [];
-          if (track.libHit && !track.libHit.exact) approx.push("近似翻牌");
+          if (track.libHit && !track.libHit.exact) approx.push(tr("Approximated flop", "近似翻牌"));
           try {
             spot = spotFromNode(
               scaleNodeToLive(track.node!, obs.bigBlind / 100),
@@ -383,10 +402,10 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
               },
             );
           } catch {
-            notes.push("手牌不在解库范围：启发式兜底");
+            notes.push(tr("Hand not in solved range: heuristic fallback", "手牌不在解库范围：启发式兜底"));
           }
         } else {
-          notes.push("解库树未覆盖当前决策点：启发式兜底");
+          notes.push(tr("Decision point not covered by solver tree: heuristic fallback", "解库树未覆盖当前决策点：启发式兜底"));
         }
       } else if (nodeReady) {
         try {
@@ -395,10 +414,13 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
             approximations: [],
           });
         } catch {
-          notes.push("手牌不在求解范围：启发式兜底");
+          notes.push(tr("Hand not in solved range: heuristic fallback", "手牌不在求解范围：启发式兜底"));
         }
       } else {
-        notes.push(track.solveGated ?? "求解树未覆盖当前决策点：启发式兜底");
+        notes.push(
+          track.solveGated ??
+            tr("Decision point not covered by solve tree: heuristic fallback", "求解树未覆盖当前决策点：启发式兜底"),
+        );
       }
       if (!spot) spot = await l4Postflop(obs, track, ctx);
     }
@@ -423,7 +445,14 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
       });
     }
 
-    if (track.offGtoLine) notes.push("行动线偏离 GTO 主线，范围与频率为近似");
+    if (track.offGtoLine) {
+      notes.push(
+        tr(
+          "Line deviated from GTO tree; ranges and frequencies are approximate",
+          "行动线偏离 GTO 主线，范围与频率为近似",
+        ),
+      );
+    }
     const approximations = dedupe([...spot.approximations, ...notes]);
     const ranges: Record<SeatIndex, WeightedCombo[]> = {};
     for (const [seat, r] of track.ranges) ranges[seat] = r;

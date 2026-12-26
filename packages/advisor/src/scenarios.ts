@@ -1,6 +1,7 @@
 // 翻后场景清单（data/scenarios/6max-100bb.yaml）的加载与匹配。
 // 与 @pp/solver 的 bet-tree 加载同款模式：Node 走 fs，浏览器走 fetch，
 // 测试/Worker 用 registerScenarios 预注册或直接经 deps.scenarios 注入。
+import { tr } from "@pp/i18n";
 import { parse as parseYaml } from "yaml";
 import type { Position6 } from "@pp/strategy";
 import type { ScenarioSpec } from "./types";
@@ -34,7 +35,7 @@ export async function loadScenarios(): Promise<ScenarioSpec[]> {
       text = await readFile(fileURLToPath(url), "utf8");
     } else {
       const res = await fetch(url);
-      if (!res.ok) throw new Error(`fetch scenarios 失败: HTTP ${res.status}`);
+      if (!res.ok) throw new Error(tr(`Failed to fetch scenarios: HTTP ${res.status}`, `fetch scenarios 失败: HTTP ${res.status}`));
       text = await res.text();
     }
     const doc = parseYaml(text) as ScenarioFile;

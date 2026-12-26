@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setLocale } from "@pp/i18n";
 import {
+  actionLabel,
   grade,
   matchPlayerAction,
   OFF_TREE_ALLIN_MAX_POT_RATIO,
@@ -212,6 +213,52 @@ describe("grade：L1 翻前表（无 EV 按频率评级）", () => {
       expect(r.grade).toBe("mistake");
       expect(r.disputed).toBeUndefined();
       expect(r.notes).toEqual([]);
+    });
+
+    it("English locale: actionLabel and grade notes/params contain no CJK", () => {
+      setLocale("en");
+      expect(actionLabel({ kind: "fold" })).toBe("Fold");
+      expect(actionLabel({ kind: "check" })).toBe("Check");
+      expect(actionLabel({ kind: "call" })).toBe("Call");
+      expect(actionLabel({ kind: "allin" })).toBe("All-in");
+      expect(actionLabel({ kind: "bet", potPct: 0.33 })).toBe("Bet 33% pot");
+      expect(actionLabel({ kind: "raise", to: 90 })).toBe("Raise to 90");
+
+      const mappedSpot = spotFromActions(
+        "L3",
+        [
+          { action: { kind: "bet", to: 33, potPct: 0.33 }, freq: 0.5, ev: 10 },
+          { action: { kind: "bet", to: 75, potPct: 0.75 }, freq: 0.5, ev: 12 },
+        ],
+        ctx,
+      );
+      const r = grade(mappedSpot, { kind: "bet", to: 50 }, CFG);
+      expect(r.notes.length).toBeGreaterThan(0);
+      for (const n of r.notes) expect(n).not.toMatch(/[\u3400-\u9fff]/);
+      for (const v of Object.values(r.params)) expect(String(v)).not.toMatch(/[\u3400-\u9fff]/);
+
+      const disputed = spotFromPreflop({ kind: "rfi", hero: "BTN" }, "76s", pctx)!;
+      const dr = grade(disputed, { kind: "raise", to: 25 }, CFG);
+      for (const n of dr.notes) expect(n).not.toMatch(/[\u3400-\u9fff]/);
+      for (const v of Object.values(dr.params)) expect(String(v)).not.toMatch(/[\u3400-\u9fff]/);
+
+      const fb = heuristicSpot(
+        {
+          source: "L4",
+          suggested: { kind: "fold" },
+          actions: [{ action: { kind: "fold" }, freq: 1, ev: null }],
+          freqs: { fold: 1 },
+          reasons: [],
+          firedRules: ["pf-base-fold"],
+          equity: 0,
+          spr: 0,
+        },
+        ctx,
+      );
+      const fr = grade(fb, { kind: "fold" }, CFG);
+      expect(fr.notes.length).toBeGreaterThan(0);
+      for (const n of fr.notes) expect(n).not.toMatch(/[\u3400-\u9fff]/);
+      for (const v of Object.values(fr.params)) expect(String(v)).not.toMatch(/[\u3400-\u9fff]/);
     });
   });
 });
