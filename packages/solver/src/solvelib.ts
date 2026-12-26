@@ -2,6 +2,7 @@
 // gzip("PPFL" + u16 version + u32 headerLen + headerJson + f16 blob)。
 // headerJson 是元信息 + 决策节点元数据树；blob 按文档序为每个 decision 节点存
 // freqs/evs(H×A)+ev(H) 的 f16，EV 以「占有效筹码比例」量化，读回时乘回去。
+import { tr } from "@pp/i18n";
 import type { Card } from "@pp/evaluator";
 import { loadFlopIndex, representativeOf } from "./flops.ts";
 import type { HandStrategy, NodeStrategy, StrategyAction } from "./index";
@@ -117,7 +118,14 @@ async function gunzip(buf: Uint8Array): Promise<Uint8Array> {
   const DS = (globalThis as Record<string, unknown>).DecompressionStream as
     | (new (format: string) => WebCompressionStream)
     | undefined;
-  if (!DS) throw new Error("当前环境不支持 gzip 解压（无 DecompressionStream）");
+  if (!DS) {
+    throw new Error(
+      tr(
+        "This environment does not support gzip decompression (missing DecompressionStream)",
+        "当前环境不支持 gzip 解压（无 DecompressionStream）",
+      ),
+    );
+  }
   const ds = new DS("gzip");
   const writer = ds.writable.getWriter();
   const reader = ds.readable.getReader();
@@ -252,7 +260,7 @@ export async function loadFlopSolution(
   if (opts.baseDir) {
     if (!isNode) {
       const res = await fetch(`${opts.baseDir.replace(/\/$/, "")}/${rel}`);
-      if (!res.ok) throw new Error(`fetch ${rel} 失败: HTTP ${res.status}`);
+      if (!res.ok) throw new Error(tr(`fetch ${rel} failed: HTTP ${res.status}`, `fetch ${rel} 失败: HTTP ${res.status}`));
       bytes = new Uint8Array(await res.arrayBuffer());
     } else {
       const { readFile } = await import("node:fs/promises");
@@ -268,7 +276,7 @@ export async function loadFlopSolution(
       bytes = new Uint8Array(await readFile(fileURLToPath(url)));
     } else {
       const res = await fetch(url);
-      if (!res.ok) throw new Error(`fetch ${rel} 失败: HTTP ${res.status}`);
+      if (!res.ok) throw new Error(tr(`fetch ${rel} failed: HTTP ${res.status}`, `fetch ${rel} 失败: HTTP ${res.status}`));
       bytes = new Uint8Array(await res.arrayBuffer());
     }
   }

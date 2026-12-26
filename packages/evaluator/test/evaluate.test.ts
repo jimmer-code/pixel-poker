@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setLocale } from "@pp/i18n";
 import { compareHands, describeHand, evaluate, type Card } from "../src/index";
 
 const c = (...cards: string[]) => cards as Card[];
@@ -118,6 +119,40 @@ describe("describeHand 中文描述", () => {
   it.each(cases)("%s → %s", (cards, label, category) => {
     const d = describeHand(cards);
     expect(d.label).toBe(label);
+    expect(d.category).toBe(category);
+    expect(d.best5).toHaveLength(5);
+    expect(d.value).toBe(evaluate(cards));
+  });
+});
+
+describe("describeHand English", () => {
+  afterEach(() => {
+    setLocale("zh");
+  });
+
+  const cases: [Card[], string, string][] = [
+    [c("2c", "7d", "9h", "Js", "Kc", "3d", "5s"), "King high", "high-card"],
+    [c("Ah", "Ad", "Ks", "Qc", "Jh", "2s", "3d"), "Pair of Aces", "pair"],
+    [c("As", "Ah", "Kd", "Kc", "Qh", "2s", "3d"), "Two pair, Aces and Kings", "two-pair"],
+    [c("Kd", "Kc", "Js", "Jh", "9d", "2c", "3s"), "Two pair, Kings and Jacks", "two-pair"],
+    [c("Ah", "Ad", "Ac", "Ks", "Qs", "2c", "3d"), "Three of a kind, Aces", "trips"],
+    [c("3s", "4d", "5h", "6c", "7s", "Kc", "Qd"), "Straight, Three to Seven", "straight"],
+    [c("5s", "6d", "7h", "8c", "9s", "2c", "3d"), "Straight, Five to Nine", "straight"],
+    [c("2s", "3d", "4h", "5c", "As", "Kc", "Qd"), "Straight, Ace to Five", "straight"],
+    [c("Ah", "Ks", "Qs", "Js", "Ts", "9c", "8d"), "Straight, Ten to Ace", "straight"],
+    [c("As", "Ks", "9s", "7s", "4s", "2c", "3d"), "Flush, Ace high", "flush"],
+    [c("As", "Ah", "Ac", "Kd", "Kc", "2s", "3d"), "Full house, Aces full of Kings", "full-house"],
+    [c("As", "Ah", "Ac", "Ad", "Ks", "2c", "3d"), "Four of a kind, Aces", "quads"],
+    [c("Ks", "Qs", "Js", "Ts", "9s", "2c", "3d"), "Straight flush, King high", "straight-flush"],
+    [c("2s", "3s", "4s", "5s", "As", "Kc", "Qd"), "Straight flush, Five high", "straight-flush"],
+    [c("As", "Ks", "Qs", "Js", "Ts", "2c", "3d"), "Royal flush", "straight-flush"],
+  ];
+
+  it.each(cases)("%s → %s", (cards, label, category) => {
+    setLocale("en");
+    const d = describeHand(cards);
+    expect(d.label).toBe(label);
+    expect(d.label).not.toMatch(/[\u3400-\u9fff]/);
     expect(d.category).toBe(category);
     expect(d.best5).toHaveLength(5);
     expect(d.value).toBe(evaluate(cards));

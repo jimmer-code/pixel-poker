@@ -3,6 +3,7 @@
 // 求解本体在 solver/core（Rust），原生 CLI 与 WASM 共用同一份实现。
 
 import { parse as parseYaml } from "yaml";
+import { tr } from "@pp/i18n";
 import type { Card } from "@pp/evaluator";
 
 export type BetTreeName = "default" | "lite" | "medium";
@@ -153,7 +154,10 @@ async function ensureWasm(): Promise<WasmApi> {
       mod = (await import(/* @vite-ignore */ wasmJsUrl().href)) as WasmApi;
     } catch (e) {
       throw new Error(
-        `solver wasm 产物缺失，先跑 solver/build.sh 生成 packages/solver/wasm/（${String(e)}）`,
+        tr(
+          `solver wasm artifacts missing; run solver/build.sh to generate packages/solver/wasm/ (${String(e)})`,
+          `solver wasm 产物缺失，先跑 solver/build.sh 生成 packages/solver/wasm/（${String(e)}）`,
+        ),
       );
     }
     if (isNode) {
@@ -185,7 +189,7 @@ export function parseBetTreeYaml(yamlText: string): BetTreeConfig {
   const cfg = parseYaml(yamlText) as BetTreeConfig;
   for (const street of ["flop", "turn", "river"] as const) {
     if (!cfg[street] || typeof cfg[street].bet !== "string") {
-      throw new Error(`bet tree 缺少 ${street}.bet`);
+      throw new Error(tr(`bet tree is missing ${street}.bet`, `bet tree 缺少 ${street}.bet`));
     }
   }
   return cfg;
@@ -210,7 +214,7 @@ export async function loadBetTree(name: BetTreeName): Promise<BetTreeConfig> {
     cfg = parseBetTreeYaml(await readFile(fileURLToPath(url), "utf8"));
   } else {
     const res = await fetch(url);
-    if (!res.ok) throw new Error(`fetch bet tree ${name} 失败: HTTP ${res.status}`);
+    if (!res.ok) throw new Error(tr(`fetch bet tree ${name} failed: HTTP ${res.status}`, `fetch bet tree ${name} 失败: HTTP ${res.status}`));
     cfg = parseBetTreeYaml(await res.text());
   }
   betTreeCache.set(name, cfg);
@@ -242,12 +246,17 @@ export async function startSessionSpec(spec: SolveSpec): Promise<SolverSession> 
   const wasm = await ensureWasm();
   const Ctor = wasm.SolverSession;
   if (!Ctor) {
-    throw new Error("solver wasm 产物过旧：缺 SolverSession，先重跑 pnpm build:solver");
+    throw new Error(
+      tr(
+        "solver wasm artifacts are outdated: missing SolverSession; re-run pnpm build:solver",
+        "solver wasm 产物过旧：缺 SolverSession，先重跑 pnpm build:solver",
+      ),
+    );
   }
   const inner = new Ctor(JSON.stringify(spec));
   let disposed = false;
   const live = () => {
-    if (disposed) throw new Error("solver session 已 dispose");
+    if (disposed) throw new Error(tr("solver session already disposed", "solver session 已 dispose"));
   };
   return {
     step: (iters) => {
