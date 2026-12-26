@@ -10,8 +10,9 @@ import {
   type Difficulty,
   type Persona,
 } from "@pp/bots";
+import { getLocale } from "@pp/i18n";
 import { gtoAdvisorFactory } from "./gto";
-import { lang, tr } from "../i18n";
+import { tr } from "../i18n";
 
 /** 本地对手风格。"gto" 经 createGtoBot + 浏览器端 advisor（T-24）。 */
 export type RosterStyle = "novice" | "gto" | Persona;
@@ -35,26 +36,38 @@ export const ROSTER_STYLES: readonly RosterStyle[] = [
 ];
 
 export const ROSTER_STYLE_LABELS: Record<RosterStyle, string> = {
-  novice: tr("Novice", "新手"),
-  rock: tr("Rock", "岩石"),
-  maniac: tr("Maniac", "疯子"),
-  fish: tr("Fish", "鱼"),
-  reg: tr("Reg", "老手"),
+  get novice() { return tr("Novice", "新手"); },
+  get rock() { return tr("Rock", "岩石"); },
+  get maniac() { return tr("Maniac", "疯子"); },
+  get fish() { return tr("Fish", "鱼"); },
+  get reg() { return tr("Reg", "老手"); },
   gto: "GTO",
 };
 
 export const ROSTER_MODES: { value: RosterMode; label: string; hint: string }[] = [
-  { value: "beginner", label: tr("Beginner table", "新手桌"), hint: tr("5 novices to learn the pace", "5 个新手，先熟悉节奏") },
-  { value: "mixed", label: tr("Mixed table", "混合桌"), hint: tr("One each: rock, maniac, fish, reg, novice", "岩石 / 疯子 / 鱼 / 老手 / 新手 各一") },
-  { value: "custom", label: tr("Custom", "自选"), hint: tr("Pick a style for each of the 5 seats", "5 个座位各选风格，难度统一") },
+  {
+    value: "beginner",
+    get label() { return tr("Beginner table", "新手桌"); },
+    get hint() { return tr("5 novices to learn the pace", "5 个新手，先熟悉节奏"); },
+  },
+  {
+    value: "mixed",
+    get label() { return tr("Mixed table", "混合桌"); },
+    get hint() { return tr("One each: rock, maniac, fish, reg, novice", "岩石 / 疯子 / 鱼 / 老手 / 新手 各一"); },
+  },
+  {
+    value: "custom",
+    get label() { return tr("Custom", "自选"); },
+    get hint() { return tr("Pick a style for each of the 5 seats", "5 个座位各选风格，难度统一"); },
+  },
 ];
 
 export const DIFFICULTIES: readonly Difficulty[] = ["easy", "normal", "hard"];
 
 export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  easy: tr("Easy", "简单"),
-  normal: tr("Normal", "普通"),
-  hard: tr("Hard", "困难"),
+  get easy() { return tr("Easy", "简单"); },
+  get normal() { return tr("Normal", "普通"); },
+  get hard() { return tr("Hard", "困难"); },
 };
 
 /** 混合桌：5 个风格各一，新手坐最后一个座位。 */
@@ -131,7 +144,14 @@ const NICKNAME_POOLS_EN: Record<RosterStyle, readonly string[]> = {
   gto: ["Solver", "Zero", "Kernel", "Vector", "Matrix", "Sigma"],
 };
 
-export const NICKNAME_POOLS: Record<RosterStyle, readonly string[]> = lang === "zh" ? NICKNAME_POOLS_ZH : NICKNAME_POOLS_EN;
+export const NICKNAME_POOLS: Record<RosterStyle, readonly string[]> = {
+  get novice() { return getLocale() === "zh" ? NICKNAME_POOLS_ZH.novice : NICKNAME_POOLS_EN.novice; },
+  get rock() { return getLocale() === "zh" ? NICKNAME_POOLS_ZH.rock : NICKNAME_POOLS_EN.rock; },
+  get maniac() { return getLocale() === "zh" ? NICKNAME_POOLS_ZH.maniac : NICKNAME_POOLS_EN.maniac; },
+  get fish() { return getLocale() === "zh" ? NICKNAME_POOLS_ZH.fish : NICKNAME_POOLS_EN.fish; },
+  get reg() { return getLocale() === "zh" ? NICKNAME_POOLS_ZH.reg : NICKNAME_POOLS_EN.reg; },
+  get gto() { return getLocale() === "zh" ? NICKNAME_POOLS_ZH.gto : NICKNAME_POOLS_EN.gto; },
+};
 
 /** Both languages, so hand records saved in either one still map back to a style. */
 export const ALL_NICKNAME_POOLS: readonly Record<RosterStyle, readonly string[]>[] = [NICKNAME_POOLS_ZH, NICKNAME_POOLS_EN];

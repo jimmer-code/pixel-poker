@@ -28,6 +28,7 @@ import {
   type Rng,
 } from "@pp/evaluator";
 import type { Action, LegalActions, Observation, SeatIndex, Street } from "@pp/engine";
+import { tr } from "@pp/i18n";
 import {
   classifyPreflopSpot,
   getPreflopTable,
@@ -250,7 +251,9 @@ const ALL_PROBS = (raise: number, call: number): Record<Tier, Probs> => ({
 
 export const PERSONAS: Record<Persona, PersonaConfig> = {
   rock: {
-    label: "岩石",
+    get label() {
+      return tr("Rock", "岩石");
+    },
     preflop: {
       // 紧弱：只打最好的牌，开池只留前 ~13%；面对加注轻易不玩
       rfi: { playTopPct: 0.115 },
@@ -312,7 +315,9 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     exploit: 1.0,
   },
   maniac: {
-    label: "疯子",
+    get label() {
+      return tr("Maniac", "疯子");
+    },
     preflop: {
       // 松凶：到处加注，GTO fold 里也挖出大量加注和跟注
       rfi: { foldToRaise: 0.05, foldToCall: 0.04 },
@@ -372,7 +377,9 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     exploit: 0.6,
   },
   fish: {
-    label: "鱼",
+    get label() {
+      return tr("Fish", "鱼");
+    },
     preflop: {
       // 跟注站：什么牌都想看看，但几乎不加注
       rfi: { foldToCall: 0.34, raiseToCall: 0.68, raiseTopPct: 0.05 },
@@ -432,7 +439,9 @@ export const PERSONAS: Record<Persona, PersonaConfig> = {
     exploit: 0.8,
   },
   reg: {
-    label: "老手",
+    get label() {
+      return tr("Reg", "老手");
+    },
     preflop: {
       // 接近 GTO，略多 3bet、跟注范围略收（校准用）
       rfi: { foldToRaise: 0.07 },

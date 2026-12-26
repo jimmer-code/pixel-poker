@@ -4,6 +4,7 @@
 // 与 @pp/coach 的 data.ts 同款模式。
 import { parse as parseYaml } from "yaml";
 import { indexConcepts, loadCoachData, parseConceptsYaml, type ConceptNode } from "@pp/coach";
+import { tr } from "@pp/i18n";
 import {
   PERSONAS,
   type ChapterConfig,
@@ -31,6 +32,20 @@ const isNode = typeof process !== "undefined" && !!process.versions?.node;
 const GRADES = ["best", "ok", "mistake", "blunder"] as const;
 
 // ── 解析与校验（纯函数）────────────────────────────────────
+
+function withLocalizedField<T extends object>(
+  obj: T,
+  key: keyof T,
+  zh: string,
+  en: string | undefined,
+): void {
+  if (en === undefined) return;
+  Object.defineProperty(obj, key, {
+    enumerable: true,
+    configurable: true,
+    get: () => tr(en, zh),
+  });
+}
 
 function num(x: unknown): x is number {
   return typeof x === "number" && Number.isFinite(x);
@@ -67,6 +82,10 @@ export function parseMasteryYaml(text: string): MasteryConfig {
     if (typeof r.id !== "string" || typeof r.label !== "string" || !Array.isArray(r.roots) || r.roots.length === 0) {
       throw new Error("mastery.yaml: each radar group needs id/label/roots");
     }
+    if (r.labelEn !== undefined && typeof r.labelEn !== "string") {
+      throw new Error("mastery.yaml: radar labelEn must be a string");
+    }
+    withLocalizedField(r, "label", r.label, r.labelEn);
   }
   return cfg;
 }
@@ -77,7 +96,12 @@ function checkOpponents(list: unknown, where: string): string[] {
   if (!Array.isArray(list) || list.length === 0) throw new Error(`${where}: opponents must be a non-empty list`);
   for (const p of list) {
     if (typeof p !== "string" || !PERSONA_SET.has(p)) {
-      throw new Error(`${where}: unknown persona "${String(p)}"（合法：${PERSONAS.join("/")}）`);
+      throw new Error(
+        tr(
+          `${where}: unknown persona "${String(p)}" (valid: ${PERSONAS.join("/")})`,
+          `${where}: unknown persona "${String(p)}"（合法：${PERSONAS.join("/")}）`,
+        ),
+      );
     }
   }
   return list as string[];
@@ -118,23 +142,33 @@ export function parseChaptersYaml(text: string): ChapterConfig[] {
     if (raw.passMastery !== undefined && raw.passMastery !== null && !num(raw.passMastery)) {
       throw new Error(`chapters.yaml: chapter ${id} passMastery must be number/null`);
     }
-    out.push({
+    const bossCfg: ChapterConfig["boss"] = {
+      opponents: checkOpponents(boss.opponents, `chapters.yaml ch${id}.boss`),
+      hands: boss.hands,
+      exam: boss.exam === true,
+      ...(boss.description !== undefined ? { description: boss.description } : {}),
+      ...(boss.descriptionEn !== undefined ? { descriptionEn: boss.descriptionEn } : {}),
+    };
+    if (boss.description !== undefined) {
+      withLocalizedField(bossCfg, "description", boss.description, boss.descriptionEn);
+    }
+    const ch: ChapterConfig = {
       id: id as number,
       name: raw.name,
+      ...(raw.nameEn !== undefined ? { nameEn: raw.nameEn } : {}),
       title: raw.title,
+      ...(raw.titleEn !== undefined ? { titleEn: raw.titleEn } : {}),
       skippable: raw.skippable === true,
       concepts: raw.concepts as string[],
       cards: raw.cards as string[],
       drillTypes: raw.drillTypes as string[],
       table: { opponents: checkOpponents(table.opponents, `chapters.yaml ch${id}.table`), trainingDeal: table.trainingDeal },
-      boss: {
-        opponents: checkOpponents(boss.opponents, `chapters.yaml ch${id}.boss`),
-        hands: boss.hands,
-        exam: boss.exam === true,
-        ...(boss.description !== undefined ? { description: boss.description } : {}),
-      },
+      boss: bossCfg,
       passMastery: raw.passMastery ?? null,
-    });
+    };
+    withLocalizedField(ch, "name", raw.name, raw.nameEn);
+    withLocalizedField(ch, "title", raw.title, raw.titleEn);
+    out.push(ch);
   }
   for (let i = 0; i <= 10; i++) {
     if (!seen.has(i)) throw new Error(`chapters.yaml: missing chapter ${i}`);
@@ -171,7 +205,14 @@ async function readKind(kind: CurriculumDataKind): Promise<string> {
     text = await readFile(fileURLToPath(url), "utf8");
   } else {
     const res = await fetch(url);
-    if (!res.ok) throw new Error(`fetch curriculum data ${kind} 失败: HTTP ${res.status}`);
+    if (!res.ok) {
+      throw new Error(
+        tr(
+          `failed to fetch curriculum data ${kind}: HTTP ${res.status}`,
+          `fetch curriculum data ${kind} 失败: HTTP ${res.status}`,
+        ),
+      );
+    }
     text = await res.text();
   }
   cache.set(kind, text);

@@ -11,6 +11,7 @@ import {
   type Rng,
 } from "@pp/evaluator";
 import type { Action, LegalActions, Observation, Street } from "@pp/engine";
+import { tr } from "@pp/i18n";
 import type { Bot, BotDecision } from "./types";
 
 // ---------- 配置 ----------
@@ -525,7 +526,7 @@ export function createNoviceBot(opts?: {
   const cfg = mergeConfig(DEFAULT_NOVICE_CONFIG, opts?.config);
   return {
     kind: "novice",
-    name: opts?.name ?? "新手",
+    name: opts?.name ?? tr("Novice", "新手"),
     decide: (obs, rng) => decide(obs, cfg, rng),
   };
 }

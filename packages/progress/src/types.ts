@@ -109,6 +109,7 @@ export interface GraduationConfig {
 export interface RadarGroupConfig {
   id: string;
   label: string;
+  labelEn?: string;
   roots: string[];
 }
 
@@ -154,12 +155,15 @@ export interface BossConfig {
   /** true = 毕业考试章：通关条件看 graduation 累计而不是 bossWon 标记。 */
   exam: boolean;
   description?: string;
+  descriptionEn?: string;
 }
 
 export interface ChapterConfig {
   id: number;
   name: string;
+  nameEn?: string;
   title: string;
+  titleEn?: string;
   /** 入门测验可跳过的章（第 0 章）。 */
   skippable: boolean;
   /** 本章考察的概念 id（含子孙聚合）。 */
