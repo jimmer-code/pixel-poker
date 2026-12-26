@@ -39,3 +39,8 @@
 .dl-grid .dl-wide { grid-column: 1 / -1; }
 .dl-grid .dl-wide dd { font-family: var(--font-ui); font-size: 17px; }
 @media (max-width: 520px) { .dl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 快练额度用完：先给免费的路，再给 Pro */
+.quota-daily { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 460px; padding: 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); color: var(--ivory-3); font-size: 13.5px; }
+.quota-daily b { color: var(--ivory); font-size: 17px; }
+.quota-daily .btn { margin-top: 8px; padding: 0 22px; }

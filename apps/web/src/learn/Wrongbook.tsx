@@ -34,6 +34,8 @@ export interface WrongbookProps {
   onReview: (item: WrongItem, live: LiveDrill, result: GradeResult) => ReviewOutcome | null;
   /** T-37 接快练；没有接线时实战错题仍展示，但不显示按钮。 */
   onPracticeSpots?: (spotIds: string[]) => void;
+  /** 免费版：只读预览前 N 条（看得到错在哪，重练要 Pro；P1-11）。 */
+  preview?: number;
 }
 
 interface TableWrong {
@@ -52,7 +54,9 @@ interface ReviewSession {
   error: string | null;
 }
 
-export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: WrongbookProps): ReactNode {
+export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots: practice, preview }: WrongbookProps): ReactNode {
+  const readOnly = preview !== undefined;
+  const onPracticeSpots = readOnly ? undefined : practice;
   const [session, setSession] = useState<ReviewSession | null>(null);
   const [tableWrong, setTableWrong] = useState<TableWrong[]>([]);
   const now = Date.now();
@@ -236,6 +240,8 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
 
   // ── 列表：实战错题画成迷你牌桌，训练题错题是一行一题 ─────────────────
   const tableDue = tableWrong.filter((row) => row.dueAt <= now).length;
+  const tableShown = readOnly ? tableWrong.slice(0, preview) : tableWrong;
+  const itemsShown = readOnly ? items.slice(0, Math.max(0, preview - tableShown.length)) : items;
   return (
     <div className="wb" data-testid="wrongbook">
       <header className="wb-head">
@@ -249,7 +255,7 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
             {tr("Re-drill all", "全部再做一遍")}
           </button>
         ) : null}
-        {items.length > 0 ? (
+        {items.length > 0 && !readOnly ? (
           <button type="button" className="ap-chip is-on" data-testid="review-start" onClick={startReview}>
             {due.length > 0 ? tr(`Review drills (${due.length})`, `复习训练题（${due.length}）`) : tr("Review drills early", "提前复习训练题")}
           </button>
@@ -264,11 +270,11 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
         </div>
       ) : null}
 
-      {tableWrong.length > 0 ? (
+      {tableShown.length > 0 ? (
         <section className="wb-sec" data-testid="table-wrongbook">
           <h3>{tr("Mistakes from the table", "牌桌上的错题")}</h3>
           <div className="thumbs">
-            {tableWrong.map(({ log, spot, dueAt }) => {
+            {tableShown.map(({ log, spot, dueAt }) => {
               const isDue = dueAt <= now;
               return (
                 <button
@@ -296,11 +302,11 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
         </section>
       ) : null}
 
-      {items.length > 0 ? (
+      {itemsShown.length > 0 ? (
         <section className="wb-sec">
           <h3>{tr("Drills", "训练题")}</h3>
           <ul className="wb-list">
-            {items.map((item) => {
+            {itemsShown.map((item) => {
               const isDue = item.dueAt <= now;
               return (
                 <li key={item.id} className="wb-row" data-testid={`wrong-item-${item.id}`}>
@@ -311,9 +317,11 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots }: Wrong
                       {isDue ? tr("Due", "待复习") : tr(`Next ${dueText(item.dueAt, now)}`, `下次 ${dueText(item.dueAt, now)}`)} · {tr(`reviewed ${item.reps}×`, `复习过 ${item.reps} 次`)} · {tr("added ", "加入 ")}{shortDate(item.addedAt)}
                     </small>
                   </span>
-                  <button type="button" className="ap-chip" data-testid={`review-item-${item.id}`} onClick={() => openItem(item, [item])}>
-                    {isDue ? tr("Review", "复习") : tr("Review early", "提前复习")}
-                  </button>
+                  {readOnly ? null : (
+                    <button type="button" className="ap-chip" data-testid={`review-item-${item.id}`} onClick={() => openItem(item, [item])}>
+                      {isDue ? tr("Review", "复习") : tr("Review early", "提前复习")}
+                    </button>
+                  )}
                 </li>
               );
             })}

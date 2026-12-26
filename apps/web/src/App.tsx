@@ -149,7 +149,7 @@ export function App() {
       ) : screen === "daily" ? (
         <DailyScreen onExit={() => setScreen("menu")} onOpenSettings={() => setSettingsOpen(true)} />
       ) : screen === "practice" ? (
-        <PracticeScreen focusConceptIds={practiceFocusIds} spotIds={practiceSpotIds} onExit={() => setScreen("menu")} />
+        <PracticeScreen focusConceptIds={practiceFocusIds} spotIds={practiceSpotIds} onExit={() => setScreen("menu")} onDaily={() => setScreen("daily")} />
       ) : screen === "online" ? (
         <OnlineScreen onExit={() => setScreen("menu")} />
       ) : screen === "upgrade" ? (

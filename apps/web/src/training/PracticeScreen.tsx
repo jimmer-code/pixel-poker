@@ -12,10 +12,12 @@ export interface PracticeScreenProps {
   focusConceptIds?: string[];
   spotIds?: string[];
   onExit: () => void;
+  /** 免费题用完时，引导去每日挑战（永久免费）继续练（P1-10）。 */
+  onDaily?: () => void;
 }
 
 /** 首页快练与错题重练共用的出题外壳。免费版每天（UTC）限 FREE_SPOTS_PER_DAY 题。 */
-export function PracticeScreen({ focusConceptIds = [], spotIds = [], onExit }: PracticeScreenProps): ReactNode {
+export function PracticeScreen({ focusConceptIds = [], spotIds = [], onExit, onDaily }: PracticeScreenProps): ReactNode {
   const [spots, setSpots] = useState<TrainingSpot[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const license = useLicense();
@@ -52,6 +54,14 @@ export function PracticeScreen({ focusConceptIds = [], spotIds = [], onExit }: P
           <span className="bar-title">{title}</span>
         </header>
         <div className="center-note" data-testid="practice-quota">
+          {onDaily ? (
+            <section className="quota-daily">
+              <span className="eyebrow">{tr("Keep studying for free", "免费继续练")}</span>
+              <b>{tr("The Daily GTO Challenge is always free", "每日 GTO 挑战永久免费")}</b>
+              <span>{tr("Review your mistakes, 20 spots and 30 hands. No daily cap.", "错题回顾、20 道快练、30 手实战，不受每日题数限制。")}</span>
+              <button type="button" className="btn btn-primary" data-testid="quota-open-daily" onClick={onDaily}>{tr("Open Daily Challenge", "去做每日挑战")}</button>
+            </section>
+          ) : null}
           <ProLock
             testId="spot-quota-lock"
             title={tr(`You've used today's ${FREE_SPOTS_PER_DAY} free spots`, `今天的 ${FREE_SPOTS_PER_DAY} 道免费题已用完`)}

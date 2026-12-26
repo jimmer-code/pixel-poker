@@ -38,6 +38,9 @@ export interface SpotSummary {
     grade: Grade;
     evLossBb: number | null;
     evLossPotPct: number | null;
+    /** 你点的动作和 GTO 最常选的动作（小结卡片上一行字说清错在哪，P1-9）。 */
+    heroLabel: string;
+    bestLabel: string;
   }[];
 }
 
@@ -74,8 +77,19 @@ function summaryFrom(spots: readonly TrainingSpot[], results: readonly { spot: T
       grade: item.review.grade,
       evLossBb: item.review.evLossBb100 ? item.review.evLossBb100.value / 100 : null,
       evLossPotPct: item.review.evLossPotPct?.value ?? null,
+      heroLabel: item.review.heroAction.label,
+      bestLabel: item.review.bestLabel,
     }));
   return { answered: results.length, total: spots.length, skipped, best: count("best"), acceptable: count("ok"), mistakes: count("mistake"), blunders: count("blunder"), totalEvLossBb, totalEvLossPotPct, worst };
+}
+
+/** "As","Kd" → "AKo"；对子 "QQ"；同花 "76s"。 */
+function handName(cards: readonly string[]): string {
+  const order = "23456789TJQKA";
+  const [a, b] = [...cards].sort((x, y) => order.indexOf(y[0]!) - order.indexOf(x[0]!));
+  if (!a || !b) return "";
+  if (a[0] === b[0]) return `${a[0]}${b[0]}`;
+  return `${a[0]}${b[0]}${a[1] === b[1] ? "s" : "o"}`;
 }
 
 function gradeRank(grade: Grade): number {
@@ -356,15 +370,26 @@ function SummaryView({ summary, grades, onReplay }: { summary: SpotSummary; grad
         <div className="st-sum-worst">
           <h3>{tr("Take another look at these", "再看一遍这几题")}</h3>
           <div className="thumbs">
-            {summary.worst.map((item) => (
-              <button type="button" key={item.spot.id} className="thumb" onClick={() => onReplay(item.spot.id)}>
-                <span className="pt-stage thumb-stage"><PokerTable frame={frameFromObservation(item.spot.obs)} shape="wide" mini collapseFolded /></span>
-                <span className="thumb-meta">
-                  <span className={`badge g-${item.grade}`}>{GRADE_TEXT[item.grade]}</span>
-                  {item.evLossBb !== null && item.evLossBb > 0 ? <span className="thumb-loss">−{item.evLossBb.toFixed(2)}bb</span> : null}
-                </span>
-              </button>
-            ))}
+            {summary.worst.map((item) => {
+              const frame = frameFromObservation(item.spot.obs);
+              const cards = item.spot.obs.holeCards;
+              return (
+                <button type="button" key={item.spot.id} className="thumb st-worst" data-testid="summary-worst" onClick={() => onReplay(item.spot.id)}>
+                  <span className="pt-stage thumb-stage"><PokerTable frame={frame} shape="wide" mini collapseFolded /></span>
+                  <span className="thumb-meta">
+                    <span className={`badge g-${item.grade}`}>{GRADE_TEXT[item.grade]}</span>
+                    <span className="st-worst-spot">{[frame.positionBySeat[frame.heroSeat], cards ? handName(cards) : null].filter(Boolean).join(" · ")}</span>
+                    <span className="sp" />
+                    {item.evLossBb !== null && item.evLossBb > 0 ? <span className="thumb-loss">−{item.evLossBb.toFixed(2)}bb</span> : null}
+                  </span>
+                  <span className="st-worst-line">
+                    <span>{tr("You", "你")}: <b>{item.heroLabel}</b></span>
+                    <span>GTO: <b>{item.bestLabel}</b></span>
+                    <span className="st-worst-go">{tr("Redo →", "重做 →")}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       ) : (

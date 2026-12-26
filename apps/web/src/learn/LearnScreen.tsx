@@ -331,9 +331,12 @@ export function LearnScreen({ onExit, initialTab = "arena", onPracticeSpots }: L
               <Arena state={state} ctx={ctx} mode={meta.mode} rng={rngRef.current} e2e={E2E && seed !== null} onResult={handleResult} />
             ) : null}
             {tab === "wrongbook" && !pro ? (
+              <Wrongbook state={state} mode={meta.mode} e2e={E2E && seed !== null} onReview={handleReview} preview={3} />
+            ) : null}
+            {tab === "wrongbook" && !pro ? (
               <ProLock
                 testId="wrongbook-lock"
-                title={tr("Mistake Notebook is part of Pro", "错题本是 Pro 功能")}
+                title={tr("Re-drilling mistakes is part of Pro", "错题重练是 Pro 功能")}
                 detail={tr(
                   `Every spot you miss is saved here${due > 0 ? ` (${due} due now)` : ""}. Pro schedules spaced reviews so each mistake comes back until you get it right.`,
                   `你做错的局面都保存在这里${due > 0 ? `（现在有 ${due} 题到期）` : ""}。Pro 按间隔复习安排重练，直到你做对为止。`,

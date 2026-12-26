@@ -73,3 +73,7 @@
 /* 触控目标 ≥ 44px */
 .cz-seg button { min-height: 44px; }
 .cz-why > .cz-link { min-height: 44px; }
+
+/* 失误后的 Pro 价值提示：安静的一行，不打断 */
+.cz-nudge { display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px dashed var(--line-2); font-size: 12.5px; color: var(--ivory-3); }
+.cz-nudge .cz-chip { flex: none; color: var(--brass); border-color: var(--brass-soft); }

@@ -9,3 +9,10 @@
 .st-sum-loss b { font-family: var(--font-num); font-size: 18px; color: var(--ivory); }
 .st-sum-worst { width: 100%; max-width: 980px; display: flex; flex-direction: column; gap: 12px; }
 .st-sum-worst h3 { margin: 0; font-size: 16px; }
+
+/* 小结里的「再看一遍」卡片：局面 + 一行字（你选的 / GTO 选的），点开重做（P1-9） */
+.st-worst-spot { font-family: var(--font-num); font-weight: 700; font-size: 15px; letter-spacing: 0.04em; color: var(--ivory); }
+.st-worst-line { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 12px 12px; font-size: 13px; color: var(--ivory-3); }
+.st-worst-line b { color: var(--ivory); font-weight: 600; }
+.st-worst-go { margin-left: auto; color: var(--brass); font-weight: 600; }
+.st-sum-big b { background: var(--brass-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }

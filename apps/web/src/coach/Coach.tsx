@@ -6,6 +6,8 @@ import type { DecisionReview, Explanation, Ledger, NumberRef, TextSeg } from "@p
 import type { CoachMode } from "../settings";
 import { GRADE_TEXT } from "../table/PokerTable";
 import { tr } from "../i18n";
+import { useLicense } from "../pro/license";
+import { openUpgrade } from "../pro/ProLock";
 import "./coach.css";
 
 const KIND_COLOR: Record<ActionKind, string> = {
@@ -109,6 +111,19 @@ export function Coach({ explanation, review, pending, error, hidden, guess, mode
   );
 }
 
+/** 免费用户刚犯了 ≥1bb 的错：这是 Pro 最有用的时刻，给一句价值提示（P1-13），不弹窗。 */
+function ProNudge({ review }: { review: DecisionReview }) {
+  const { pro } = useLicense();
+  const lossBb = review.evLossBb100 ? review.evLossBb100.value / 100 : 0;
+  if (pro || review.mixed || (review.grade !== "mistake" && review.grade !== "blunder") || lossBb < 1) return null;
+  return (
+    <div className="cz-nudge" data-testid="pro-nudge">
+      <span>{tr("Pro saves this hand to your Mistake Notebook and brings it back in 7 days.", "Pro 会把这手放进错题本，7 天后提醒你重练。")}</span>
+      <button type="button" className="cz-chip" onClick={openUpgrade}>{tr("See Pro", "看看 Pro")}</button>
+    </div>
+  );
+}
+
 function SourceTag({ explanation }: { explanation: Explanation }) {
   return (
     <span className={`cz-source${explanation.source === "L4" ? " is-heuristic" : ""}`} data-testid="hud-source" data-layer={explanation.source} title={explanation.approximations.join(tr("; ", "；"))}>
@@ -127,6 +142,7 @@ function ReviewLine({ review, onNumber, onTerm }: { review: DecisionReview; onNu
         {review.mixed ? <span className="cz-mixed">{tr("Mixed spot, fine", "混合，正常")}</span> : null}
       </div>
       <p className="cz-review-reason">{renderSegs(review.reason, review.numbers, onNumber, onTerm)}</p>
+      <ProNudge review={review} />
       {review.evLossBb100 && !review.mixed && review.evLossBb100.value > 0 ? (
         <p className="cz-review-loss">
           {tr("Costs about", "相当于每 100 手多输")}{" "}
