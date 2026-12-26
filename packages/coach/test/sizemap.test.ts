@@ -1,5 +1,6 @@
 // 伪谐波尺度映射的边界与性质测试（Ganzfried & Sandholm, IJCAI 2013）。
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setLocale } from "@pp/i18n";
 import { abstractSizesOf, mapBetSize } from "../src/index";
 
 describe("mapBetSize", () => {
@@ -73,6 +74,20 @@ describe("mapBetSize", () => {
   it("sizes 乱序也能用（内部排序）", () => {
     const m = mapBetSize(0.5, [1.5, 0.33, 0.75]);
     expect(m.mapped).toEqual([0.33, 0.75]);
+  });
+
+  describe("English locale", () => {
+    afterEach(() => setLocale("zh"));
+
+    it("notes contain no CJK across low, high, and split mappings", () => {
+      setLocale("en");
+      for (const x of [0.1, 0.5, 5]) {
+        const m = mapBetSize(x, sizes);
+        expect(m.approximated).toBe(true);
+        expect(m.note).toContain("Approximated to");
+        expect(m.note).not.toMatch(/[\u3400-\u9fff]/);
+      }
+    });
   });
 });
 

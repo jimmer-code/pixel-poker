@@ -10,6 +10,8 @@
 // 性质：w(A)/(1+A) + w(B)/(1+B) = 1/(1+x)。1/(1+x) 正是对手面对 x 尺度时的 MDF，
 // 所以映射在期望意义下保持防守频率不变；且 w(A) 单调递减、在 A 处为 1、在 B 处为 0。
 
+import { tr } from "@pp/i18n";
+
 /** mapBetSize 的输出。 */
 export interface SizeMapping {
   /** 映射到的抽象尺度（升序；精确命中或钳到边界时只有 1 个）。 */
@@ -65,7 +67,10 @@ export function mapBetSize(
       mapped: [lo],
       weights: [1],
       approximated: true,
-      note: `已按 ${pctText(lo)} 尺度近似（实际 ${pctText(x)} 低于抽象下限）`,
+      note: tr(
+        `Approximated to ${pctText(lo)} pot (actual ${pctText(x)} below min size)`,
+        `已按 ${pctText(lo)} 尺度近似（实际 ${pctText(x)} 低于抽象下限）`,
+      ),
     };
   }
   if (x > hi) {
@@ -73,12 +78,20 @@ export function mapBetSize(
       mapped: [hi],
       weights: [1],
       approximated: true,
-      note: `已按 ${pctText(hi)} 尺度近似（实际 ${pctText(x)} 高于抽象上限）`,
+      note: tr(
+        `Approximated to ${pctText(hi)} pot (actual ${pctText(x)} above max size)`,
+        `已按 ${pctText(hi)} 尺度近似（实际 ${pctText(x)} 高于抽象上限）`,
+      ),
     };
   }
   if (s.length === 1) {
     // 只有一个尺度时上面的分支已经覆盖（x≠s[0] 必然 < 或 > 它）
-    return { mapped: [lo], weights: [1], approximated: true, note: `已按 ${pctText(lo)} 尺度近似` };
+    return {
+      mapped: [lo],
+      weights: [1],
+      approximated: true,
+      note: tr(`Approximated to ${pctText(lo)} pot`, `已按 ${pctText(lo)} 尺度近似`),
+    };
   }
   // 找相邻两个尺度 A < x < B
   let i = 0;
@@ -92,7 +105,10 @@ export function mapBetSize(
     mapped: [A, B],
     weights: [wA, wB],
     approximated: true,
-    note: `已按 ${pctText(A)}/${pctText(B)} 尺度近似（权重 ${w(wA)}/${w(wB)}）`,
+    note: tr(
+      `Approximated to ${pctText(A)}/${pctText(B)} pot (${w(wA)}/${w(wB)} split)`,
+      `已按 ${pctText(A)}/${pctText(B)} 尺度近似（权重 ${w(wA)}/${w(wB)}）`,
+    ),
   };
 }
 

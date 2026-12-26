@@ -22,6 +22,7 @@
 // - 组合不在解面的 hands 里（范围比解面宽）：保留原权重，记近似说明。
 // - 某一动作对全部组合频率都是 0：说明该动作在 GTO 里从不发生 → 不收窄、记偏离。
 import type { Observation, PublicEvent, SeatIndex, Street } from "@pp/engine";
+import { tr } from "@pp/i18n";
 import {
   rankIndex,
   SUITS,
@@ -440,7 +441,7 @@ function findComboIdx(
 function actionLabel(e: ActionEvent): string {
   const t = e.action.type;
   const amt = "to" in e.action ? ` ${e.action.to}` : "";
-  return `${e.seat} 号位${t}${amt}`;
+  return tr(`Seat ${e.seat} ${t}${amt}`, `${e.seat} 号位${t}${amt}`);
 }
 
 /** 事件动作 → 树节点动作下标（含尺度映射近似说明）；找不到返回 null。 */
@@ -486,7 +487,14 @@ function matchNodeAction(
     pick = cands[ci >= 0 ? ci : 0]!;
     if (m.approximated) note = `${actionLabel(e)} ${m.note}`;
   }
-  if (pick.kind !== a.type) note = note ?? `${actionLabel(e)} 按 ${pick.kind} 近似`;
+  if (pick.kind !== a.type) {
+    note =
+      note ??
+      tr(
+        `${actionLabel(e)} approximated as ${pick.kind}`,
+        `${actionLabel(e)} 按 ${pick.kind} 近似`,
+      );
+  }
   return { idx: pick.i, note };
 }
 
@@ -639,7 +647,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       } catch {
         // 该翻牌没有解：本街不收窄（只扣公共牌阻断），但场景仍有效，
         // 转/河继续用 L3 实时求解（范围是翻前口径，记近似说明）。
-        note("翻牌未求解，范围未按翻牌行动收窄");
+        note(tr("Flop not solved; ranges not narrowed on flop action", "翻牌未求解，范围未按翻牌行动收窄"));
         libHit = null;
         return;
       }
@@ -656,7 +664,14 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       nodeSuit = "rep";
       if (node.kind !== "decision") node = null;
       else nodeIdx = handIndex(node);
-      if (!libHit.exact) note("近似翻牌（映射到最近的代表翻牌）");
+      if (!libHit.exact) {
+        note(
+          tr(
+            "Approximated flop (mapped to closest representative flop)",
+            "近似翻牌（映射到最近的代表翻牌）",
+          ),
+        );
+      }
       return;
     }
 
@@ -670,12 +685,12 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       ensureCombo(heroSeat === oopSeat ? oopRange : ipRange, obs.holeCards, 0.02);
     }
     if (oopRange.size === 0 || ipRange.size === 0) {
-      solveGated = "追踪范围为空，无法求解";
+      solveGated = tr("Tracked range is empty; cannot solve", "追踪范围为空，无法求解");
       return;
     }
     const eff = Math.min(snap.stacks[oopSeat!] ?? 0, snap.stacks[ipSeat!] ?? 0);
     if (eff <= 0) {
-      solveGated = "有效筹码为 0";
+      solveGated = tr("Effective stack is 0", "有效筹码为 0");
       return;
     }
     const oopStr = rangeToCombosString([...oopRange.values()]);
@@ -734,8 +749,11 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       est = await estimate(input);
     }
     if (est > env.limits.maxMemoryBytes || combosTotal > env.limits.maxCombosTotal) {
-      solveGated = `预估内存 ${Math.round(est / 1048576)}MB / 组合 ${combosTotal} 超上限`;
-      note("L3 超内存门禁，降级");
+      solveGated = tr(
+        `Estimated memory ${Math.round(est / 1048576)}MB / ${combosTotal} combos exceeds limit`,
+        `预估内存 ${Math.round(est / 1048576)}MB / 组合 ${combosTotal} 超上限`,
+      );
+      note(tr("L3 memory limit reached; fell back", "L3 超内存门禁，降级"));
       return;
     }
     const cacheKey = [
@@ -774,11 +792,18 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
           await entry.waitNext(remaining);
         }
         if (entry.error != null) throw entry.error;
-        if (!entry.session) throw new Error("求解会话未能在预算内建立");
+        if (!entry.session) {
+          throw new Error(tr("Solver session failed to initialize within budget", "求解会话未能在预算内建立"));
+        }
         solve = await entry.session.snapshot();
         if (!entry.status?.converged) {
-          const label = newStreet === "river" ? "河牌" : "转牌";
-          note(`${label}求解未完全收敛（可剥削度 ${solve.exploitabilityPct.toFixed(2)}%）`);
+          const label = newStreet === "river" ? tr("River", "河牌") : tr("Turn", "转牌");
+          note(
+            tr(
+              `${label} solve not fully converged (${solve.exploitabilityPct.toFixed(2)}% exploitability)`,
+              `${label}求解未完全收敛（可剥削度 ${solve.exploitabilityPct.toFixed(2)}%）`,
+            ),
+          );
         }
       } else {
         // 无会话接口的实现（测试假实现等）：一次性求解，沿用求解缓存。
@@ -801,7 +826,8 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
         solve = await p;
       }
     } catch (err) {
-      solveGated = `求解失败：${String(err instanceof Error ? err.message : err)}`;
+      const errMsg = String(err instanceof Error ? err.message : err);
+      solveGated = tr(`Solve failed: ${errMsg}`, `求解失败：${errMsg}`);
       note(solveGated);
       return;
     } finally {
@@ -832,7 +858,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       // （树走完但该街恰好结束——check-check/fold/allin-call——不记。）
       if (depthExhausted) {
         offGtoLine = true;
-        note("超出解库/求解展开深度，本街范围停止收窄");
+        note(tr("Past solver tree depth; stopped narrowing ranges this street", "超出解库/求解展开深度，本街范围停止收窄"));
       }
       return; // 无树可用：范围停在翻前口径
     }
@@ -841,7 +867,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       // 行动方与树不一致（树走岔了），停止本街收窄。
       node = null;
       offGtoLine = true;
-      note("行动方与解树不符，本街范围停止收窄");
+      note(tr("Acting player mismatched solve tree; stopped narrowing ranges this street", "行动方与解树不符，本街范围停止收窄"));
       return;
     }
     const match = matchNodeAction(
@@ -852,7 +878,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
     );
     if (!match) {
       offGtoLine = true;
-      note(`${actionLabel(e)} 不在解树动作里，保留原范围`);
+      note(tr(`${actionLabel(e)} not in solve tree; kept previous range`, `${actionLabel(e)} 不在解树动作里，保留原范围`));
       node = null;
       return;
     }
@@ -869,7 +895,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
     });
     if (!narrowed) {
       offGtoLine = true;
-      note(`${actionLabel(e)} 在解面里频率全为 0，保留原范围`);
+      note(tr(`${actionLabel(e)} has 0% frequency in solve; kept previous range`, `${actionLabel(e)} 在解面里频率全为 0，保留原范围`));
     }
     const child = node.children?.[idx];
     if (child && child.kind === "decision" && child.hands?.length) {
@@ -902,7 +928,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
       lastRaiser = e.seat;
     }
     if (!positions) {
-      note("人数/位置不可用，翻前范围未收窄");
+      note(tr("Table size/positions unavailable; preflop ranges not narrowed", "人数/位置不可用，翻前范围未收窄"));
       priorActs.push(e);
       return;
     }
@@ -925,7 +951,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
         const u = nonFoldUnion(rfi);
         if (u.length > 0) setRange(u);
         offGtoLine = true;
-        note("溜入（limp）不在 GTO 主线，按 RFI 可玩集近似");
+        note(tr("Limp is off the GTO line; approximated with RFI playable range", "溜入（limp）不在 GTO 主线，按 RFI 可玩集近似"));
       } else if (spot) {
         const r = rangeOf(spot, "call");
         if (r.length > 0) {
@@ -934,7 +960,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
           const u = nonFoldUnion(spot);
           if (u.length > 0) setRange(u);
           offGtoLine = true;
-          note("该局面下 call 不在表内，按非弃牌并集近似");
+          note(tr("Call not in chart for this spot; approximated with non-fold union", "该局面下 call 不在表内，按非弃牌并集近似"));
         }
       } else {
         // 冷跟 3bet+：用对首个加注者的 vs-rfi 跟注范围近似。
@@ -950,7 +976,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
         const u = r.length > 0 ? r : nonFoldUnion({ kind: "rfi", hero: positions.get(e.seat)! });
         if (u.length > 0) setRange(u);
         offGtoLine = true;
-        note("冷跟加注不在主线，按 vs-rfi 跟注范围近似");
+        note(tr("Cold-calling a raise is off-tree; approximated with vs-RFI calling range", "冷跟加注不在主线，按 vs-rfi 跟注范围近似"));
       }
     } else {
       // bet/raise（含全下）
@@ -959,7 +985,7 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
         let r = rangeOf(spot, name);
         if (r.length === 0 && name === "allin") {
           r = rangeOf(spot, "raise");
-          if (r.length > 0) note("全下按该局面加注范围近似");
+          if (r.length > 0) note(tr("All-in approximated with raise range for this spot", "全下按该局面加注范围近似"));
         }
         if (r.length > 0) {
           setRange(r);
@@ -970,17 +996,22 @@ export async function trackHand(obs: Observation, env: TrackEnv): Promise<TrackR
             "to" in e.action &&
             Math.abs(e.action.to - table.raiseSizeBb * obs.bigBlind) > 1
           ) {
-            note(`翻前加注尺度偏离表（${e.action.to} vs ${table.raiseSizeBb}bb）`);
+            note(
+              tr(
+                `Preflop raise size differs from chart (${e.action.to} vs ${table.raiseSizeBb}bb)`,
+                `翻前加注尺度偏离表（${e.action.to} vs ${table.raiseSizeBb}bb）`,
+              ),
+            );
           }
         } else {
           const u = nonFoldUnion(spot);
           if (u.length > 0) setRange(u);
           offGtoLine = true;
-          note("该加注动作不在表内，按非弃牌并集近似");
+          note(tr("Raise action not in chart; approximated with non-fold union", "该加注动作不在表内，按非弃牌并集近似"));
         }
       } else {
         offGtoLine = true;
-        note("翻前加注序列超出表覆盖，保留原范围");
+        note(tr("Preflop raise sequence outside chart coverage; kept previous range", "翻前加注序列超出表覆盖，保留原范围"));
       }
     }
     priorActs.push(e);

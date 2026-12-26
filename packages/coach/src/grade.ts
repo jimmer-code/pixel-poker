@@ -37,17 +37,21 @@ export interface GradingConfig {
 export function actionLabel(a: StrategyActionView): string {
   switch (a.kind) {
     case "fold":
-      return "弃牌";
+      return tr("Fold", "弃牌");
     case "check":
-      return "过牌";
+      return tr("Check", "过牌");
     case "call":
-      return "跟注";
+      return tr("Call", "跟注");
     case "allin":
-      return "全下";
+      return tr("All-in", "全下");
     case "bet":
-      return a.potPct !== undefined ? `下注 ${Math.round(a.potPct * 100)}%` : `下注到 ${a.to ?? "?"}`;
+      return a.potPct !== undefined
+        ? tr(`Bet ${Math.round(a.potPct * 100)}% pot`, `下注 ${Math.round(a.potPct * 100)}%`)
+        : tr(`Bet to ${a.to ?? "?"}`, `下注到 ${a.to ?? "?"}`);
     case "raise":
-      return a.potPct !== undefined ? `加注（${Math.round(a.potPct * 100)}% 底池）` : `加注到 ${a.to ?? "?"}`;
+      return a.potPct !== undefined
+        ? tr(`Raise (${Math.round(a.potPct * 100)}% pot)`, `加注（${Math.round(a.potPct * 100)}% 底池）`)
+        : tr(`Raise to ${a.to ?? "?"}`, `加注到 ${a.to ?? "?"}`);
   }
 }
 

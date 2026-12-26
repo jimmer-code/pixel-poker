@@ -221,7 +221,9 @@ export function tagDecision(
     add("heuristic");
     add("multiway.value-up");
   }
-  if (spot?.approximations.some((a) => a.includes("尺度近似"))) add("sizing.mapped");
+  if (spot?.approximations.some((a) => a.includes("尺度近似") || a.includes("Approximated to"))) {
+    add("sizing.mapped");
+  }
 
   return [...tags];
 }

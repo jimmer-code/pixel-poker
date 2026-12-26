@@ -126,10 +126,31 @@ describe("翻前未覆盖 → L4 翻前规则（T-31 返工 1）", () => {
     expect(enAdvice.fallback).toBe(true);
     expect(enAdvice.spot.fallback).toBe(true);
     expect(enAdvice.ruleOfThumb).toContain("solver library");
+    expect(enAdvice.ruleOfThumb).not.toMatch(/[\u3400-\u9fff]/);
+    expect(enAdvice.approximations.length).toBeGreaterThan(0);
+    for (const a of enAdvice.approximations) {
+      expect(a).not.toMatch(/[\u3400-\u9fff]/);
+    }
 
     setLocale("zh");
     const zhAdvice = await createAdvisor(deps).advise(obs);
     expect(zhAdvice.fallback).toBe(true);
     expect(zhAdvice.ruleOfThumb).toContain("解库");
+  });
+
+  it("English locale: preflop heuristic advice approximations contain no CJK", async () => {
+    setLocale("en");
+    let s = startHand(makeTable(), seededRng(1), {
+      deck: buildDeck({ 0: ["7h", "2d"] }),
+    });
+    s = play(s, 3, raise(250));
+    s = play(s, 4, fold);
+    s = play(s, 5, raise(800));
+    const advice = await createAdvisor(deps).advise(obsOf(s, 0));
+    expect(advice.layer).toBe("L4");
+    expect(advice.approximations.length).toBeGreaterThan(0);
+    for (const a of advice.approximations) {
+      expect(a).not.toMatch(/[\u3400-\u9fff]/);
+    }
   });
 });

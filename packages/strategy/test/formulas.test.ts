@@ -1,5 +1,6 @@
 // 教学公式库（PLAN 附录 A）单测：覆盖附录表里的每个例子和公式恒等式。
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setLocale } from "@pp/i18n";
 import * as fc from "fast-check";
 import {
   alpha,
@@ -126,5 +127,22 @@ describe("非法输入抛错", () => {
     expect(() => spr(-1, 60)).toThrow();
     expect(() => spr(300, 0)).toThrow();
     expect(() => evCall(1.1, 100, 50)).toThrow();
+  });
+});
+
+describe("English locale", () => {
+  afterEach(() => setLocale("zh"));
+
+  it("formulas outputs and error messages contain no CJK", () => {
+    setLocale("en");
+    expect(potOdds(100, 50)).toBeCloseTo(0.25, 10);
+    expect(mdf(100, 50)).toBeCloseTo(2 / 3, 3);
+    expect(alpha(100, 50)).toBeCloseTo(1 / 3, 3);
+    try {
+      potOdds(-1, 50);
+      expect.fail("expected throw");
+    } catch (e) {
+      expect(String(e)).not.toMatch(/[\u3400-\u9fff]/);
+    }
   });
 });
