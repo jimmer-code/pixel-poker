@@ -13,6 +13,8 @@ export interface ConceptNode {
   id: string;
   /** 中文名。 */
   name: string;
+  /** 英文名（data/coach/concepts.yaml 的 nameEn 字段）。 */
+  nameEn?: string;
   /** 所属章节（PLAN 6.2 课程大纲 0–10）。 */
   chapter: number;
   /** 父概念 id；章节根节点为 null。 */

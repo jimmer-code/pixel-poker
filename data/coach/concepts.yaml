@@ -1,79 +1,80 @@
-# 概念树（PLAN 6.3）：id / 中文名 / 所属章节（PLAN 6.2 课程大纲 0–10）/ 父节点。
+# 概念树（PLAN 6.3）：id / 中文名 / 英文名（nameEn）/ 所属章节（PLAN 6.2 课程大纲 0–10）/ 父节点。
 # tagDecision 输出的概念 id 必须在本表注册；能力模型按树累积熟练度。
+# i18n 约定：每个概念节点保留 `name`（中文），并配对 `nameEn`（英文），由 parseConceptsYaml 按 locale 选择。
 concepts:
   # —— 第 0 章 新手酒馆 ——
-  - { id: basics, name: 规则与手牌强度, chapter: 0, parent: null }
-  - { id: basics.hand-strength, name: 手牌强度, chapter: 0, parent: basics }
-  - { id: basics.position, name: 位置, chapter: 0, parent: basics }
-  - { id: position.ip, name: 有位置（后行动）, chapter: 0, parent: basics.position }
-  - { id: position.oop, name: 无位置（先行动）, chapter: 0, parent: basics.position }
+  - { id: basics, name: 规则与手牌强度, nameEn: "Rules & hand strength", chapter: 0, parent: null }
+  - { id: basics.hand-strength, name: 手牌强度, nameEn: "Hand strength", chapter: 0, parent: basics }
+  - { id: basics.position, name: 位置, nameEn: "Position", chapter: 0, parent: basics }
+  - { id: position.ip, name: 有位置（后行动）, nameEn: "In position (IP)", chapter: 0, parent: basics.position }
+  - { id: position.oop, name: 无位置（先行动）, nameEn: "Out of position (OOP)", chapter: 0, parent: basics.position }
   # —— 第 1 章 位置小镇：翻前开池 ——
-  - { id: preflop, name: 翻前策略, chapter: 1, parent: null }
-  - { id: preflop.position, name: 位置价值, chapter: 1, parent: preflop }
-  - { id: preflop.rfi, name: 开池加注（RFI）, chapter: 1, parent: preflop }
-  - { id: preflop.rfi.UTG, name: UTG 开池范围, chapter: 1, parent: preflop.rfi }
-  - { id: preflop.rfi.HJ, name: HJ 开池范围, chapter: 1, parent: preflop.rfi }
-  - { id: preflop.rfi.CO, name: CO 开池范围, chapter: 1, parent: preflop.rfi }
-  - { id: preflop.rfi.BTN, name: BTN 开池范围, chapter: 1, parent: preflop.rfi }
-  - { id: preflop.rfi.SB, name: SB 开池范围, chapter: 1, parent: preflop.rfi }
+  - { id: preflop, name: 翻前策略, nameEn: "Preflop strategy", chapter: 1, parent: null }
+  - { id: preflop.position, name: 位置价值, nameEn: "Positional value", chapter: 1, parent: preflop }
+  - { id: preflop.rfi, name: 开池加注（RFI）, nameEn: "Open-raising (RFI)", chapter: 1, parent: preflop }
+  - { id: preflop.rfi.UTG, name: UTG 开池范围, nameEn: "UTG RFI range", chapter: 1, parent: preflop.rfi }
+  - { id: preflop.rfi.HJ, name: HJ 开池范围, nameEn: "HJ RFI range", chapter: 1, parent: preflop.rfi }
+  - { id: preflop.rfi.CO, name: CO 开池范围, nameEn: "CO RFI range", chapter: 1, parent: preflop.rfi }
+  - { id: preflop.rfi.BTN, name: BTN 开池范围, nameEn: "BTN RFI range", chapter: 1, parent: preflop.rfi }
+  - { id: preflop.rfi.SB, name: SB 开池范围, nameEn: "SB RFI range", chapter: 1, parent: preflop.rfi }
   # —— 第 2 章 赔率赌场 ——
-  - { id: odds, name: 赔率与听牌, chapter: 2, parent: null }
-  - { id: odds.outs, name: outs 数牌, chapter: 2, parent: odds }
-  - { id: odds.rule-24, name: 2/4 法则, chapter: 2, parent: odds }
-  - { id: odds.pot-odds, name: 底池赔率, chapter: 2, parent: odds }
-  - { id: odds.implied, name: 隐含赔率, chapter: 2, parent: odds }
-  - { id: draw, name: 听牌, chapter: 2, parent: odds }
-  - { id: draw.flush, name: 同花听牌, chapter: 2, parent: draw }
+  - { id: odds, name: 赔率与听牌, nameEn: "Odds & draws", chapter: 2, parent: null }
+  - { id: odds.outs, name: outs 数牌, nameEn: "Counting outs", chapter: 2, parent: odds }
+  - { id: odds.rule-24, name: 2/4 法则, nameEn: "Rule of 2 and 4", chapter: 2, parent: odds }
+  - { id: odds.pot-odds, name: 底池赔率, nameEn: "Pot odds", chapter: 2, parent: odds }
+  - { id: odds.implied, name: 隐含赔率, nameEn: "Implied odds", chapter: 2, parent: odds }
+  - { id: draw, name: 听牌, nameEn: "Draws", chapter: 2, parent: odds }
+  - { id: draw.flush, name: 同花听牌, nameEn: "Flush draw", chapter: 2, parent: draw }
   # —— 第 3 章 反击竞技场：3bet/4bet/防守 ——
-  - { id: preflop.vs-rfi, name: 面对开池加注, chapter: 3, parent: preflop }
-  - { id: preflop.bb-defense, name: 大盲防守, chapter: 3, parent: preflop.vs-rfi }
-  - { id: preflop.3bet, name: 3bet / 4bet, chapter: 3, parent: preflop }
-  - { id: preflop.vs3bet, name: 面对 3bet, chapter: 3, parent: preflop.3bet }
-  - { id: preflop.4bet, name: 4bet, chapter: 3, parent: preflop.3bet }
-  - { id: preflop.vs4bet, name: 面对 4bet, chapter: 3, parent: preflop.4bet }
-  - { id: preflop.vs5bet, name: 面对 5bet, chapter: 3, parent: preflop.4bet }
+  - { id: preflop.vs-rfi, name: 面对开池加注, nameEn: "Facing an open-raise", chapter: 3, parent: preflop }
+  - { id: preflop.bb-defense, name: 大盲防守, nameEn: "Big blind defense", chapter: 3, parent: preflop.vs-rfi }
+  - { id: preflop.3bet, name: 3bet / 4bet, nameEn: "3-bet / 4-bet", chapter: 3, parent: preflop }
+  - { id: preflop.vs3bet, name: 面对 3bet, nameEn: "Facing a 3-bet", chapter: 3, parent: preflop.3bet }
+  - { id: preflop.4bet, name: 4bet, nameEn: "4-bet", chapter: 3, parent: preflop.3bet }
+  - { id: preflop.vs4bet, name: 面对 4bet, nameEn: "Facing a 4-bet", chapter: 3, parent: preflop.4bet }
+  - { id: preflop.vs5bet, name: 面对 5bet, nameEn: "Facing a 5-bet", chapter: 3, parent: preflop.4bet }
   # —— 第 4 章 范围图书馆 ——
-  - { id: range, name: 范围与权益, chapter: 4, parent: null }
-  - { id: range.equity, name: 权益（equity）, chapter: 4, parent: range }
-  - { id: range.vs-range, name: 范围对范围, chapter: 4, parent: range }
-  - { id: range.realization, name: 权益实现, chapter: 4, parent: range }
-  - { id: range.advantage, name: 范围优势, chapter: 5, parent: range }
-  - { id: range.nut-advantage, name: 坚果优势, chapter: 5, parent: range }
+  - { id: range, name: 范围与权益, nameEn: "Ranges & equity", chapter: 4, parent: null }
+  - { id: range.equity, name: 权益（equity）, nameEn: "Equity", chapter: 4, parent: range }
+  - { id: range.vs-range, name: 范围对范围, nameEn: "Range vs range", chapter: 4, parent: range }
+  - { id: range.realization, name: 权益实现, nameEn: "Equity realization", chapter: 4, parent: range }
+  - { id: range.advantage, name: 范围优势, nameEn: "Range advantage", chapter: 5, parent: range }
+  - { id: range.nut-advantage, name: 坚果优势, nameEn: "Nut advantage", chapter: 5, parent: range }
   # —— 第 5 章 纹理山谷：c-bet 与牌面 ——
-  - { id: flop, name: 翻牌圈打法, chapter: 5, parent: null }
-  - { id: texture, name: 牌面纹理, chapter: 5, parent: flop }
-  - { id: texture.dry, name: 干燥面, chapter: 5, parent: texture }
-  - { id: texture.wet, name: 湿润面, chapter: 5, parent: texture }
-  - { id: texture.paired, name: 对子面, chapter: 5, parent: texture }
-  - { id: texture.monotone, name: 单色面, chapter: 5, parent: texture }
-  - { id: cbet, name: 持续下注（c-bet）, chapter: 5, parent: flop }
-  - { id: flop.cbet, name: 翻牌 c-bet, chapter: 5, parent: cbet }
-  - { id: flop.cbet.dry, name: 干燥面 c-bet, chapter: 5, parent: flop.cbet }
-  - { id: flop.cbet.wet, name: 湿润面 c-bet, chapter: 5, parent: flop.cbet }
-  - { id: flop.vs-cbet, name: 面对 c-bet, chapter: 5, parent: cbet }
+  - { id: flop, name: 翻牌圈打法, nameEn: "Flop play", chapter: 5, parent: null }
+  - { id: texture, name: 牌面纹理, nameEn: "Board texture", chapter: 5, parent: flop }
+  - { id: texture.dry, name: 干燥面, nameEn: "Dry boards", chapter: 5, parent: texture }
+  - { id: texture.wet, name: 湿润面, nameEn: "Wet boards", chapter: 5, parent: texture }
+  - { id: texture.paired, name: 对子面, nameEn: "Paired boards", chapter: 5, parent: texture }
+  - { id: texture.monotone, name: 单色面, nameEn: "Monotone boards", chapter: 5, parent: texture }
+  - { id: cbet, name: 持续下注（c-bet）, nameEn: "Continuation bet (c-bet)", chapter: 5, parent: flop }
+  - { id: flop.cbet, name: 翻牌 c-bet, nameEn: "Flop c-bet", chapter: 5, parent: cbet }
+  - { id: flop.cbet.dry, name: 干燥面 c-bet, nameEn: "Dry-board c-bet", chapter: 5, parent: flop.cbet }
+  - { id: flop.cbet.wet, name: 湿润面 c-bet, nameEn: "Wet-board c-bet", chapter: 5, parent: flop.cbet }
+  - { id: flop.vs-cbet, name: 面对 c-bet, nameEn: "Facing a c-bet", chapter: 5, parent: cbet }
   # —— 第 6 章 尺度工坊：MDF 与下注尺度 ——
-  - { id: mdf, name: 最小防守频率（MDF）, chapter: 6, parent: null }
-  - { id: sizing, name: 下注尺度, chapter: 6, parent: null }
-  - { id: sizing.polarized, name: 极化与线性范围, chapter: 6, parent: sizing }
-  - { id: sizing.mapped, name: 尺度近似（抽象映射）, chapter: 6, parent: sizing }
+  - { id: mdf, name: 最小防守频率（MDF）, nameEn: "Minimum defense frequency (MDF)", chapter: 6, parent: null }
+  - { id: sizing, name: 下注尺度, nameEn: "Bet sizing", chapter: 6, parent: null }
+  - { id: sizing.polarized, name: 极化与线性范围, nameEn: "Polarized vs linear ranges", chapter: 6, parent: sizing }
+  - { id: sizing.mapped, name: 尺度近似（抽象映射）, nameEn: "Size mapping (abstraction)", chapter: 6, parent: sizing }
   # —— 第 7 章 河流之城：转牌河牌 ——
-  - { id: turn, name: 转牌策略, chapter: 7, parent: null }
-  - { id: river, name: 河牌策略, chapter: 7, parent: null }
-  - { id: river.bluffcatch, name: 河牌抓诈, chapter: 7, parent: river }
-  - { id: river.blocker, name: 阻断牌, chapter: 7, parent: river }
-  - { id: river.value-bluff-ratio, name: 价值诈唬比, chapter: 7, parent: river }
-  - { id: check-raise, name: 过牌加注, chapter: 7, parent: river }
+  - { id: turn, name: 转牌策略, nameEn: "Turn play", chapter: 7, parent: null }
+  - { id: river, name: 河牌策略, nameEn: "River play", chapter: 7, parent: null }
+  - { id: river.bluffcatch, name: 河牌抓诈, nameEn: "River bluff-catching", chapter: 7, parent: river }
+  - { id: river.blocker, name: 阻断牌, nameEn: "Blockers", chapter: 7, parent: river }
+  - { id: river.value-bluff-ratio, name: 价值诈唬比, nameEn: "Value-to-bluff ratio", chapter: 7, parent: river }
+  - { id: check-raise, name: 过牌加注, nameEn: "Check-raise", chapter: 7, parent: river }
   # —— 第 8 章 混战码头：多人底池与 SPR ——
-  - { id: multiway, name: 多人底池, chapter: 8, parent: null }
-  - { id: multiway.value-up, name: 多人价值门槛, chapter: 8, parent: multiway }
-  - { id: multiway.spr-low, name: 多人低 SPR, chapter: 8, parent: multiway }
-  - { id: spr, name: SPR（筹码底池比）, chapter: 8, parent: null }
-  - { id: spr.low, name: 低 SPR, chapter: 8, parent: spr }
-  - { id: heuristic, name: 启发式建议（L4）, chapter: 8, parent: multiway }
+  - { id: multiway, name: 多人底池, nameEn: "Multiway pots", chapter: 8, parent: null }
+  - { id: multiway.value-up, name: 多人价值门槛, nameEn: "Multiway value threshold", chapter: 8, parent: multiway }
+  - { id: multiway.spr-low, name: 多人低 SPR, nameEn: "Multiway low SPR", chapter: 8, parent: multiway }
+  - { id: spr, name: SPR（筹码底池比）, nameEn: "SPR (stack-to-pot ratio)", chapter: 8, parent: null }
+  - { id: spr.low, name: 低 SPR, nameEn: "Low SPR", chapter: 8, parent: spr }
+  - { id: heuristic, name: 启发式建议（L4）, nameEn: "Heuristic advice (L4)", chapter: 8, parent: multiway }
   # —— 第 9 章 读心塔：剥削 ——
-  - { id: exploit, name: 剥削, chapter: 9, parent: null }
-  - { id: exploit.player-type, name: 识别对手类型, chapter: 9, parent: exploit }
-  - { id: exploit.deviation, name: 偏离 GTO 的依据, chapter: 9, parent: exploit }
+  - { id: exploit, name: 剥削, nameEn: "Exploitative play", chapter: 9, parent: null }
+  - { id: exploit.player-type, name: 识别对手类型, nameEn: "Player archetypes", chapter: 9, parent: exploit }
+  - { id: exploit.deviation, name: 偏离 GTO 的依据, nameEn: "Deviating from GTO", chapter: 9, parent: exploit }
   # —— 第 10 章 GTO 王座：毕业考试 ——
-  - { id: exam, name: 毕业考试, chapter: 10, parent: null }
-  - { id: ev-loss, name: EV 损失, chapter: 10, parent: exam }
+  - { id: exam, name: 毕业考试, nameEn: "Graduation exam", chapter: 10, parent: null }
+  - { id: ev-loss, name: EV 损失, nameEn: "EV loss", chapter: 10, parent: exam }

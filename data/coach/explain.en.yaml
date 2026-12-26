@@ -1,0 +1,163 @@
+# @pp/explain copy templates (English twin of explain.zh.yaml).
+#
+# Placeholders (same ids and names as explain.zh.yaml):
+#   {n:id}            → numbers[id] (NumberRef, clickable formula in UI)
+#   {s:name}          → text param passed by caller (rendered as text seg)
+#   {t:conceptId|name} → term seg (conceptId must exist in data/coach/concepts.yaml;
+#                        falls back to plain text when not in knownConcepts)
+templates:
+  # ---------- Facing a bet: pot odds -> outs/equity -> verdict ----------
+  fb.pot: "Opponent {s:betVerb} {n:bet} into a pot of {n:pot}."
+  fb.call: "You call {n:call} to win a total pot of {n:potTotal}."
+  fb.odds: "Risking {n:call} to win {n:potTotal}, you break even at {n:need} — that's your {t:odds.pot-odds|pot odds}."
+  fb.outs: "You have {n:outs} outs: {s:outsSummary}, giving {n:outsEq} to improve."
+  fb.outsDirty: "You have {n:outs} outs: {s:outsSummary}, giving {n:outsEq} to improve — {n:dirtyCount} of them ({s:dirtyCards}) pair the board, so discount them."
+  fb.equity: "Your equity against your opponent's range is {n:eqRange}."
+  fb.verdictCall: "{n:eqV} > {n:needS}, so calling is profitable on its own."
+  fb.verdictFold: "{n:eqV} < {n:needS}, so calling loses money — don't force it."
+  fb.raise: "Raising also adds another way to win: your opponent might fold right now."
+
+  # ---------- Proactive bet / check ----------
+  pa.pot: "Pot is {n:pot}. {s:prelude}Action is on you."
+  # Range comparison (5 tiers from compareRanges verdict)
+  pa.rangeAdv: "Comparing range strengths: {n:advHero} of your range is strong or better, versus only {n:advVillain} for your opponent — you have the stronger range."
+  pa.rangeAdvNut: "Comparing range strengths: {n:advHero} of your range is strong or better, versus only {n:advVillain} for your opponent — you have the stronger range and more nuts ({n:advNutsHero} vs {n:advNutsVillain})."
+  pa.rangeSlight: "Comparing range strengths: {n:advHero} of your range is strong or better, versus {n:advVillain} for your opponent — you have slightly more strong hands."
+  pa.rangeEven: "Both ranges match up evenly on this board: {n:advHero} of yours is strong or better, versus {n:advVillain} for your opponent."
+  pa.rangeEvenNut: "Both ranges have a similar share of strong hands, but you hold more nuts ({n:advNutsHero} vs {n:advNutsVillain}) — the nut advantage is yours."
+  pa.rangeVSlight: "Comparing range strengths: {n:advHero} of your range is strong or better, versus {n:advVillain} for your opponent — they have slightly more strong hands."
+  pa.rangeVAdv: "Comparing range strengths: {n:advVillain} of your opponent's range is strong or better, versus only {n:advHero} for you — they have the stronger range."
+  pa.hero: "You have {s:handDesc}, with {n:eqRange} equity against your opponent's range."
+  pa.heroNoEq: "You have {s:handDesc}."
+  # EV comparison: simple gives the gap; pro shows both EVs and explains the baseline
+  pa.evBet: "{s:betLabel} is better — gaining {n:evDiff} chips more than {s:checkLabel} on average."
+  pa.evBetPro: "{s:betLabel} EV is {n:evBet} and {s:checkLabel} EV is {n:evCheck} — {s:betLabel} gains {n:evDiff} chips more on average. EV is the expected share returned from the pot (including chips you put in, so it can exceed the current pot)."
+  pa.evCheck: "{s:checkLabel} is better — gaining {n:evDiff} chips more than {s:betLabel} on average."
+  pa.evCheckPro: "{s:checkLabel} EV is {n:evCheck} and {s:betLabel} EV is {n:evBet} — {s:checkLabel} gains {n:evDiff} chips more on average. EV is the expected share returned from the pot (including chips you put in, so it can exceed the current pot)."
+  pa.evClose: "{s:betLabel} and {s:checkLabel} perform nearly the same (gap of {n:evDiff} chips) — mix them up to stay hard to read."
+  pa.evClosePro: "{s:betLabel} EV ({n:evBet}) and {s:checkLabel} EV ({n:evCheck}) are very close (gap of {n:evDiff} chips) — mix both. EV is the expected share returned from the pot (including chips you put in, so it can exceed the current pot)."
+  pa.bluff: "Your hand rarely wins at showdown, so betting relies on fold equity: you break even if your opponent folds {n:alpha}."
+  pa.freqOnly: "The strategy plays {s:topLabel} at {n:topFreq}."
+  pa.noEv: "This advice comes from solver/chart frequencies without a per-action EV breakdown."
+
+  # ---------- Preflop L1 ----------
+  pf.pos: "You are in {s:pos}, {s:situation}."
+  pf.table.pure: "From {s:tableTitle}: this hand plays {s:topLabel} at {n:freqTop}."
+  pf.table.mixed: "From {s:tableTitle}: this hand plays {s:topLabel} at {n:freqTop} and {s:secondLabel} at {n:freqSecond}."
+  pf.note: "Preflop charts show frequencies, not EV: high frequency means the hand belongs in this position's range, while near 0 means too many players are left to act or it plays too poorly postflop."
+
+  # ---------- L4 heuristic ----------
+  l4.note: "There is no exact solve for this spot ({s:why}), so below is heuristic guidance with no solver numbers."
+  l4.freq: "Heuristic advice leans toward {s:top}."
+  # Limped pot (T-43): {n:limpers} and {s:pos} from engine, {s:why} from phrases.limpWhy.
+  r.l4.limp: "Heuristic: in {s:pos} facing {n:limpers} limper(s) — {s:why}."
+
+  # ---------- Counterfactuals (one line, one variable changed) ----------
+  cf.noDraw: "What if: without the {s:drawLabel} (only {n:cfOuts} outs left), {n:cfEq} < {n:needS} → fold."
+  cf.biggerBet: "What if: if your opponent bets more than {n:cfBet}, calling starts losing money."
+  cf.noFoldEquity: "What if: if your opponent never folds, this bet loses {n:cfBetEvLoss} chips on average — bluffing becomes unprofitable."
+  cf.noFoldEquityPro: "What if: if your opponent never folds, this bet has a net EV of {n:cfBetEv} — bluffing becomes unprofitable."
+  cf.weakerDraw: "What if: with only {n:cfOuts} outs ({n:cfEq} < {n:needS}), this becomes a fold."
+  pf.variant: "What if: for the same ranks ({s:rankText}), {s:otherClass} plays {s:otherDesc} in the chart instead."
+
+  # ---------- One-line reason ----------
+  r.fb.outsCall: "{n:outs} outs give you a better chance to improve than the equity required."
+  r.fb.outsFold: "Your {n:outsEq} chance to improve is below the {n:need} required."
+  r.fb.equityCall: "Your {n:eqRange} equity beats the {n:need} required."
+  r.fb.foldShort: "Your {n:eqRange} equity is below the {n:need} required."
+  r.pa.rangeAdv: "This board favors your range, so bet proactively."
+  r.pa.rangeAdvCheck: "Even with a range advantage, checking gains about {n:evDiff} chips more on average."
+  r.pa.ev: "{s:betLabel} gains about {n:evDiff} chips more than {s:checkLabel} on average."
+  r.pa.evCheck: "{s:checkLabel} gains about {n:evDiff} chips more than {s:betLabel} on average."
+  r.pa.evClose: "{s:betLabel} and {s:checkLabel} perform about the same — mix them."
+  r.pa.freq: "The strategy leans toward {s:top}."
+  r.pf.table: "In the {s:pos} preflop chart, this hand plays {s:topLabel} at {n:freqTop}."
+  r.l4.approx: "Heuristic estimate: {s:why} — no solver numbers shown."
+
+  # ---------- Headline assembly ----------
+  hl.topOnly: "Mainly {s:top}."
+  hl.topSecond: "Mainly {s:top}, {s:second}."
+  hl.even: "Close mix between {s:top} and {s:second}."
+  hl.noFoldTail: " — don't fold"
+
+  # ---------- Post-action review (explainDecision) reason; numbers are {n:} segs ----------
+  # With EV (dr.grade.*):
+  dr.grade.best: "Right play — EV loss is effectively zero ({n:evLossPotPct}, {n:evLossBb})."
+  dr.grade.mixed: "GTO mixes here, with {s:action} at {n:freqHero}: any mixed option grades best, just keep mixing instead of locking into one line."
+  dr.grade.ok: "EV loss is {n:evLossPotPct} ({n:evLossBb}) — acceptable; GTO prefers {s:best} more often."
+  dr.grade.mistake: "EV loss is {n:evLossPotPct} ({n:evLossBb}): the better play here is {s:best}."
+  dr.grade.blunder: "EV loss is {n:evLossPotPct} ({n:evLossBb}): {s:action} is a blunder here — you should {s:best}."
+  dr.grade.offTree: "This all-in size is far larger than the biggest bet in the solver tree, so it cannot be graded accurately (ungraded)."
+  # Without EV (dr.{source}.{best|mixed|low|zero}): L1 preflop chart / L2-L3 non-converged (nc) / L4 heuristic.
+  dr.l1.best: "In the preflop chart, {s:action} is the standard play ({n:freqHero})."
+  dr.l1.mixed: "This hand mixes in the preflop chart ({s:action} at {n:freqHero}), so this play is fine."
+  dr.l1.low: "In the preflop chart, {s:action} is only {n:freqHero}: low-frequency option; {s:best} is more standard."
+  dr.l1.zero: "The preflop range never chooses {s:action} ({n:freqHero}); the standard play is {s:best}."
+  dr.nc.best: "The solve hasn't fully converged, going by frequency only: {s:action} is {n:freqHero}, a common play."
+  dr.nc.mixed: "The solve hasn't fully converged, going by frequency only: this mixes ({s:action} at {n:freqHero}), so this play is fine."
+  dr.nc.low: "The solve hasn't fully converged, going by frequency only: {s:action} is just {n:freqHero}; {s:best} is more standard."
+  dr.nc.zero: "The solve hasn't fully converged, going by frequency only: the strategy never chooses {s:action} ({n:freqHero}); {s:best} is more standard."
+  dr.l4.best: "Heuristic advice frequently chooses {s:action} ({n:freqHero})."
+  dr.l4.mixed: "Heuristic advice mixes here ({s:action} at {n:freqHero}), so this play is fine."
+  dr.l4.low: "Heuristic advice only plays {s:action} at {n:freqHero}; {s:best} is more standard."
+  dr.l4.zero: "Heuristic advice never chooses {s:action} ({n:freqHero}); {s:best} is more standard."
+  dr.l4.fallback: "This spot isn't in the solver library — ungraded with no EV calculated, shown as a rule of thumb only."
+
+# Fixed English phrases for {s:} params.
+phrases:
+  street:
+    preflop: preflop
+    flop: flop
+    turn: turn
+    river: river
+  situation:
+    rfi: "folded to you — open-raise spot"
+    vs-rfi: "facing an open-raise"
+    vs-3bet: "facing a 3-bet after your open"
+    vs-4bet: "facing a 4-bet after your raise"
+    vs-5bet: "facing a 5-bet"
+  aux:
+    occasionally: "occasionally "
+  # Limped pot reasons (T-43)
+  limpWhy:
+    iso: "iso-raise strong hands to drive out weak limpers trying to see a cheap flop and take the initiative"
+    call: "this hand plays well multiway — limp behind to see a cheap flop with good implied odds"
+    fold: "too weak and hard to play postflop — not worth putting more chips in"
+    check: "no extra chips required in the big blind — check and see the flop (BB never folds vs limps)"
+  # Position labels ({s:pos})
+  position:
+    UTG: UTG
+    HJ: HJ
+    CO: CO
+    BTN: BTN
+    SB: SB
+    BB: BB
+  suit:
+    c: clubs
+    d: diamonds
+    h: hearts
+    s: spades
+  category:
+    high-card: high card
+    pair: pair
+    two-pair: two pair
+    trips: trips
+    straight: straight
+    flush: flush
+    full-house: full house
+    quads: quads
+    straight-flush: straight flush
+  tier:
+    nuts: nuts
+    strong: strong hands
+    medium: medium hands
+    draw: draws
+    air: air
+  drawGroup:
+    flush: flush draw
+    straight: straight draw
+    straight-flush: straight-flush draw
+    full-house: full-house draw
+    quads: quads draw
+    trips: trips draw
+    two-pair: two-pair draw
