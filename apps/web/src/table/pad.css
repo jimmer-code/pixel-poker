@@ -63,3 +63,10 @@
   .ap-ev { display: none; }
   .ap-sizer input[type="range"] { flex-basis: 100%; order: 2; }
 }
+
+/* 求解中：>500ms 才出现（TableScreen 控制），频率位置是闪烁骨架 */
+.ap { position: relative; }
+.ap-solving { position: absolute; top: -22px; right: 2px; font-size: 12px; letter-spacing: .04em; color: var(--brass); }
+.ap-skel { display: inline-block; width: 2.4em; height: .9em; border-radius: 4px; background: linear-gradient(90deg, rgba(240,233,218,.08), rgba(240,233,218,.28), rgba(240,233,218,.08)); background-size: 200% 100%; animation: ap-shimmer 1.1s linear infinite; }
+@keyframes ap-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .ap-skel { animation: none; } }

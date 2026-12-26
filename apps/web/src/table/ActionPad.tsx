@@ -61,6 +61,8 @@ export interface ActionPadProps {
   onCustom?: (to: number) => void;
   footer?: ReactNode;
   testId?: string;
+  /** 求解超过 500ms 还没出频率：按钮上显示骨架闪烁，告诉玩家正在算。 */
+  solving?: boolean;
 }
 
 const COLOR: Record<string, string> = {
@@ -82,7 +84,7 @@ function testIdOf(choice: Choice, all: Choice[]): string {
   return i <= 0 ? "btn-raise" : `btn-raise-${i + 1}`;
 }
 
-export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disabled = false, keyboard = true, confirmAllIn = false, sizer, onCustom, footer, testId = "action-pad" }: ActionPadProps) {
+export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disabled = false, keyboard = true, confirmAllIn = false, sizer, onCustom, footer, testId = "action-pad", solving = false }: ActionPadProps) {
   const [armed, setArmed] = useState<string | null>(null);
   const [custom, setCustom] = useState(false);
   const top = reveal ? Math.max(0, ...choices.map((c) => c.freq ?? 0)) : 0;
@@ -125,7 +127,8 @@ export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disable
   });
 
   return (
-    <div className={`ap${reveal ? " is-reveal" : ""}`} data-testid={testId} data-reveal={reveal}>
+    <div className={`ap${reveal ? " is-reveal" : ""}${solving && !reveal ? " is-solving" : ""}`} data-testid={testId} data-reveal={reveal}>
+      {solving && !reveal ? <span className="ap-solving" data-testid="ap-solving" role="status">{tr("Solving…", "求解中…")}</span> : null}
       <div className="ap-row" style={{ ["--n" as string]: String(Math.max(1, choices.length)) }}>
         {choices.map((choice) => {
           const freq = choice.freq ?? 0;
@@ -145,7 +148,7 @@ export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disable
             >
               <span className="ap-fill" style={{ width: reveal && choice.freq !== null ? `${Math.round(freq * 100)}%` : "0%" }} />
               <span className="ap-label">{isArmed ? tr("Confirm all-in", "确认全下") : choice.label}</span>
-              {reveal && choice.freq !== null ? <span className="ap-freq">{Math.round(freq * 100)}%</span> : <span className="ap-key" aria-hidden="true">{KEY_HINT[choice.kind]}</span>}
+              {reveal && choice.freq !== null ? <span className="ap-freq">{Math.round(freq * 100)}%</span> : solving ? <span className="ap-freq ap-skel" aria-hidden="true" /> : <span className="ap-key" aria-hidden="true">{KEY_HINT[choice.kind]}</span>}
               <span className="ap-detail">{detailParts(choice)}</span>
               {reveal && choice.freq !== null && choice.lossBb !== null ? (
                 <span className={`ap-ev${choice.lossBb < 0.005 ? " is-best" : ""}`}>{choice.lossBb < 0.005 ? tr("Top EV", "EV 最高") : `${tr("−", "少赚 ")}${choice.lossBb < 0.1 ? choice.lossBb.toFixed(2) : choice.lossBb.toFixed(1)}bb`}</span>

@@ -103,6 +103,17 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
   }, [frozen, view.handId]);
 
   const currentAssist = view.assistLevel ?? assist;
+  // L3 下求解超过 500ms 才显示「求解中」骨架，快的时候不闪。
+  const solvingNow = view.waitingForHero && view.coachPending === true && currentAssist === "L3";
+  const [slowSolve, setSlowSolve] = useState(false);
+  useEffect(() => {
+    if (!solvingNow) {
+      setSlowSolve(false);
+      return;
+    }
+    const t = setTimeout(() => setSlowSolve(true), 500);
+    return () => clearTimeout(t);
+  }, [solvingNow, decisionKey]);
   const hasFreq = liveChoices.some((c) => c.freq !== null);
   const revealLive = view.waitingForHero && hasFreq && (currentAssist === "L3" || (currentAssist === "L2" && l2Revealed));
 
@@ -186,6 +197,7 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
         pickedKey={showFrozen ? frozen.key : null}
         disabled={!view.waitingForHero || showFrozen}
         confirmAllIn={mode === "mobile"}
+        solving={slowSolve && !showFrozen}
         sizer={sizer}
         onCustom={(to) => {
           const c = ctx ? customChoice(ctx, to) : null;
