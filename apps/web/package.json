@@ -25,7 +25,8 @@
     "@pp/strategy": "workspace:*",
     "marked": "^18.2.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "@pp/i18n": "workspace:*"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.0",

@@ -1,45 +1,18 @@
-// UI language. English is the default; browsers whose language starts with "zh"
-// get Chinese. `?lang=en|zh` overrides and is remembered in localStorage.
-// The language is fixed for the life of the page: switching saves and reloads,
-// so module-level labels and React components read the same value.
+// UI language. `@pp/i18n` resolves it once for the whole page (English by
+// default, Chinese for zh browsers, `?lang=en|zh` overrides). Switching saves
+// and reloads, so module-level labels and React components read the same value.
 
-export type Lang = "en" | "zh";
+import { getLocale, LANG_STORAGE_KEY, tr, type Lang } from "@pp/i18n";
 
-const LANG_KEY = "pixel-poker.lang";
+export { tr, type Lang };
 
-const isLang = (value: unknown): value is Lang => value === "en" || value === "zh";
-
-function resolveLang(): Lang {
-  // Outside a browser (unit tests, build scripts) keep the source language the
-  // existing tests assert on.
-  if (typeof document === "undefined") return "zh";
-  try {
-    const query = new URLSearchParams(globalThis.location?.search ?? "").get("lang");
-    if (isLang(query)) {
-      globalThis.localStorage?.setItem(LANG_KEY, query);
-      return query;
-    }
-    const saved = globalThis.localStorage?.getItem(LANG_KEY);
-    if (isLang(saved)) return saved;
-  } catch {
-    // Private mode without storage: fall through to the browser language.
-  }
-  const browser = globalThis.navigator?.language ?? "";
-  return browser.toLowerCase().startsWith("zh") ? "zh" : "en";
-}
-
-export const lang: Lang = resolveLang();
-
-/** Pick the string for the current language. */
-export function tr(en: string, zh: string): string {
-  return lang === "zh" ? zh : en;
-}
+export const lang: Lang = getLocale();
 
 /** Save the language and reload so every label switches together. */
 export function setLang(next: Lang): void {
   if (next === lang) return;
   try {
-    globalThis.localStorage?.setItem(LANG_KEY, next);
+    globalThis.localStorage?.setItem(LANG_STORAGE_KEY, next);
   } catch {
     // Without storage the query parameter below still carries the choice.
   }

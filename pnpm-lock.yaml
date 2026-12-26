@@ -75,6 +75,9 @@ importers:
       '@pp/explain':
         specifier: workspace:*
         version: link:../../packages/explain
+      '@pp/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@pp/progress':
         specifier: workspace:*
         version: link:../../packages/progress
@@ -136,6 +139,9 @@ importers:
       '@pp/evaluator':
         specifier: workspace:*
         version: link:../evaluator
+      '@pp/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@pp/solver':
         specifier: workspace:*
         version: link:../solver
@@ -160,6 +166,9 @@ importers:
       '@pp/evaluator':
         specifier: workspace:*
         version: link:../evaluator
+      '@pp/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@pp/strategy':
         specifier: workspace:*
         version: link:../strategy
@@ -176,6 +185,9 @@ importers:
       '@pp/evaluator':
         specifier: workspace:*
         version: link:../evaluator
+      '@pp/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@pp/solver':
         specifier: workspace:*
         version: link:../solver
@@ -191,6 +203,9 @@ importers:
       '@pp/evaluator':
         specifier: workspace:*
         version: link:../evaluator
+      '@pp/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@pp/strategy':
         specifier: workspace:*
         version: link:../strategy
@@ -200,12 +215,18 @@ importers:
       '@pp/evaluator':
         specifier: workspace:*
         version: link:../evaluator
+      '@pp/i18n':
+        specifier: workspace:*
+        version: link:../i18n
 
   packages/evaluator:
     dependencies:
       '@pokertools/evaluator':
         specifier: 2.1.0
         version: 2.1.0
+      '@pp/i18n':
+        specifier: workspace:*
+        version: link:../i18n
 
   packages/explain:
     dependencies:
@@ -221,6 +242,9 @@ importers:
       '@pp/evaluator':
         specifier: workspace:*
         version: link:../evaluator
+      '@pp/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@pp/strategy':
         specifier: workspace:*
         version: link:../strategy
@@ -232,11 +256,16 @@ importers:
         specifier: ^4.23.15
         version: 4.23.15
 
+  packages/i18n: {}
+
   packages/progress:
     dependencies:
       '@pp/coach':
         specifier: workspace:*
         version: link:../coach
+      '@pp/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       yaml:
         specifier: ^2.8.0
         version: 2.9.1
@@ -258,6 +287,9 @@ importers:
       '@pp/evaluator':
         specifier: workspace:*
         version: link:../evaluator
+      '@pp/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@pp/strategy':
         specifier: workspace:*
         version: link:../strategy
@@ -273,6 +305,9 @@ importers:
       '@pp/evaluator':
         specifier: workspace:*
         version: link:../evaluator
+      '@pp/i18n':
+        specifier: workspace:*
+        version: link:../i18n
 
 packages:
 

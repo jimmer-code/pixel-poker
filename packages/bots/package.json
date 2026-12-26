@@ -18,7 +18,8 @@
     "@pp/coach": "workspace:*",
     "@pp/engine": "workspace:*",
     "@pp/evaluator": "workspace:*",
-    "@pp/strategy": "workspace:*"
+    "@pp/strategy": "workspace:*",
+    "@pp/i18n": "workspace:*"
   },
   "devDependencies": {
     "tsx": "^4.23.15"

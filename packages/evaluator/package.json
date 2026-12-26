@@ -10,6 +10,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@pokertools/evaluator": "2.1.0"
+    "@pokertools/evaluator": "2.1.0",
+    "@pp/i18n": "workspace:*"
   }
 }

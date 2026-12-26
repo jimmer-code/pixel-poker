@@ -13,6 +13,7 @@
   "dependencies": {
     "@pp/evaluator": "workspace:*",
     "@pp/strategy": "workspace:*",
-    "yaml": "^2.8.0"
+    "yaml": "^2.8.0",
+    "@pp/i18n": "workspace:*"
   }
 }
