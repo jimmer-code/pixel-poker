@@ -202,4 +202,62 @@ describe("explainDecision reason 来源话术与数字段", () => {
     const r = explainDecision(adviceWith({ source: "L1", actions: noEvActions }), obs, call);
     expect(segsToText(r.reason, r.numbers, "pro")).toContain("95.0%");
   });
+
+  it("引擎全下远超解树尺度（无 allin 节点）→ ungraded/off-tree，EV 为 null", () => {
+    const shoveObs: Observation = {
+      ...obs,
+      pot: 240,
+      bigBlind: 10,
+      seats: [
+        { seat: 0, playerId: "p0", name: "P0", stack: 885, committedThisStreet: 0, folded: false, allIn: false, inHand: true },
+        { seat: 1, playerId: "p1", name: "P1", stack: 885, committedThisStreet: 0, folded: false, allIn: false, inHand: true },
+      ],
+      legal: { seat: 0, canFold: false, canCheck: true, callAmount: 0, betRange: { kind: "bet", min: 10, max: 885 } },
+    };
+    const a = adviceWith({
+      source: "L2",
+      pot: 240,
+      bigBlind: 10,
+      actions: [
+        { action: { kind: "check" }, freq: 0.3, ev: 116 },
+        { action: { kind: "bet", to: 79, potPct: 0.33 }, freq: 0.65, ev: 120 },
+        { action: { kind: "bet", to: 180, potPct: 0.75 }, freq: 0.05, ev: 116 },
+      ],
+    });
+    const r = explainDecision(a, shoveObs, { type: "bet", to: 885 });
+    expect(r.grade).toBe("ungraded");
+    expect(r.ungradedReason).toBe("off-tree");
+    expect(r.evLossBb100).toBeNull();
+    expect(r.evLossPotPct).toBeNull();
+    expect(r.mixed).toBe(false);
+    expect(r.numbers["freqHero"]!.value).toBe(0);
+    expect(segsToText(r.reason, r.numbers)).toContain("未评级");
+  });
+
+  it("引擎小额全下在阈值内 → 保持原有评级行为", () => {
+    const shortObs: Observation = {
+      ...obs,
+      pot: 240,
+      bigBlind: 10,
+      seats: [
+        { seat: 0, playerId: "p0", name: "P0", stack: 240, committedThisStreet: 0, folded: false, allIn: false, inHand: true },
+        { seat: 1, playerId: "p1", name: "P1", stack: 240, committedThisStreet: 0, folded: false, allIn: false, inHand: true },
+      ],
+      legal: { seat: 0, canFold: false, canCheck: true, callAmount: 0, betRange: { kind: "bet", min: 10, max: 240 } },
+    };
+    const a = adviceWith({
+      source: "L2",
+      pot: 240,
+      bigBlind: 10,
+      actions: [
+        { action: { kind: "check" }, freq: 0.3, ev: 116 },
+        { action: { kind: "bet", to: 79, potPct: 0.33 }, freq: 0.65, ev: 120 },
+        { action: { kind: "bet", to: 180, potPct: 0.75 }, freq: 0.05, ev: 116 },
+      ],
+    });
+    const r = explainDecision(a, shortObs, { type: "bet", to: 240 });
+    expect(r.grade).toBe("ok");
+    expect(r.ungradedReason).toBeUndefined();
+    expect(r.evLossBb100).not.toBeNull();
+  });
 });

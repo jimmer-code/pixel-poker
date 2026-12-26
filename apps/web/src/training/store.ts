@@ -10,7 +10,7 @@ import {
   wrongItems,
   type ProgressState,
 } from "@pp/progress";
-import { grade, loadCoachData, tagDecision, type GradingConfig } from "@pp/coach";
+import { grade, loadCoachData, tagDecision, type GradingConfig, type PlayerAction } from "@pp/coach";
 import type { Action, Observation, SeatIndex } from "@pp/engine";
 import type { Advice } from "@pp/advisor";
 import type { StrategySource } from "@pp/coach";
@@ -146,8 +146,12 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
   return next;
 }
 
-function actionForCoach(action: Action): { kind: Action["type"]; to?: number } {
-  return action.type === "bet" || action.type === "raise" ? { kind: action.type, to: action.to } : { kind: action.type };
+function actionForCoach(action: Action, obs: Observation): PlayerAction {
+  if (action.type !== "bet" && action.type !== "raise") return { kind: action.type };
+  const me = obs.seats.find((s) => s.seat === obs.seat);
+  const maxTo = obs.legal?.betRange?.max ?? (me ? me.committedThisStreet + me.stack : undefined);
+  const isAllIn = maxTo !== undefined && action.to >= maxTo;
+  return { kind: isAllIn ? "allin" : action.type, to: action.to };
 }
 
 function scoreForGrade(g: DecisionLog["grade"]): number {
@@ -201,7 +205,7 @@ export async function recordDecision(input: {
       console.warn("[training] 点评数据读取失败，使用默认评级", err);
       data = { grading: FALLBACK_GRADING, concepts: [] } as unknown as Awaited<ReturnType<typeof loadCoachData>>;
     }
-    const gr = grade(input.advice.spot, actionForCoach(input.action), data.grading ?? FALLBACK_GRADING);
+    const gr = grade(input.advice.spot, actionForCoach(input.action, input.spot.obs), data.grading ?? FALLBACK_GRADING);
     const conceptIds = [...new Set(tagDecision(input.spot.obs, input.advice.spot, data.concepts))];
     const spot: TrainingSpot = { ...input.spot, conceptIds };
     const log: DecisionLog = {
@@ -234,7 +238,7 @@ export async function recordDecision(input: {
         },
         ctx,
       );
-    } else {
+    } else if (gr.grade !== "ungraded") {
       state = recordDrillResult(
         state,
         {

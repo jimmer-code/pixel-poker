@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { ActionKind } from "@pp/coach";
 import type { DecisionReview, Explanation, Ledger, NumberRef, TextSeg } from "@pp/explain";
 import type { CoachMode } from "../settings";
-import { GRADE_TEXT } from "../table/PokerTable";
+import { gradeLabel } from "../table/PokerTable";
 import { tr } from "../i18n";
 import { useLicense } from "../pro/license";
 import { openUpgrade } from "../pro/ProLock";
@@ -137,7 +137,7 @@ function ReviewLine({ review, onNumber, onTerm }: { review: DecisionReview; onNu
     <div className={`cz-review g-line-${review.grade}`} data-testid="review-card" data-grade={review.grade}>
       <span className="eyebrow">{tr("Your decision", "你的决策")}</span>
       <div className="cz-review-top">
-        <span className={`cz-badge g-${review.grade}`} data-testid="rating-badge">{GRADE_TEXT[review.grade]}</span>
+        <span className={`cz-badge g-${review.grade}`} data-testid="rating-badge">{gradeLabel(review.grade, review.ungradedReason)}</span>
         <span className="cz-review-act">{tr("You chose", "你选了")} <b>{review.heroAction.label}</b></span>
         {review.mixed ? <span className="cz-mixed">{tr("Mixed spot, fine", "混合，正常")}</span> : null}
       </div>

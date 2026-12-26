@@ -2,6 +2,9 @@
 import { describe, expect, it } from "vitest";
 import {
   grade,
+  matchPlayerAction,
+  OFF_TREE_ALLIN_MAX_POT_RATIO,
+  OFF_TREE_ALLIN_MAX_SIZE_RATIO,
   spotFromActions,
   spotFromPreflop,
   type ActionStat,
@@ -158,5 +161,77 @@ describe("grade：L1 翻前表（无 EV 按频率评级）", () => {
     const r = grade(s, { kind: "call" }, CFG);
     expect(r.grade).toBe("ok");
     expect(r.reasonKey).toBe("l1.freq.low");
+  });
+});
+
+describe("grade：超出解树的全下（P1-6）", () => {
+  // 复现试玩报告：24bb 底池、解树只有 33%/75% 下注和过牌（无 allin 节点），推 88.5bb（3.7x pot）。
+  const reportSpot = (): SpotStrategy =>
+    spotFromActions(
+      "L2",
+      [
+        { action: { kind: "check" }, freq: 0.3, ev: 116 },
+        { action: { kind: "bet", to: 79, potPct: 0.33 }, freq: 0.65, ev: 120 },
+        { action: { kind: "bet", to: 180, potPct: 0.75 }, freq: 0.05, ev: 116 },
+      ],
+      { pot: 240, bigBlind: 10 },
+    );
+
+  it("无 allin 节点且大幅超推（88.5bb 进 24bb 池）→ ungraded/off-tree，不按 75% 判 ok", () => {
+    const s = reportSpot();
+    expect(matchPlayerAction(s, { kind: "allin", to: 885 }).stats).toEqual([]);
+    const r = grade(s, { kind: "allin", to: 885 }, CFG);
+    expect(r.grade).toBe("ungraded");
+    expect(r.ungradedReason).toBe("off-tree");
+    expect(r.evLossBb).toBeNull();
+    expect(r.evLossPotPct).toBeNull();
+    expect(r.mixed).toBe(false);
+    expect(r.reasonKey).toBe("grade.offTree");
+  });
+
+  it("阈值内的小幅超推保持原有映射行为", () => {
+    const s = reportSpot();
+    // 24bb 池，最大下注 18bb（180）；推 24bb（240 = 1.33x 最大注、1x 底池）仍在阈值内。
+    const normal = grade(s, { kind: "allin", to: 240 }, CFG);
+    expect(normal.grade).toBe("ok");
+    expect(normal.ungradedReason).toBeUndefined();
+    expect(normal.evLossBb).toBeCloseTo(0.4, 10);
+
+    // 恰好落在 1.5x 最大尺度边界（270）也保持原行为。
+    const exactMax = Math.round(180 * OFF_TREE_ALLIN_MAX_SIZE_RATIO);
+    expect(grade(s, { kind: "allin", to: exactMax }, CFG).grade).toBe("ok");
+
+    // 超过 1.5x 最大尺度（271）→ off-tree。
+    const justOver = grade(s, { kind: "allin", to: exactMax + 1 }, CFG);
+    expect(justOver.grade).toBe("ungraded");
+    expect(justOver.ungradedReason).toBe("off-tree");
+  });
+
+  it("解树带大超池但无 allin 节点时，超过 2x 底池同样判 off-tree", () => {
+    const s = spotFromActions(
+      "L3",
+      [
+        { action: { kind: "check" }, freq: 0.4, ev: 100 },
+        { action: { kind: "bet", to: 150, potPct: 1.5 }, freq: 0.6, ev: 105 },
+      ],
+      { pot: 100, bigBlind: 10 },
+    );
+    const overPot = Math.round(100 * OFF_TREE_ALLIN_MAX_POT_RATIO) + 10; // 210 = 1.4x max bet, 2.1x pot
+    const r = grade(s, { kind: "allin", to: overPot }, CFG);
+    expect(r.grade).toBe("ungraded");
+    expect(r.ungradedReason).toBe("off-tree");
+    expect(r.evLossBb).toBeNull();
+    expect(r.evLossPotPct).toBeNull();
+  });
+
+  it("解树只有弃牌（无尺度动作）时，不误判为 off-tree", () => {
+    const s = spotFromActions("L1", [{ action: { kind: "fold" }, freq: 1, ev: null }], {
+      pot: 15,
+      bigBlind: 10,
+    });
+    const r = grade(s, { kind: "allin", to: 1000 }, CFG);
+    expect(r.grade).toBe("mistake");
+    expect(r.ungradedReason).toBeUndefined();
+    expect(r.reasonKey).toBe("l1.freq.zero");
   });
 });

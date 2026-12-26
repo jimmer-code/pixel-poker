@@ -8,7 +8,7 @@ import type { Grade } from "@pp/coach";
 import { ProOverlay } from "../viz";
 import { ensureExplainData } from "../viz/explainData";
 import { explainForHud } from "../hud/explain";
-import { ACT_TEXT, GRADE_TEXT, PokerTable } from "../table/PokerTable";
+import { ACT_TEXT, gradeLabel, PokerTable } from "../table/PokerTable";
 import { tr } from "../i18n";
 import { ActionPad } from "../table/ActionPad";
 import { betContextOf, buildChoices, type Choice } from "../table/choices";
@@ -21,7 +21,6 @@ import { handSteps, heroNet, type ReplayStep } from "./steps";
 import { Counterfactual, EquityCurveChart, RangeTools, useEquityCurve } from "./tools";
 import "./review.css";
 
-const GRADE_ZH: Record<Grade, string> = GRADE_TEXT;
 const GRADE_RANK: Record<Grade, number> = { ungraded: 0, best: 0, ok: 1, mistake: 2, blunder: 3 };
 
 function gradeOf(d: ReplayDecision): Grade | null {
@@ -34,7 +33,7 @@ function worstDecision(model: ReplayModel): ReplayDecision | null {
   for (const s of model.streets) {
     for (const d of s.decisions) {
       const g = gradeOf(d);
-      if (g === null) continue;
+      if (g === null || g === "ungraded") continue;
       const w = worst ? gradeOf(worst) : null;
       if (!worst || w === null || GRADE_RANK[g] > GRADE_RANK[w] || (GRADE_RANK[g] === GRADE_RANK[w] && (d.evLossChips ?? 0) > (worst.evLossChips ?? 0))) worst = d;
     }
@@ -122,7 +121,7 @@ function RecordThumb({ record, index, onOpen }: { record: HandRecord; index: num
       <span className="thumb-meta">
         <span className={`bar-num${net > 0 ? " is-up" : net < 0 ? " is-down" : ""}`}>{signed(net, bb)}<small>bb</small></span>
         <span className="sp" />
-        <span className={`badge ${g ? `g-${g}` : "g-none"}`} data-testid={`review-row-worst-${index}`}>{g ? GRADE_ZH[g] : tr("No advice", "无建议")}</span>
+        <span className={`badge ${g ? `g-${g}` : "g-none"}`} data-testid={`review-row-worst-${index}`}>{g ? gradeLabel(g, worst?.review?.ungradedReason) : tr("No advice", "无建议")}</span>
         <span className="thumb-dim">{stamp(record.savedAt)}</span>
       </span>
     </button>
@@ -268,7 +267,7 @@ function ReplayView({ record, onBack, onExit }: { record: HandRecord; onBack: ()
   const prevFrame = hs.steps[prevCursor.current]?.frame;
   const dealt = cursor === prevCursor.current + 1 && prevFrame ? Math.max(0, step.frame.board.length - prevFrame.board.length) : 0;
   const tableGrade = onDecision && gradeOf(onDecision)
-    ? { grade: gradeOf(onDecision)!, lossBb: onDecision.evLossChips !== null ? onDecision.evLossChips / bb : null, mixed: onDecision.mixed }
+    ? { grade: gradeOf(onDecision)!, ungradedReason: onDecision.review?.ungradedReason, lossBb: onDecision.evLossChips !== null ? onDecision.evLossChips / bb : null, mixed: onDecision.mixed }
     : null;
   const pad = onDecision ? choicesFor(onDecision) : null;
   const isEnd = step.kind === "end";
@@ -304,7 +303,7 @@ function ReplayView({ record, onBack, onExit }: { record: HandRecord; onBack: ()
                       <i className={g ? `g-${g}` : "g-none"} />
                       <span>{STREET_LABEL[d.obs.street]}</span>
                       <b>{d.actionText}</b>
-                      <em data-testid={`review-grade-${d.index}`}>{g ? GRADE_ZH[g] : d.noAdvice ? tr("No advice", "没有建议") : tr("Not graded", "无法评级")}</em>
+                      <em data-testid={`review-grade-${d.index}`}>{g ? gradeLabel(g, d.review?.ungradedReason) : d.noAdvice ? tr("No advice", "没有建议") : tr("Not graded", "无法评级")}</em>
                     </button>
                   );
                 })}

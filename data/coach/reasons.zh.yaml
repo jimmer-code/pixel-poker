@@ -7,6 +7,7 @@ templates:
   grade.ok: "EV 损失约 {lossPct}% 底池（{lossBb}bb），可接受；GTO 更常选 {best}。"
   grade.mistake: "EV 损失约 {lossPct}% 底池（{lossBb}bb）：这里更好的选择是 {best}。"
   grade.blunder: "EV 损失高达 {lossPct}% 底池（{lossBb}bb）：{action} 在这里是大错，应该 {best}。"
+  grade.offTree: "这个全下尺度远超解树里的最大下注，无法用近似尺度准确评级。"
   # —— 评级（L1 翻前表无 EV，按频率）——
   l1.freq.best: "翻前范围表里 {action} 是标准打法（频率 {freq}%）。"
   l1.freq.mixed: "翻前表里这手牌是混合打法（{action} 占 {freq}%），这么打没问题。"

@@ -84,4 +84,48 @@ describe("training store", () => {
     expect(second.reps).toBe(1);
     expect(second.dueAt).toBeGreaterThan(4_000);
   });
+
+  it("超出解树的全下记为 ungraded，不进能力证据、错题本或 spot 库", async () => {
+    const flopObs: Observation = {
+      ...obs,
+      street: "flop",
+      board: ["As", "7d", "2c"],
+      pot: 240,
+      bigBlind: 10,
+      seats: [
+        { seat: 0, playerId: "hero", name: "Hero", stack: 885, committedThisStreet: 0, folded: false, allIn: false, inHand: true },
+        { seat: 1, playerId: "villain", name: "Villain", stack: 885, committedThisStreet: 0, folded: false, allIn: false, inHand: true },
+      ],
+      legal: { seat: 0, canFold: false, canCheck: true, callAmount: 0, betRange: { kind: "bet", min: 10, max: 885 } },
+    };
+    const flopAdvice: Advice = {
+      spot: {
+        source: "L2",
+        approximate: false,
+        approximations: [],
+        actions: [
+          { action: { kind: "check" }, freq: 0.3, ev: 116 },
+          { action: { kind: "bet", to: 79, potPct: 0.33 }, freq: 0.65, ev: 120 },
+          { action: { kind: "bet", to: 180, potPct: 0.75 }, freq: 0.05, ev: 116 },
+        ],
+        pot: 240,
+        bigBlind: 10,
+      },
+      layer: "L2",
+      approx: false,
+      approximations: [],
+      offGtoLine: false,
+      ranges: {},
+      timing: { totalMs: 1, solveMs: 0 },
+    };
+    const spot = makeSpotFromObs(flopObs, 0, "flop");
+    const log = await recordDecision({ kind: "drill", spot, advice: flopAdvice, action: { type: "bet", to: 885 }, now: 5_000 });
+    expect(log.grade).toBe("ungraded");
+    expect(log.evLossBb).toBeNull();
+    expect(log.evLossPotPct).toBeNull();
+    const progress = await loadProgressState();
+    expect(progress.mastery.events).toHaveLength(0);
+    expect(progress.wrongbook.items).toHaveLength(0);
+    expect(await getSpot(spot.id)).toBeNull();
+  });
 });

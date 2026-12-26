@@ -199,7 +199,7 @@ function Trend({ logs }: { logs: DecisionLog[] | null }): ReactNode {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const dayMs = 86_400_000;
-    const rows = (logs ?? []).filter((l) => TRUSTED.has(l.source));
+    const rows = (logs ?? []).filter((l) => TRUSTED.has(l.source) && l.grade !== "ungraded");
     const days = Array.from({ length: 7 }, (_, k) => {
       const from = today.getTime() - (6 - k) * dayMs;
       const inDay = rows.filter((l) => l.at >= from && l.at < from + dayMs);

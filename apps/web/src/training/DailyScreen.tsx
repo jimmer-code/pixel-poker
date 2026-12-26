@@ -337,8 +337,8 @@ function DailySummary({ onExit, profitBb }: { onExit: () => void; profitBb: numb
     const tomorrowStart = start.getTime() + 86_400_000;
     const tomorrowEnd = tomorrowStart + 86_400_000;
     void Promise.all([listDecisionLogs(), upcomingSpots(tomorrowStart, tomorrowEnd, 10)]).then(([logs, tomorrow]) => {
-      const trusted = logs.filter((log) => log.at >= start.getTime() && (log.source === "L1" || log.source === "L2" || log.source === "L3"));
-      const previous = logs.filter((log) => log.at >= weekStart && log.at < start.getTime() && (log.source === "L1" || log.source === "L2" || log.source === "L3"));
+      const trusted = logs.filter((log) => log.at >= start.getTime() && log.grade !== "ungraded" && (log.source === "L1" || log.source === "L2" || log.source === "L3"));
+      const previous = logs.filter((log) => log.at >= weekStart && log.at < start.getTime() && log.grade !== "ungraded" && (log.source === "L1" || log.source === "L2" || log.source === "L3"));
       const lossOf = (log: DecisionLog): number => log.evLossBb ?? (log.grade === "blunder" ? 1.5 : log.grade === "mistake" ? 0.5 : 0);
       const loss = trusted.reduce((sum, log) => sum + lossOf(log), 0);
       const previousLoss = previous.reduce((sum, log) => sum + lossOf(log), 0);
