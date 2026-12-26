@@ -1,10 +1,11 @@
 // explainDecision() 单元测试（T-28）：best / mixed / mistake / blunder / L1 无 EV 五条线。
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setLocale } from "@pp/i18n";
 import type { Advice } from "@pp/advisor";
 import type { Action, Observation } from "@pp/engine";
 import type { SpotStrategy } from "@pp/coach";
-import { explainDecision } from "../src/index";
-import { segsToText } from "../src/display";
+import { explain, explainDecision } from "../src/index";
+import { formatDecisionLoss, segsToText } from "../src/display";
 
 const obs: Observation = {
   handId: 1,
@@ -201,5 +202,67 @@ describe("explainDecision reason 来源话术与数字段", () => {
   it("pro 模式下 freqHero 段渲染成百分比", () => {
     const r = explainDecision(adviceWith({ source: "L1", actions: noEvActions }), obs, call);
     expect(segsToText(r.reason, r.numbers, "pro")).toContain("95.0%");
+  });
+
+  afterEach(() => setLocale("zh"));
+
+  it("formatDecisionLoss：单次决策显示 bb 与占底池百分比（不用 bb/100）", () => {
+    setLocale("en");
+    expect(formatDecisionLoss(1.8, 7.8)).toBe("−1.8 bb (7.8% of pot)");
+    expect(formatDecisionLoss(0.05, 1.2)).toBe("−0.05 bb (1.2% of pot)");
+    expect(formatDecisionLoss(0, 0)).toBe("0 bb (0.0% of pot)");
+
+    setLocale("zh");
+    expect(formatDecisionLoss(1.8, 7.8)).toBe("−1.8 bb（底池的 7.8%）");
+    expect(formatDecisionLoss(0, 0)).toBe("0 bb（底池的 0.0%）");
+  });
+
+  it("fallback 建议：explain 隐藏频率条，explainDecision 返回 ungraded/heuristic 且 EV 为 null", () => {
+    const fb: Advice = {
+      ...adviceWith({
+        source: "L4",
+        approximate: true,
+        approximations: ["启发式", "翻前未覆盖：固定兜底"],
+        fallback: true,
+        actions: [
+          { action: { kind: "fold" }, freq: 0.8, ev: null },
+          { action: { kind: "call" }, freq: 0.15, ev: null },
+          { action: { kind: "raise" }, freq: 0.05, ev: null },
+        ],
+      }),
+      layer: "L4",
+      approx: true,
+      approximations: ["启发式", "翻前未覆盖：固定兜底"],
+      fallback: true,
+      ruleOfThumb: "This spot isn't in the solver library — rule of thumb: fold weak hands.",
+    };
+
+    const exp = explain(fb, obs);
+    expect(exp.fallback).toBe(true);
+    expect(exp.freqBar).toEqual([]);
+    expect(exp.ruleOfThumb).toContain("solver library");
+
+    const rev = explainDecision(fb, obs, { type: "raise", to: 450 });
+    expect(rev.grade).toBe("ungraded");
+    expect(rev.ungradedReason).toBe("heuristic");
+    expect(rev.evLossBb).toBeNull();
+    expect(rev.evLossBb100).toBeNull();
+    expect(rev.evLossPotPct).toBeNull();
+    expect(rev.bestLabel).toBe("");
+    expect(rev.mixed).toBe(false);
+  });
+
+  it("有 EV 的单次决策 reason 使用 bb 损失而不是每 100 手多输", () => {
+    const a = adviceWith({
+      actions: [
+        { action: { kind: "fold" }, freq: 0, ev: 0 },
+        { action: { kind: "call" }, freq: 1, ev: 13 },
+      ],
+    });
+    const r = explainDecision(a, obs, fold);
+    expect(r.evLossBb?.value).toBeCloseTo(0.13, 4);
+    const text = segsToText(r.reason, r.numbers);
+    expect(text).toContain("0.13 bb");
+    expect(text).not.toContain("每 100 手");
   });
 });

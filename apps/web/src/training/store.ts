@@ -201,8 +201,12 @@ export async function recordDecision(input: {
       console.warn("[training] 点评数据读取失败，使用默认评级", err);
       data = { grading: FALLBACK_GRADING, concepts: [] } as unknown as Awaited<ReturnType<typeof loadCoachData>>;
     }
-    const gr = grade(input.advice.spot, actionForCoach(input.action), data.grading ?? FALLBACK_GRADING);
-    const conceptIds = [...new Set(tagDecision(input.spot.obs, input.advice.spot, data.concepts))];
+    const effectiveSpot =
+      input.advice.fallback && !input.advice.spot.fallback
+        ? { ...input.advice.spot, fallback: true }
+        : input.advice.spot;
+    const gr = grade(effectiveSpot, actionForCoach(input.action), data.grading ?? FALLBACK_GRADING);
+    const conceptIds = [...new Set(tagDecision(input.spot.obs, effectiveSpot, data.concepts))];
     const spot: TrainingSpot = { ...input.spot, conceptIds };
     const log: DecisionLog = {
       at,
@@ -218,6 +222,15 @@ export async function recordDecision(input: {
       ...(input.advice.scenarioId !== undefined ? { scenarioId: input.advice.scenarioId } : {}),
       ...(input.advice.libHit !== undefined ? { libHit: input.advice.libHit } : {}),
     };
+
+    const currentData = await readData();
+    const nextLogs = [...currentData.logs, log].slice(-MAX_LOGS);
+
+    // 不评级的决策（固定兜底 / off-tree）：不计入掌握度、错题本或可重练局面库。
+    if (gr.grade === "ungraded") {
+      await writeData({ logs: nextLogs, spots: currentData.spots });
+      return log;
+    }
 
     let state = await readProgress();
     const ctx = makeContext(at);
@@ -262,8 +275,7 @@ export async function recordDecision(input: {
       };
     }
 
-    const nextLogs = [...(await readData()).logs, log].slice(-MAX_LOGS);
-    let nextSpots = { ...(await readData()).spots };
+    let nextSpots = { ...currentData.spots };
     const shouldStoreSpot = isTrusted(log.source) && (log.grade === "mistake" || log.grade === "blunder");
     if (shouldStoreSpot) nextSpots[spot.id] = spot;
     const spotIds = Object.keys(nextSpots);

@@ -123,6 +123,7 @@ export const FIXTURE_DECISION_REVIEW: DecisionReview = {
   heroAction: { kind: "call", to: 150, label: "跟注 150" },
   bestLabel: "跟注 150",
   reason: [{ t: "text", text: "这是混合策略的一部分：跟注和加注都能保留长期 EV。" }],
+  evLossBb: num("evLossBb", 0, "bb", "0 bb", "0.00 bb", "EV 损失 ÷ 1bb", "0 ÷ 20 = 0.00 bb", "grade() · L2 解库 EV"),
   evLossBb100: num("evLossBb100", 0, "bb100", "约 0 bb", "0.0 bb", "EV 损失 ÷ 1bb × 100", "0 ÷ 20 × 100 = 0.0 bb", "grade() · L2 解库 EV"),
   evLossPotPct: num("evLossPotPct", 0, "potPct", "约 0%", "0.0%", "EV 损失 / 底池 × 100", "0 / 200 × 100 = 0.0%", "grade() · L2 解库 EV"),
   numbers: {},

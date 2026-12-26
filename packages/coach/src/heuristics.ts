@@ -615,8 +615,17 @@ export function suggestActionL4(
  */
 export function heuristicSpot(res: HeuristicResult, ctx: { pot: number; bigBlind: number }): SpotStrategy {
   const limped = res.firedRules.some((id) => id.startsWith("pf-limp-"));
+  const hasSpecificPreflopRule = res.firedRules.some(
+    (id) => id.startsWith("pf-") && !id.startsWith("pf-base-"),
+  );
+  const fallback = res.firedRules.includes("pf-base-fold") && !hasSpecificPreflopRule;
   return spotFromActions("L4", res.actions, ctx, {
-    approximations: limped ? ["启发式", "溜入底池启发式表"] : ["启发式"],
+    approximations: fallback
+      ? ["启发式", "翻前未覆盖：固定兜底"]
+      : limped
+        ? ["启发式", "溜入底池启发式表"]
+        : ["启发式"],
+    ...(fallback ? { fallback: true } : {}),
   });
 }
 

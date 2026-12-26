@@ -4,6 +4,7 @@
 // 解库、求解器、场景清单、点评数据全部经 AdvisorDeps 注入（测试用假实现）。
 import { cryptoRng, type Rng, type WeightedCombo } from "@pp/evaluator";
 import type { Observation, SeatIndex } from "@pp/engine";
+import { tr } from "@pp/i18n";
 import {
   classifyPreflopSpot,
   getPreflopTable,
@@ -153,11 +154,19 @@ function approximatePreflopSpot(
   return opener ? { kind: "vs-rfi", hero: heroPos, opener } : null;
 }
 
+function preflopFallbackRuleOfThumb(): string {
+  return tr(
+    "This spot isn't in the solver library — rule of thumb: fold most weak hands facing a raise, call playable hands in position, and raise mostly strong value hands.",
+    "这个局面不在解库里——经验参考：面对加注时多数弱牌弃牌，有位置时跟注可打的牌，加注以强价值牌为主。",
+  );
+}
+
 /**
  * 翻前未覆盖局面的兜底（T-31 返工 1）：
- * 1) 先走 coach 的 L4 翻前规则（冷面对 3bet、squeeze、多人加注战收紧）；
- * 2) pf-* 规则一条都没命中（如配置缺失）→ 旧的「最近主线表近似」；
- * 3) 表也没有 → 固定 80/15/5 频率。
+ * 1) 先走 coach 的 L4 翻前具体规则（冷面对 3bet、溜入表、多人加注战收紧）；
+ * 2) 若只命中 pf-base-fold 固定兜底 → 明确标 fallback: true（不伪装 GTO 频率、不评级）；
+ * 3) 具体规则一条都没命中（如配置缺失）→ 旧的「最近主线表近似」；
+ * 4) 表也没有 → 固定兜底并标 fallback: true。
  */
 async function preflopFallback(
   obs: Observation,
@@ -170,7 +179,10 @@ async function preflopFallback(
 ): Promise<SpotStrategy> {
   const input = heuristicInputFromObservation(obs, track.ranges, rng, { iterations });
   const l4 = suggestActionL4(input, coach.heuristics, coach.reasons);
-  if (l4.firedRules.some((id) => id.startsWith("pf-"))) {
+  const hasSpecificPreflopRule = l4.firedRules.some(
+    (id) => id.startsWith("pf-") && !id.startsWith("pf-base-"),
+  );
+  if (hasSpecificPreflopRule) {
     notes.push("翻前未覆盖线：L4 翻前启发式");
     const sp = heuristicSpot(l4, ctx);
     return {
@@ -178,6 +190,10 @@ async function preflopFallback(
       approximate: true,
       approximations: [...sp.approximations, "翻前启发式"],
     };
+  }
+  if (l4.firedRules.includes("pf-base-fold")) {
+    notes.push("翻前无可用范围表：固定兜底频率");
+    return heuristicSpot(l4, ctx);
   }
   const hole = obs.holeCards!;
   const guess = approximatePreflopSpot(obs, track);
@@ -204,7 +220,7 @@ async function preflopFallback(
       { action: { kind: "raise" }, freq: 0.05, ev: null },
     ],
     ctx,
-    { approximations: ["启发式", "翻前未覆盖：固定兜底"] },
+    { approximations: ["启发式", "翻前未覆盖：固定兜底"], fallback: true },
   );
 }
 
@@ -416,6 +432,7 @@ export function createAdvisor(deps: AdvisorDeps = {}): Advisor {
       layer: spot.source,
       approx: spot.approximate || track.offGtoLine || approximations.length > 0,
       approximations,
+      ...(spot.fallback ? { fallback: true, ruleOfThumb: preflopFallbackRuleOfThumb() } : {}),
       offGtoLine: track.offGtoLine,
       ranges,
       ...(rangeStrategy ? { rangeStrategy } : {}),

@@ -1,10 +1,24 @@
 // 数字显示（PLAN 6.5.5：simple 自然频数 / pro 百分比一位小数或精确筹码）
 // 与模板渲染：{n:id} → num 段，{s:name} → 文本参数段，{t:概念id|名称} → term 段。
+import { tr } from "@pp/i18n";
 import type { NumberRef, TextSeg } from "./types";
 
 function trim(x: number, digits = 2): string {
   const s = x.toFixed(digits);
   return s.replace(/\.?0+$/, "");
+}
+
+/** 单次决策 EV 损失显示：bb 与占底池百分比（不用 bb/100，bb/100 留给统计页）。 */
+export function formatDecisionLoss(evLossBb: number, evLossPotPct: number): string {
+  const absBb = Math.abs(evLossBb);
+  const absPct = Math.abs(evLossPotPct);
+  const bbStr = absBb === 0 ? "0" : absBb < 0.1 ? absBb.toFixed(2) : trim(absBb, 1);
+  const sign = absBb === 0 ? "" : "−";
+  const pctStr = absPct.toFixed(1);
+  return tr(
+    `${sign}${bbStr} bb (${pctStr}% of pot)`,
+    `${sign}${bbStr} bb（底池的 ${pctStr}%）`,
+  );
 }
 
 /**

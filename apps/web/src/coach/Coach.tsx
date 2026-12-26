@@ -2,7 +2,7 @@
 // 顺序固定：点评（选完之后）→ 结论一句话 → 频率条 → 口诀 → 为什么 ▸（推理链、账本、反事实）。
 import { useEffect, useState, type ReactNode } from "react";
 import type { ActionKind } from "@pp/coach";
-import type { DecisionReview, Explanation, Ledger, NumberRef, TextSeg } from "@pp/explain";
+import { formatDecisionLoss, type DecisionReview, type Explanation, type Ledger, type NumberRef, type TextSeg } from "@pp/explain";
 import type { CoachMode } from "../settings";
 import { GRADE_TEXT } from "../table/PokerTable";
 import { tr } from "../i18n";
@@ -73,7 +73,7 @@ export function Coach({ explanation, review, pending, error, hidden, guess, mode
             <b className="cz-verdict" data-testid="hud-headline">{explanation.headline}</b>
             <span className="cz-reason" data-testid="hud-reason">{explanation.reason}</span>
           </div>
-          <FreqBar explanation={explanation} picked={review?.heroAction.kind} mode={mode} />
+          {!explanation.fallback ? <FreqBar explanation={explanation} picked={review?.heroAction.kind} mode={mode} /> : null}
           {explanation.mantra ? <p className="cz-mantra" data-testid="hud-mantra">{explanation.mantra.text}</p> : null}
           <div className="cz-why">
             <button type="button" className="cz-link" data-testid="why-toggle" aria-expanded={whyOpen} onClick={() => setWhyOpen((v) => !v)}>
@@ -120,10 +120,11 @@ function ReviewLine({ review, onNumber, onTerm }: { review: DecisionReview; onNu
         {review.mixed ? <span className="cz-mixed">{tr("Mixed spot, fine", "混合，正常")}</span> : null}
       </div>
       <p className="cz-review-reason">{renderSegs(review.reason, review.numbers, onNumber, onTerm)}</p>
-      {review.evLossBb100 && !review.mixed && review.evLossBb100.value > 0 ? (
-        <p className="cz-review-loss">
-          {tr("Costs about", "相当于每 100 手多输")}{" "}
-          <button type="button" className="cz-num" onClick={() => onNumber(review.evLossBb100!)}>{review.evLossBb100.display.simple}</button>{tr(" per 100 hands", "")}
+      {review.evLossBb && review.evLossPotPct && !review.mixed && review.evLossBb.value > 0 ? (
+        <p className="cz-review-loss" data-testid="review-loss">
+          <button type="button" className="cz-num" onClick={() => onNumber(review.evLossBb!)}>
+            {formatDecisionLoss(review.evLossBb.value, review.evLossPotPct.value)}
+          </button>
         </p>
       ) : null}
     </div>

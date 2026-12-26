@@ -153,11 +153,23 @@ function blended(stat: { stats: ActionStat[]; weights: number[] }, pick: (s: Act
  *   频率 = 0（含动作不在视图里）→ l1.zeroFreqGrade。
  */
 export function grade(spot: SpotStrategy, playerAction: PlayerAction, cfg: GradingConfig): GradeResult {
+  const notes: string[] = [...spot.approximations];
+  if (spot.fallback) {
+    return {
+      evLossPotPct: null,
+      evLossBb: null,
+      grade: "ungraded",
+      ungradedReason: "heuristic",
+      mixed: false,
+      reasonKey: "l4.fallback",
+      params: { action: actionLabel({ kind: playerAction.kind, to: playerAction.to }) },
+      notes,
+    };
+  }
   const match = matchPlayerAction(spot, playerAction);
   const freq = blended(match, (s) => s.freq) ?? 0;
   const playerEv = blended(match, (s) => s.ev);
   const mixed = spot.actions.filter((s) => s.freq >= cfg.mixedMinFreq).length >= 2;
-  const notes: string[] = [...spot.approximations];
   if (match.note) notes.push(match.note);
 
   const l1Mode = playerEv === null;

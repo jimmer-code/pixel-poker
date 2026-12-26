@@ -1,7 +1,7 @@
 // @pp/explain 共享约定（2026-11-14，T-28/T-29/T-30 共用，只读：不能改已有字段含义，可以新增可选字段）。
 // 把 advisor 的 Advice 翻译成「讲解视图」（PLAN 6.5.1–6.5.5）：结论一句话 + 频率条 + 口诀 +
 // 推理链 + 账本 + 反事实；每个数字都带「公式 + 代入 + 来源」。UI 只渲染，不自己算任何数字。
-import type { ActionKind, Grade, StrategyActionView, StrategySource } from "@pp/coach";
+import type { ActionKind, Grade, StrategyActionView, StrategySource, UngradedReason } from "@pp/coach";
 
 /** 简明 / 专业（PLAN 6.5.1 全局开关）。 */
 export type ExplainMode = "simple" | "pro";
@@ -107,11 +107,17 @@ export interface Explanation {
   source: StrategySource;
   approx: boolean;
   approximations: string[];
+  /** 固定兜底局面（非解库/范围表/具体规则）：UI 应隐藏频率条百分比，只显示经验参考。 */
+  fallback?: boolean;
+  /** 兜底局面的经验参考文案（fallback 为 true 时给出）。 */
+  ruleOfThumb?: string;
 }
 
 /** 行动后点评卡视图（explainDecision() 输出，PLAN 6.1B）。 */
 export interface DecisionReview {
   grade: Grade;
+  /** grade 为 "ungraded" 时的原因（off-tree / heuristic）。 */
+  ungradedReason?: UngradedReason;
   /** 混合策略内的动作：损失一律按 0 显示，标「混合，正常」（2026-11-14 拍板）。 */
   mixed: boolean;
   heroAction: { kind: ActionKind; to?: number; label: string };
@@ -119,7 +125,9 @@ export interface DecisionReview {
   bestLabel: string;
   /** 一句话原因（来自 coach reasons 模板）。 */
   reason: TextSeg[];
-  /** EV 损失；无 EV（L1/L4）时为 null；mixed 时为 0。 */
+  /** 单次决策的 EV 损失（bb）；无 EV（L1/L4/ungraded）时为 null；mixed 时为 0。 */
+  evLossBb?: NumberRef | null;
+  /** EV 损失（每 100 手口径，仅供统计页）；无 EV（L1/L4）时为 null；mixed 时为 0。 */
   evLossBb100: NumberRef | null;
   evLossPotPct: NumberRef | null;
   numbers: Record<string, NumberRef>;

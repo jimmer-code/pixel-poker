@@ -43,4 +43,27 @@ describe("adviceChoices legality", () => {
     expect(out.map((c) => c.action.type)).not.toContain("call");
     for (const c of out) expect(isLegal(c.action, legal)).toBe(true);
   });
+
+  it("fallback 建议：所有按钮 freq/lossBb 都为 null，不显示假频率", () => {
+    const fb = {
+      ...advice([
+        { action: { kind: "fold" }, freq: 0.8, ev: null },
+        { action: { kind: "call" }, freq: 0.15, ev: null },
+        { action: { kind: "raise", to: 12400 }, freq: 0.05, ev: null },
+      ]),
+      fallback: true,
+    };
+    const out = adviceChoices(fb, ctx(facingAllIn));
+    expect(out.length).toBeGreaterThan(0);
+    for (const c of out) {
+      expect(c.freq).toBeNull();
+      expect(c.lossBb).toBeNull();
+    }
+  });
+
+  it("非 fallback 建议：策略外补齐的合法按钮 freq 仍为 0", () => {
+    const out = adviceChoices(advice([{ action: { kind: "call" }, freq: 1, ev: null }]), ctx(facingAllIn));
+    const fold = out.find((c) => c.action.type === "fold");
+    expect(fold?.freq).toBe(0);
+  });
 });

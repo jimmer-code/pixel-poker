@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   grade,
+  heuristicSpot,
   spotFromActions,
   spotFromPreflop,
   type ActionStat,
@@ -158,5 +159,65 @@ describe("grade：L1 翻前表（无 EV 按频率评级）", () => {
     const r = grade(s, { kind: "call" }, CFG);
     expect(r.grade).toBe("ok");
     expect(r.reasonKey).toBe("l1.freq.low");
+  });
+});
+
+describe("grade：固定兜底（fallback）局面不评级", () => {
+  it("spot.fallback=true → ungraded / heuristic / EV null", () => {
+    const s = spotFromActions(
+      "L4",
+      [
+        { action: { kind: "fold" }, freq: 0.8, ev: null },
+        { action: { kind: "call" }, freq: 0.15, ev: null },
+        { action: { kind: "raise" }, freq: 0.05, ev: null },
+      ],
+      ctx,
+      { approximations: ["启发式", "翻前未覆盖：固定兜底"], fallback: true },
+    );
+    expect(s.fallback).toBe(true);
+    expect(s.approximate).toBe(true);
+    const r = grade(s, { kind: "raise" }, CFG);
+    expect(r.grade).toBe("ungraded");
+    expect(r.ungradedReason).toBe("heuristic");
+    expect(r.evLossBb).toBeNull();
+    expect(r.evLossPotPct).toBeNull();
+    expect(r.mixed).toBe(false);
+    expect(r.reasonKey).toBe("l4.fallback");
+  });
+
+  it("heuristicSpot：只命中 pf-base-fold 时标 fallback=true；命中具体 pf-* 规则时不标", () => {
+    const baseOnly = heuristicSpot(
+      {
+        source: "L4",
+        suggested: { kind: "fold" },
+        actions: [
+          { action: { kind: "fold" }, freq: 0.8, ev: null },
+          { action: { kind: "call" }, freq: 0.15, ev: null },
+          { action: { kind: "raise" }, freq: 0.05, ev: null },
+        ],
+        freqs: { fold: 0.8, call: 0.15, raise: 0.05 },
+        reasons: [],
+        firedRules: ["pf-base-fold"],
+        equity: 0.3,
+        spr: 10,
+      },
+      ctx,
+    );
+    expect(baseOnly.fallback).toBe(true);
+
+    const specific = heuristicSpot(
+      {
+        source: "L4",
+        suggested: { kind: "fold" },
+        actions: [{ action: { kind: "fold" }, freq: 1, ev: null }],
+        freqs: { fold: 1 },
+        reasons: [],
+        firedRules: ["pf-base-fold", "pf-vs3bet-fold"],
+        equity: 0.3,
+        spr: 10,
+      },
+      ctx,
+    );
+    expect(specific.fallback).toBeUndefined();
   });
 });

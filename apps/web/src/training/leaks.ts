@@ -59,7 +59,12 @@ function conservativeLoss(log: DecisionLog): number {
 }
 
 function inWindow(log: DecisionLog, start: number, end: number): boolean {
-  return log.at >= start && log.at <= end && (log.source === "L1" || log.source === "L2" || log.source === "L3");
+  return (
+    log.at >= start &&
+    log.at <= end &&
+    log.grade !== "ungraded" &&
+    (log.source === "L1" || log.source === "L2" || log.source === "L3")
+  );
 }
 
 function aggregate(logs: readonly DecisionLog[], start: number, end: number): Map<string, Leak> {

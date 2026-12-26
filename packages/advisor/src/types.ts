@@ -137,6 +137,10 @@ export interface Advice {
   approx: boolean;
   /** 近似原因列表（= spot.approximations + 偏离线说明）。 */
   approximations: string[];
+  /** 仅命中固定兜底（无解库/范围表/具体规则）：UI 应隐藏频率百分比、不评级、不计 EV。 */
+  fallback?: boolean;
+  /** 兜底局面的经验参考文案（fallback 为 true 时给出）。 */
+  ruleOfThumb?: string;
   /** 行动历史里出现过策略树外的动作/尺度兜底（偏离 GTO 线）。 */
   offGtoLine: boolean;
   /** 每个仍在牌局中的座位的当前加权范围（已扣公共牌；对手范围另扣 hero 底牌）。 */

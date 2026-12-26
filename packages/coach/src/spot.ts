@@ -20,13 +20,14 @@ export function spotFromActions(
   source: StrategySource,
   actions: ActionStat[],
   ctx: SpotContext,
-  opts: { approximations?: string[] } = {},
+  opts: { approximations?: string[]; fallback?: boolean } = {},
 ): SpotStrategy {
   const approximations = opts.approximations ?? [];
   return {
     source,
-    approximate: approximations.length > 0,
+    approximate: approximations.length > 0 || opts.fallback === true,
     approximations: approximations.slice(),
+    ...(opts.fallback ? { fallback: true } : {}),
     actions: actions.slice(),
     pot: ctx.pot,
     bigBlind: ctx.bigBlind,

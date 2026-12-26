@@ -10,6 +10,7 @@ export type {
   SpotStrategy,
   StrategyActionView,
   StrategySource,
+  UngradedReason,
 } from "./types";
 
 export { abstractSizesOf, mapBetSize, type SizeMapping } from "./sizemap";

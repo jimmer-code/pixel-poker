@@ -131,8 +131,8 @@ export function adviceChoices(advice: Advice, ctx: BetContext): Choice[] {
       label: KIND_LABEL[kind],
       detail: detailOf(kind, action, ctx, stat.action.potPct),
       action,
-      freq: fromAdvice ? stat.freq : 0,
-      lossBb: fromAdvice && bestEv !== null && stat.ev !== null ? Math.max(0, (bestEv - stat.ev) / Math.max(1, ctx.bigBlind)) : null,
+      freq: advice.fallback ? null : fromAdvice ? stat.freq : 0,
+      lossBb: fromAdvice && !advice.fallback && bestEv !== null && stat.ev !== null ? Math.max(0, (bestEv - stat.ev) / Math.max(1, ctx.bigBlind)) : null,
       stat: fromAdvice ? stat : null,
     });
   };
