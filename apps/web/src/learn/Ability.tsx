@@ -21,8 +21,9 @@ export interface AbilityProps {
   onPractice?: (conceptIds: string[]) => void;
 }
 
-const TIERS: AssistTier[] = ["L3", "L2", "L1"];
-const TIER_NAME: Record<AssistTier, string> = { L3: tr("full hints", "全辅助"), L2: tr("guess first", "半辅助"), L1: tr("no hints", "无辅助") };
+// 和牌桌顶栏、设置弹窗同一套四个选项：Auto / Off / Guess / Full（P1-12）。
+const TIERS: AssistTier[] = ["L1", "L2", "L3"];
+const TIER_NAME: Record<AssistTier, string> = { L3: tr("Full", "全"), L2: tr("Guess", "半"), L1: tr("Off", "无") };
 
 export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): ReactNode {
   const slices = radar(state, ctx);
@@ -88,25 +89,27 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
               <span className="learn-muted">{manual ? tr("Manual override", "手动覆盖") : tr("Follows your skill (auto)", "跟随熟练度（自动）")}</span>
             </div>
             <div className="learn-assist-btns">
+              <button
+                type="button"
+                data-testid="assist-auto"
+                className={`learn-seg-btn${manual ? "" : " on"}`}
+                aria-pressed={!manual}
+                onClick={() => onSetAssist(rootId, null)}
+              >
+                {tr("Auto", "自动")}{manual ? "" : ` · ${TIER_NAME[tier]}`}
+              </button>
               {TIERS.map((t) => (
                 <button
                   key={t}
                   type="button"
                   data-testid={`assist-${t}`}
-                  className={`learn-seg-btn${tier === t ? " on" : ""}`}
+                  className={`learn-seg-btn${manual && tier === t ? " on" : ""}`}
+                  aria-pressed={manual && tier === t}
                   onClick={() => onSetAssist(rootId, t)}
                 >
-                  {t} {TIER_NAME[t]}
+                  {TIER_NAME[t]}
                 </button>
               ))}
-              <button
-                type="button"
-                data-testid="assist-auto"
-                className={`learn-seg-btn${manual ? "" : " on"}`}
-                onClick={() => onSetAssist(rootId, null)}
-              >
-                {tr("Auto", "自动")}
-              </button>
             </div>
             <p className="learn-muted learn-assist-note">
               {tr(

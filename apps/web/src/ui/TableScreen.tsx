@@ -12,7 +12,7 @@ import { signedBb } from "../table/format";
 import { Coach } from "../coach/Coach";
 import { ProOverlay } from "../viz";
 import { OPEN_REVIEW_EVENT } from "./ResultPanel";
-import { loadCoachAssist, loadCoachMode, saveCoachAssist, saveCoachMode, type AssistLevel, type CoachMode } from "../settings";
+import { loadCoachAssist, loadCoachMode, saveCoachAssist, saveCoachMode, type AssistLevel, type CoachMode, loadCoachAssistAuto, saveCoachAssistAuto } from "../settings";
 import { tr } from "../i18n";
 import { useLicense } from "../pro/license";
 import { ProDialog } from "../pro/ProLock";
@@ -57,6 +57,11 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
   useEffect(() => {
     controller.configureCoach({ mode: coachMode, assistLevel: assist, enabled: view.autoplayTarget === null });
   }, [assist, coachMode, controller, view.autoplayTarget]);
+
+  // 上次手动选过档位（包括「全」）：开桌时恢复成手动，不再被当成自动。
+  useEffect(() => {
+    if (!loadCoachAssistAuto()) window.dispatchEvent(new Event("pixel-poker:coach-assist-manual"));
+  }, []);
 
   const frame = useMemo(() => frameFromGameView(view), [view]);
   const dealt = Math.max(0, frame.board.length - lastBoard.current);
@@ -197,7 +202,7 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
         <span className="bar-sp" />
         {view.autoplayTarget !== null ? <AutoplayStatus view={view} /> : null}
         <span className={`bar-num ${profit > 0 ? "is-up" : profit < 0 ? "is-down" : ""}`} title={tr("Session total", "本局累计")} data-testid="session-profit">{signedBb(profit)}</span>
-        <AssistSwitch assist={currentAssist} auto={view.assistAuto === true} onAssist={(level) => { window.dispatchEvent(new Event("pixel-poker:coach-assist-manual")); setAssist(level); saveCoachAssist(level); }} />
+        <AssistSwitch assist={currentAssist} auto={view.assistAuto === true} onAssist={(level) => { window.dispatchEvent(new Event("pixel-poker:coach-assist-manual")); setAssist(level); saveCoachAssist(level); saveCoachAssistAuto(false); }} />
         {mode !== "mobile" ? (
           <button type="button" className="bar-chip" data-testid="speed-chip" data-speed={speed} aria-label={tr("Change animation speed", "切换动画速度")} onClick={() => onSpeedChange?.(speed === "slow" ? "normal" : speed === "normal" ? "fast" : speed === "fast" ? "max" : "slow")}>
             {SPEED_LABELS[speed]}
@@ -282,7 +287,11 @@ function AssistSwitch({ assist, auto, onAssist }: { assist: AssistLevel; auto: b
           data-testid={`assist-${item.id}`}
           aria-pressed={item.id === "auto" ? auto : !auto && assist === item.id}
           title={item.id === "auto" ? tr("Adjusts to your skill level", "按熟练度自动") : item.id === "L1" ? tr("No hints before you act", "行动前不提示") : item.id === "L2" ? tr("Guess first, then reveal", "先猜再看") : tr("Show GTO frequencies on the buttons", "按钮上直接显示 GTO 频率")}
-          onClick={() => (item.id === "auto" ? window.dispatchEvent(new Event("pixel-poker:coach-assist-auto")) : onAssist(item.id))}
+          onClick={() => {
+            if (item.id !== "auto") return onAssist(item.id);
+            saveCoachAssistAuto(true);
+            window.dispatchEvent(new Event("pixel-poker:coach-assist-auto"));
+          }}
         >
           {item.label}
         </button>

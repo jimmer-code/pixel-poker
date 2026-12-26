@@ -81,6 +81,7 @@ export function UpgradeScreen({ onExit, checkoutSuccess = false }: Props): React
   };
 
   const monthly = plans.find((p) => p.code === "pro_monthly");
+  const selectedPlan = plans.find((p) => p.code === selected);
   const lifetime = plans.find((p) => p.code === "pro_lifetime");
 
   return (
@@ -110,11 +111,41 @@ export function UpgradeScreen({ onExit, checkoutSuccess = false }: Props): React
 
         {state.pro && state.license ? <ActivePass /> : (
           <>
+
+            <form className="pro-buy" onSubmit={(e) => void checkout(e)} data-testid="checkout-form">
+              <div className="pro-plans" role="radiogroup" aria-label={tr("Choose a pass", "选择通行证")}>
+                {monthly ? (
+                  <PlanCard plan={monthly} selected={selected === "pro_monthly"} onSelect={() => setSelected("pro_monthly")}
+                    title={tr("Monthly", "月度")} unit={tr("/ month", "/ 月")} note={tr("Cancel anytime", "可随时取消")} />
+                ) : null}
+                {lifetime ? (
+                  <PlanCard plan={lifetime} selected={selected === "pro_lifetime"} onSelect={() => setSelected("pro_lifetime")}
+                    title={tr("Lifetime", "永久")} unit={tr("one time", "一次性")} note={tr("Pay once, keep Pro", "一次付费，永久使用")} tag={tr("Best value", "最划算")} />
+                ) : null}
+              </div>
+              <label className="pro-field">
+                <span>{tr("Email for your license key", "接收授权码的邮箱")}</span>
+                <input id="pro-email" type="email" inputMode="email" autoComplete="email" required placeholder="you@example.com" value={email}
+                  onChange={(e) => setEmail(e.target.value)} data-testid="checkout-email" />
+              </label>
+              <button type="submit" className="pro-cta" disabled={busy || billingEnabled === false} data-testid="checkout-submit">
+                {busy ? tr("Opening secure checkout…", "正在打开安全支付…") : tr("Continue to secure checkout", "前往安全支付")}
+              </button>
+              {billingEnabled === false ? (
+                <p className="pro-note" data-testid="billing-disabled">{tr("Checkout isn't open yet. Already have a key? Activate it below.", "暂未开放购买。已有授权码？在下方激活。")}</p>
+              ) : null}
+              {checkoutError ? <p className="pro-error" role="alert">{checkoutError}</p> : null}
+              <p className="pro-fine">{tr(
+                "Payments are processed by Creem. The pass unlocks study features in this app only. Monthly passes renew until cancelled.",
+                "支付由 Creem 处理。通行证仅解锁本应用的学习功能。月度通行证在取消前自动续订。",
+              )}</p>
+            </form>
+            <TrustRow />
             <section className="pro-compare" aria-label={tr("Free vs Pro", "免费版与 Pro 对比")}>
               <div className="pro-tier">
                 <h2>{tr("Free", "免费")}</h2>
                 <ul>
-                  <li>{tr("Daily GTO Challenge", "每日 GTO 挑战")}</li>
+                  <li>{tr("Daily GTO Challenge, always free", "每日 GTO 挑战，永久免费")}</li>
                   <li>{tr(`${FREE_SPOTS_PER_DAY} Spot Trainer spots a day`, `局面快练每天 ${FREE_SPOTS_PER_DAY} 题`)}</li>
                   <li>{tr("Practice table vs 5 AI styles", "与 5 种风格 AI 练习桌")}</li>
                   <li>{tr("Equity calculator", "胜率计算器")}</li>
@@ -132,41 +163,68 @@ export function UpgradeScreen({ onExit, checkoutSuccess = false }: Props): React
                 </ul>
               </div>
             </section>
-
-            <form className="pro-buy" onSubmit={(e) => void checkout(e)} data-testid="checkout-form">
-              <div className="pro-plans" role="radiogroup" aria-label={tr("Choose a pass", "选择通行证")}>
-                {monthly ? (
-                  <PlanCard plan={monthly} selected={selected === "pro_monthly"} onSelect={() => setSelected("pro_monthly")}
-                    title={tr("Monthly", "月度")} unit={tr("/ month", "/ 月")} note={tr("Cancel anytime", "可随时取消")} />
-                ) : null}
-                {lifetime ? (
-                  <PlanCard plan={lifetime} selected={selected === "pro_lifetime"} onSelect={() => setSelected("pro_lifetime")}
-                    title={tr("Lifetime", "永久")} unit={tr("one time", "一次性")} note={tr("Pay once, keep Pro", "一次付费，永久使用")} tag={tr("Best value", "最划算")} />
-                ) : null}
-              </div>
-              <label className="pro-field">
-                <span>{tr("Email for your license key", "接收授权码的邮箱")}</span>
-                <input type="email" inputMode="email" autoComplete="email" required placeholder="you@example.com" value={email}
-                  onChange={(e) => setEmail(e.target.value)} data-testid="checkout-email" />
-              </label>
-              <button type="submit" className="pro-cta" disabled={busy || billingEnabled === false} data-testid="checkout-submit">
-                {busy ? tr("Opening secure checkout…", "正在打开安全支付…") : tr("Continue to secure checkout", "前往安全支付")}
+            <ProPreview />
+            <div className="pro-sticky">
+              <span>{selectedPlan ? <><b>{price(selectedPlan)}</b> {selected === "pro_lifetime" ? tr("once", "一次性") : tr("/ month", "/ 月")}</> : null}</span>
+              <button type="button" className="pro-cta" data-testid="sticky-cta" onClick={() => document.getElementById("pro-email")?.focus()}>
+                {selected === "pro_lifetime" ? tr("Get Pro for life", "买永久 Pro") : tr("Get Pro monthly", "买月度 Pro")}
               </button>
-              {billingEnabled === false ? (
-                <p className="pro-note" data-testid="billing-disabled">{tr("Checkout isn't open yet. Already have a key? Activate it below.", "暂未开放购买。已有授权码？在下方激活。")}</p>
-              ) : null}
-              {checkoutError ? <p className="pro-error" role="alert">{checkoutError}</p> : null}
-              <p className="pro-fine">{tr(
-                "Payments are processed by Creem. The pass unlocks study features in this app only. Monthly passes renew until cancelled.",
-                "支付由 Creem 处理。通行证仅解锁本应用的学习功能。月度通行证在取消前自动续订。",
-              )}</p>
-            </form>
+            </div>
           </>
         )}
 
         <LicenseBox />
       </main>
     </div>
+  );
+}
+
+/** 信任要素（P1-14）：退款、支付方、取消、隐私，都链到真实页面。 */
+function TrustRow(): ReactNode {
+  return (
+    <ul className="pro-trust" data-testid="pro-trust">
+      <li><b>{tr("7-day refund", "7 天无理由退款")}</b><a href="/refund">{tr("Refund policy", "退款政策")}</a></li>
+      <li><b>{tr("Secure checkout", "安全支付")}</b><span>{tr("Processed by Creem", "由 Creem 处理")}</span></li>
+      <li><b>{tr("Cancel anytime", "随时取消")}</b><a href="/terms">{tr("Terms", "服务条款")}</a></li>
+      <li><b>{tr("No account needed", "无需注册")}</b><a href="/privacy">{tr("Privacy", "隐私政策")}</a></li>
+    </ul>
+  );
+}
+
+/** Pro 的「范围与 EV 拆解」长什么样：一张固定示例（BTN 开池范围 + 动作 EV），不是截图，所以随语言切换。 */
+function ProPreview(): ReactNode {
+  const ranks = "AKQJT98765432";
+  // 示例开池频率：对角线以上同花、以下不同花；越靠左上越常开。
+  const freq = (r: number, c: number): number => {
+    const hi = Math.min(r, c);
+    const lo = Math.max(r, c);
+    const suited = c > r;
+    const pair = r === c;
+    const score = pair ? 13 - hi * 0.35 : (suited ? 10.5 : 8.6) - hi * 0.55 - (lo - hi) * (suited ? 0.42 : 0.62);
+    return Math.max(0, Math.min(1, (score - 3.2) / 3));
+  };
+  return (
+    <section className="pro-preview" aria-label={tr("Pro preview: Range & EV breakdown", "Pro 预览：范围与 EV 拆解")}>
+      <div className="pro-preview-text">
+        <span className="pro-eyebrow">{tr("Pro preview", "Pro 预览")}</span>
+        <h2>{tr("See the whole range, not just your hand", "看整个范围，而不只是你这手")}</h2>
+        <p>{tr("Every decision opens a 13×13 strategy grid and the EV of each action, so you learn why the solver mixes.", "每个决策都能展开 13×13 策略网格和每个动作的 EV，看懂求解器为什么混合。")}</p>
+        <dl className="pro-preview-ev">
+          <div><dt><i style={{ background: "var(--a-raise)" }} />{tr("Raise 2.5bb", "加注 2.5bb")}</dt><dd>+0.42bb</dd></div>
+          <div><dt><i style={{ background: "var(--a-call)" }} />{tr("Call", "跟注")}</dt><dd>+0.31bb</dd></div>
+          <div><dt><i style={{ background: "var(--a-fold)" }} />{tr("Fold", "弃牌")}</dt><dd>0.00bb</dd></div>
+        </dl>
+      </div>
+      <div className="pro-grid" aria-hidden="true">
+        {Array.from({ length: 169 }, (_, k) => {
+          const r = Math.floor(k / 13);
+          const c = k % 13;
+          const f = freq(r, c);
+          const label = r === c ? `${ranks[r]}${ranks[r]}` : r < c ? `${ranks[r]}${ranks[c]}s` : `${ranks[c]}${ranks[r]}o`;
+          return <span key={k} style={{ ["--f" as string]: f.toFixed(2) }}>{label}</span>;
+        })}
+      </div>
+    </section>
   );
 }
 

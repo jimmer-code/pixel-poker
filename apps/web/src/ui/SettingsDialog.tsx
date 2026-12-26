@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Speed } from "../game/controller";
-import { loadCoachAssist, loadCoachMode, saveCoachAssist, saveCoachMode, type AssistLevel, type CoachMode } from "../settings";
+import { loadCoachAssist, loadCoachMode, saveCoachAssist, saveCoachMode, type AssistLevel, type CoachMode, loadCoachAssistAuto, saveCoachAssistAuto } from "../settings";
 import { tr } from "../i18n";
 
 const OPTIONS: { value: Speed; label: string; hint: string }[] = [
@@ -18,12 +18,21 @@ interface Props {
 
 export function SettingsDialog({ speed, onChange, onClose }: Props) {
   const [assist, setAssist] = useState<AssistLevel>(() => loadCoachAssist());
+  const [auto, setAuto] = useState(loadCoachAssistAuto);
   const [coachMode, setCoachMode] = useState<CoachMode>(() => loadCoachMode() ?? "simple");
 
   const changeAssist = (next: AssistLevel): void => {
     setAssist(next);
+    setAuto(false);
     saveCoachAssist(next);
+    saveCoachAssistAuto(false);
     window.dispatchEvent(new CustomEvent("pixel-poker:coach-assist", { detail: next }));
+  };
+
+  const chooseAuto = (): void => {
+    setAuto(true);
+    saveCoachAssistAuto(true);
+    window.dispatchEvent(new Event("pixel-poker:coach-assist-auto"));
   };
 
   const changeCoachMode = (next: CoachMode): void => {
@@ -70,15 +79,18 @@ export function SettingsDialog({ speed, onChange, onClose }: Props) {
         </div>
         <h4>{tr("Hint level", "提示档位")}</h4>
         <div className="seg-group" data-testid="coach-settings-assist">
+          <button type="button" className={`seg-btn${auto ? " on" : ""}`} aria-pressed={auto} data-testid="settings-assist-auto" onClick={chooseAuto}>
+            {tr("Auto", "自动")}
+          </button>
           {(["L1", "L2", "L3"] as AssistLevel[]).map((value) => (
-            <button type="button" key={value} className={`seg-btn${assist === value ? " on" : ""}`} aria-pressed={assist === value} onClick={() => changeAssist(value)}>
+            <button type="button" key={value} className={`seg-btn${!auto && assist === value ? " on" : ""}`} aria-pressed={!auto && assist === value} onClick={() => changeAssist(value)}>
               {value === "L1" ? tr("Off", "无") : value === "L2" ? tr("Guess", "半") : tr("Full", "全")}
             </button>
           ))}
         </div>
         <p className="hint">{tr(
-          "Same switch as Hints in the table bar. Full = GTO frequencies on the buttons; Guess = estimate equity first, then reveal; Off = feedback only after you act.",
-          "和牌桌顶栏的「提示」是同一个开关：全 = 按钮上直接显示 GTO 频率；半 = 先估胜率再看答案；无 = 行动后才点评。",
+          "Same switch as Hints in the table bar. Auto = follows your skill level; Full = GTO frequencies on the buttons; Guess = estimate equity first, then reveal; Off = feedback only after you act.",
+          "和牌桌顶栏的「提示」是同一个开关：自动 = 跟随熟练度；全 = 按钮上直接显示 GTO 频率；半 = 先估胜率再看答案；无 = 行动后才点评。",
         )}</p>
         <div className="dialog-actions">
           <button type="button" className="btn btn-primary" onClick={onClose}>

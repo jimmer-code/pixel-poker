@@ -66,6 +66,31 @@ export function loadCoachAssist(): AssistLevel {
   }
 }
 
+const COACH_ASSIST_AUTO_KEY = "pixel-poker.coach-assist-auto";
+
+/**
+ * 提示档位是不是「自动（跟随熟练度）」。没存过时：旧版存了非 L3 的档位算手动，其余算自动。
+ * 单独存一个键，手动选「全」（L3）刷新后不会被当成自动（2026-12-26 试玩 P1-12）。
+ */
+export function loadCoachAssistAuto(): boolean {
+  try {
+    const raw = globalThis.localStorage?.getItem(COACH_ASSIST_AUTO_KEY);
+    if (raw === "1") return true;
+    if (raw === "0") return false;
+  } catch {
+    // 读不到存储时按默认
+  }
+  return loadCoachAssist() === "L3";
+}
+
+export function saveCoachAssistAuto(auto: boolean): void {
+  try {
+    globalThis.localStorage?.setItem(COACH_ASSIST_AUTO_KEY, auto ? "1" : "0");
+  } catch {
+    // 隐私模式禁用 localStorage 时使用当前会话的状态
+  }
+}
+
 export function saveCoachAssist(level: AssistLevel): void {
   try {
     globalThis.localStorage?.setItem(COACH_ASSIST_KEY, level);
