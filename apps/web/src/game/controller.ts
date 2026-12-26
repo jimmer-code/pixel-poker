@@ -55,6 +55,9 @@ export const SPEED_FACTOR: Record<Speed, number> = {
   max: 0,
 };
 
+/** Hero 弃牌后自动快进剩余动作的等待系数（仅缩短等待，不改决策和 RNG）。 */
+export const FAST_FORWARD_FACTOR = 0.1;
+
 // 一手结束停 6 秒展示结果（2026-11-15 试玩：2 秒太快，摊牌和「复盘这手」一闪而过）；
 // 玩家可以点「下一手」提前继续。自动打牌仍按 2 秒。
 const HAND_END_MS = 6000;
@@ -139,6 +142,8 @@ export interface GameView {
   /** Hero 本局累计盈亏；bb 单位。 */
   sessionProfitBb?: number;
   needsRebuy: boolean;
+  /** Hero 已弃牌且本手仍在进行中；界面可显示跳过/快进按钮。 */
+  heroOut?: boolean;
   done: boolean;
   /** 当前 hero 决策点的教学数据；UI 只读，建议异步返回前可能为空。 */
   advice?: Advice | null;
@@ -413,6 +418,9 @@ export class GameController {
     this.heroResolve = null;
     this.rebuyResolve?.();
     this.rebuyResolve = null;
+    this.skippingHand = false;
+    this.skipDelayResolve?.();
+    this.skipDelayResolve = null;
     this.allowPendingTrainingRecords = false;
     this.thinkingSeat = null;
     this.emit();
@@ -533,6 +541,7 @@ export class GameController {
 
         this.handsPlayed += 1;
         this.sessionProfit += (this.state.seats[HERO_SEAT]?.stack ?? 0) - this.handStartHeroStack;
+        this.skippingHand = false;
         this.callHandEnd();
         this.result = this.buildResult((this.state.seats[HERO_SEAT]?.stack ?? 0) - this.handStartHeroStack);
         this.phase = "hand-end";
@@ -601,10 +610,10 @@ export class GameController {
           decision = this.syncDecide(bot, view, this.decisionRng(seat));
         }
         const chosenAction = decision?.action ?? fallbackAction(la);
-        if (decision) {
+        if (decision && !this.skippingHand) {
           this.thinkingSeat = seat;
           this.emit();
-          await this.delay(this.scaled(decision.thinkMs));
+          await this.delay(this.scaledDelay(decision.thinkMs));
           this.thinkingSeat = null;
           if (!this.running) return false;
           if (!this.applySafely(seat, chosenAction)) return false;
@@ -772,15 +781,48 @@ export class GameController {
     }
   }
 
+  private isHeroOut(): boolean {
+    const hand = this.state.hand;
+    if (!hand || hand.finished) return false;
+    return hand.holeCards[HERO_SEAT] != null && hand.folded[HERO_SEAT] === true;
+  }
+
   private scaled(ms: number): number {
     return Math.round(ms * SPEED_FACTOR[this.speed]);
   }
 
-  private async delay(ms: number): Promise<void> {
-    if (ms > 0) await this.sleep(ms);
+  private scaledDelay(ms: number): number {
+    if (this.skippingHand) return 0;
+    const factor = this.isHeroOut()
+      ? Math.min(SPEED_FACTOR[this.speed], FAST_FORWARD_FACTOR)
+      : SPEED_FACTOR[this.speed];
+    return Math.round(ms * factor);
   }
 
+  private skipDelayResolve: (() => void) | null = null;
+  private skippingHand = false;
   private skipHandEndResolve: (() => void) | null = null;
+
+  private async delay(ms: number): Promise<void> {
+    if (ms <= 0 || this.skippingHand) return;
+    let resolveSkip!: () => void;
+    const skipped = new Promise<void>((resolve) => {
+      resolveSkip = resolve;
+    });
+    this.skipDelayResolve = resolveSkip;
+    try {
+      await Promise.race([this.sleep(ms), skipped]);
+    } finally {
+      if (this.skipDelayResolve === resolveSkip) this.skipDelayResolve = null;
+    }
+  }
+
+  /** Hero 弃牌后立即快进本手剩余动作到结果展示阶段，不自动开始下一手。 */
+  skipHand(): void {
+    if (!this.running || !this.isHeroOut()) return;
+    this.skippingHand = true;
+    this.skipDelayResolve?.();
+  }
 
   /** 一手结束的停顿：可以被 nextHand() 提前结束。 */
   private async holdHandEnd(ms: number): Promise<void> {
@@ -851,6 +893,7 @@ export class GameController {
   }
 
   private resetCoachForNewHand(): void {
+    this.skippingHand = false;
     this.coachRequestId += 1;
     this.coachObservation = null;
     this.coachAdvice = null;
@@ -1100,6 +1143,7 @@ export class GameController {
       sessionProfit: this.sessionProfit,
       sessionProfitBb: this.sessionProfit / Math.max(1, this.state.config.bigBlind),
       needsRebuy: this.phase === "rebuy",
+      heroOut: this.isHeroOut(),
       done: this.done,
       advice: this.coachAdvice,
       explanation: this.coachExplanation,
