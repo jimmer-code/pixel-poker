@@ -149,7 +149,20 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
   } else {
     const showFrozen = frozen !== null && (!view.waitingForHero || decisionKey === `${frozen.handId}:${frozen.at}`);
     const choices = showFrozen ? frozen.choices : liveChoices.length ? liveChoices : placeholderChoices();
-    const sizer = view.waitingForHero && ctx?.legal.betRange ? { min: ctx.legal.betRange.min, max: ctx.legal.betRange.max, value: Math.max(ctx.legal.betRange.min, Math.min(ctx.legal.betRange.max, amount)), step: 1, bigBlind: view.bigBlind, onChange: setAmount } : null;
+    const streetBets = frame.seats.reduce((sum, s) => sum + s.bet, 0);
+    const sizer = view.waitingForHero && ctx?.legal.betRange
+      ? {
+          min: ctx.legal.betRange.min,
+          max: ctx.legal.betRange.max,
+          value: Math.max(ctx.legal.betRange.min, Math.min(ctx.legal.betRange.max, amount)),
+          step: 1,
+          bigBlind: view.bigBlind,
+          onChange: setAmount,
+          pot: frame.pot + streetBets,
+          facing: Math.max(0, ...frame.seats.map((s) => s.bet)),
+          heroBet: frame.seats.find((s) => s.seat === frame.heroSeat)?.bet ?? 0,
+        }
+      : null;
     pad = (
       <ActionPad
         choices={choices}

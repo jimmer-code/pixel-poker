@@ -21,9 +21,15 @@
   color-scheme: dark;
 
   /* 俱乐部绒布（PLAN 10.1 方向 A）：深色牌室、绿绒布、象牙牌面、黄铜点缀。 */
-  --bg-0: #080e0c;
-  --bg-1: #0e1713;
-  --bg-2: #16231c;
+  --bg-0: #060a09;
+  --bg-1: #0b1210;
+  --bg-2: #131d19;
+  --bg-3: #1a2721;
+  /* 面板：一层极淡的顶光，让卡片从底色里浮出来（付费工具式的层次）。 */
+  --panel: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012)), var(--bg-1);
+  --panel-hi: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --line-2: #33443b;
+  --brass-grad: linear-gradient(180deg, #dcc08a, #b8955a);
   --felt: #123d2d;
   --felt-2: #174a36;
   --felt-edge: #246149;
@@ -59,7 +65,7 @@
   --g-ok: #8fae3e;
   --g-mistake: #d9902b;
   --g-blunder: #d0443a;
-  --line: #27302b;
+  --line: #222f29;
 
   /* Type scale: rem keeps zoom and accessibility predictable. */
   --text-xs: 0.75rem;
@@ -78,9 +84,9 @@
   --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
 
   /* Aliases retained for existing screen styles while they migrate. */
   --paper: var(--ivory);
@@ -256,9 +262,11 @@ small {
 }
 
 .btn-primary {
-  background: var(--brass);
-  border-color: var(--brass);
-  color: var(--bg-0);
+  background: var(--brass-grad);
+  border-color: transparent;
+  color: #17120a;
+  font-weight: 650;
+  box-shadow: 0 6px 18px rgba(198, 166, 107, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .btn-ghost {
@@ -390,7 +398,7 @@ small {
 /* ======================================================================
    App shell（2026-11-15 牌桌优先重做）
    ====================================================================== */
-.app { background: radial-gradient(ellipse at 50% -10%, #1b2420, var(--bg-1) 60%); }
+.app { background: radial-gradient(1200px 600px at 50% -12%, #18231e, transparent 70%), var(--bg-0); }
 .scr { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
 
 .bar {
@@ -400,16 +408,21 @@ small {
   min-height: 52px;
   padding: 6px max(12px, env(safe-area-inset-right, 0px)) 6px max(12px, env(safe-area-inset-left, 0px));
   border-bottom: 1px solid var(--line);
+  background: rgba(6, 10, 9, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   flex: none;
+  position: relative;
+  z-index: 20;
 }
 .bar-back { font-size: 14px; color: var(--ivory-2); padding: 8px 6px; min-height: 40px; white-space: nowrap; }
-.bar-title { font-family: var(--font-ui); font-weight: 600; font-size: 17px; white-space: nowrap; }
+.bar-title { font-family: var(--font-ui); font-weight: 650; font-size: 17px; letter-spacing: -0.02em; white-space: nowrap; }
 .bar-sp { flex: 1; min-width: 0; }
 .bar-chip { font-size: 12.5px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--ivory-2); white-space: nowrap; min-height: 32px; display: inline-flex; align-items: center; gap: 4px; }
 .bar-chip[aria-pressed="true"], .bar-chip.is-on { background: var(--brass); color: var(--bg-0); border-color: var(--brass); font-weight: 600; }
 .bar-num { font-family: var(--font-num); font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; }
-.bar-num.is-up { color: var(--g-best); }
-.bar-num.is-down { color: var(--g-blunder); }
+/* 输赢是抽象单位 bb，不用红绿大字暗示「赢钱 / 输钱」（P1-17）：上下只用箭头区分。 */
+.bar-num.is-up, .bar-num.is-down { color: var(--ivory-2); }
 .seg2 { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .seg2 button { font-size: 12.5px; padding: 6px 10px; color: var(--ivory-3); min-height: 32px; white-space: nowrap; }
 .seg2 button[aria-pressed="true"] { background: var(--ivory); color: var(--bg-0); font-weight: 600; }
@@ -421,8 +434,8 @@ small {
 .play-main.has-top { grid-template-rows: auto minmax(0, 1fr) auto; }
 .play-top { padding: 10px 16px 0; display: flex; align-items: center; gap: 10px; min-height: 0; }
 .play-stage { padding: 6px 10px; }
-.play-pad { padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: rgba(5, 8, 7, 0.55); }
-.play-side { border-left: 1px solid var(--line); overflow: auto; min-height: 0; background: rgba(8, 12, 10, 0.6); }
+.play-pad { padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: linear-gradient(180deg, rgba(6, 10, 9, 0.6), rgba(6, 10, 9, 0.92)); }
+.play-side { border-left: 1px solid var(--line); overflow: auto; min-height: 0; background: var(--bg-1); }
 .stage-btn { position: absolute; left: 12px; top: 10px; z-index: 8; font-size: 12.5px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(8, 12, 10, 0.7); color: var(--ivory-2); min-height: 32px; }
 .stage-btn.right { left: auto; right: 12px; }
 
@@ -475,7 +488,7 @@ small {
 
 /* 小牌桌缩略图（错题本、漏洞、复盘列表、快练小结共用） */
 .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
-.thumb { display: flex; flex-direction: column; text-align: left; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: rgba(22, 35, 28, 0.55); padding: 0; transition: border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
+.thumb { display: flex; flex-direction: column; text-align: left; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--panel); box-shadow: var(--panel-hi); padding: 0; transition: border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .thumb:hover { border-color: var(--brass-soft); } }
 .thumb:active { transform: translateY(1px); }
 .thumb-stage { height: 150px; background: rgba(0, 0, 0, 0.18); padding: 4px; }
@@ -486,6 +499,10 @@ small {
 .thumb-dim { color: var(--ivory-3); font-size: 12.5px; }
 .badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 12px; line-height: 1.5; white-space: nowrap; }
 .badge.g-best { background: var(--g-best); } .badge.g-ok { background: var(--g-ok); } .badge.g-mistake { background: var(--g-mistake); } .badge.g-blunder { background: var(--g-blunder); }
+.badge.g-ungraded { background: transparent; color: var(--ivory-3); box-shadow: inset 0 0 0 1px var(--line-2); }
+
+/* 小号大写栏目名（面板分区标题），整站统一 */
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ivory-3); }
 @media (max-width: 640px) {
   .thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .thumb-stage { height: 112px; }

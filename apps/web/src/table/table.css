@@ -32,16 +32,24 @@
   position: absolute;
   inset: 9% 6%;
   border-radius: 999px;
-  background: radial-gradient(ellipse at 50% 18%, #4b2f1e, #1d110a 82%);
-  box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 6) rgba(0, 0, 0, 0.55), inset 0 2px 0 rgba(255, 220, 180, 0.12), inset 0 0 0 1px #5a3b25;
+  /* 深色木质桌沿 + 一圈细黄铜镶线（付费桌的质感来自这条线，而不是更多装饰） */
+  background: radial-gradient(ellipse at 50% 14%, #3f281a, #170e08 78%);
+  box-shadow:
+    0 calc(var(--u) * 2.4) calc(var(--u) * 7) rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 220, 180, 0.14),
+    inset 0 0 0 1px #4d3220,
+    inset 0 0 0 calc(var(--u) * 0.5) #24160d,
+    inset 0 0 0 calc(var(--u) * 0.62) rgba(198, 166, 107, 0.38);
 }
 .pt-tall .pt-rail { inset: 6% 8%; }
 .pt-felt {
   position: absolute;
   inset: 4.5%;
   border-radius: 999px;
-  background: radial-gradient(ellipse at 50% 36%, var(--felt-hi), var(--felt-lo) 80%);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.07), inset 0 calc(var(--u) * 0.8) calc(var(--u) * 4) rgba(0, 0, 0, 0.3);
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.07), transparent 55%),
+    radial-gradient(ellipse at 50% 42%, var(--felt-hi), var(--felt-lo) 82%);
+  box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.35), inset 0 calc(var(--u) * 1) calc(var(--u) * 5) rgba(0, 0, 0, 0.42);
   overflow: hidden;
 }
 .pt-tall .pt-felt { inset: 3.5%; }
@@ -50,7 +58,7 @@
   position: absolute;
   inset: 15%;
   border-radius: 999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.07);
+  border: 1.5px solid rgba(255, 255, 255, 0.06);
 }
 .pt-mini .pt-rail { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 0 0 1px #5a3b25; }
 
@@ -105,10 +113,11 @@
   display: flex;
   align-items: center;
   gap: calc(var(--seatw) * 0.05);
-  padding: calc(var(--seatw) * 0.03) calc(var(--seatw) * 0.06) calc(var(--seatw) * 0.035);
-  border-radius: calc(var(--seatw) * 0.08);
-  background: rgba(10, 14, 12, 0.88);
-  border: 1px solid rgba(214, 180, 106, 0.3);
+  padding: calc(var(--seatw) * 0.035) calc(var(--seatw) * 0.06) calc(var(--seatw) * 0.04) calc(var(--seatw) * 0.045);
+  border-radius: calc(var(--seatw) * 0.1);
+  background: linear-gradient(180deg, rgba(28, 36, 32, 0.96), rgba(9, 13, 11, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 calc(var(--seatw) * 0.04) calc(var(--seatw) * 0.12) rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: var(--ivory);
 }
 .pt-ava {
@@ -121,24 +130,30 @@
   color: #fff;
   font-weight: 700;
   font-size: calc(var(--seatw) * 0.13);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
 }
 .pt-seat.is-hero .pt-ava { color: #1c160a; }
 .pt-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.12; }
 .pt-namerow { display: flex; align-items: center; gap: calc(var(--seatw) * 0.04); min-width: 0; }
 .pt-name { font-size: calc(var(--seatw) * 0.115); color: var(--ivory-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-/* 名字旁边的小号风格标记（岩/疯/鱼/老/新/GTO），颜色沿用 seatColor 的风格配色 */
+/* 风格标记（NEW/ROCK/LAG/FISH/REG/GTO）：挂在姓名牌左下角的小角标，不占名字的位置（P1-2）。 */
 .pt-stylemark {
-  flex: none;
-  padding: 0 calc(var(--seatw) * 0.035);
-  border-radius: calc(var(--seatw) * 0.03);
+  position: absolute;
+  left: calc(var(--seatw) * 0.03);
+  bottom: 0;
+  translate: 0 55%;
+  padding: 0 calc(var(--seatw) * 0.04);
+  border-radius: 999px;
   color: #fff;
   font-weight: 700;
-  font-size: calc(var(--seatw) * 0.095);
-  line-height: 1.35;
-  letter-spacing: 0.02em;
+  font-size: calc(var(--seatw) * 0.08);
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 0 1.5px var(--bg-0);
+  z-index: 3;
 }
 .pt-stk { font-family: var(--font-num); font-weight: 600; font-size: calc(var(--seatw) * 0.17); font-variant-numeric: tabular-nums; }
-.pt-seat.is-hero .pt-plate { border-color: var(--brass); }
+.pt-seat.is-hero .pt-plate { border-color: rgba(198, 166, 107, 0.75); }
 .pt-seat.is-folded .pt-plate, .pt-seat.is-out .pt-plate { opacity: 0.42; }
 .pt-seat.is-acting .pt-plate { border-color: var(--brass); box-shadow: 0 0 0 2px var(--brass), 0 0 calc(var(--seatw) * 0.2) rgba(214, 180, 106, 0.5); }
 .pt-seat.is-winner .pt-plate { border-color: var(--brass); box-shadow: 0 0 calc(var(--seatw) * 0.25) rgba(214, 180, 106, 0.65); }
@@ -150,11 +165,12 @@
 .pt-think i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes pt-blink { 50% { opacity: 0.2; } }
 .pt-act {
-  /* 贴在姓名牌右侧居中，不再压住本座牌角（2026-11-15 试玩） */
+  /* 贴在姓名牌下沿正中：始终在姓名牌宽度以内，手机右侧座位不再被视口裁掉（2026-12-26 试玩） */
   position: absolute;
-  top: 50%;
-  left: calc(100% - var(--seatw) * 0.1);
-  translate: 0 -50%;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 60%;
+  box-shadow: 0 0 0 1.5px var(--bg-0);
   padding: 0 calc(var(--seatw) * 0.05);
   border-radius: 999px;
   color: #fff;
@@ -201,11 +217,12 @@
    只留一个小圆点（位置标签印在台呢上，庄家按钮照常贴在这个姓名牌上）。 */
 .pt-seat.is-collapsed .pt-plate {
   width: auto;
-  padding: calc(var(--seatw) * 0.04);
+  padding: calc(var(--seatw) * 0.035) calc(var(--seatw) * 0.06);
   border-radius: 999px;
   background: rgba(10, 14, 12, 0.5);
-  border-color: rgba(214, 180, 106, 0.14);
-  gap: 0;
+  border-color: rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+  gap: calc(var(--seatw) * 0.04);
   opacity: 1;
 }
 .pt-dot {
@@ -216,19 +233,22 @@
 }
 
 /* ---------- 台面元素 ---------- */
+/* 位置标签：姓名牌名字行最前面的小方签（BTN/SB/BB…），本手发牌时冻结，弃牌不变。 */
 .pt-posmark {
+  flex: none;
   font-family: var(--font-num);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  /* 位置标签承担「谁在什么位置」：半透明深色底 + 提高字的不透明度，对比度 ≥ 4.5:1 */
-  color: rgba(242, 237, 223, 0.86);
-  background: rgba(4, 10, 8, 0.42);
-  padding: 0.05em 0.45em 0.05em 0.6em;
-  border-radius: 999px;
-  font-size: calc(var(--cw) * 0.36);
+  letter-spacing: 0.06em;
+  color: var(--brass);
+  background: rgba(198, 166, 107, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(198, 166, 107, 0.35);
+  padding: 0 0.35em;
+  border-radius: 0.3em;
+  font-size: calc(var(--seatw) * 0.1);
+  line-height: 1.3;
   pointer-events: none;
-  z-index: 1;
 }
+.pt-seat.is-collapsed .pt-posmark { color: var(--ivory-3); background: transparent; box-shadow: none; }
 .pt-dealer {
   /* 贴在庄家姓名牌朝桌心一侧的边上（位置由 PokerTable 的内联 left/top/translate 给） */
   position: absolute;
@@ -306,6 +326,7 @@
 .g-ok { background: var(--g-ok); }
 .g-mistake { background: var(--g-mistake); }
 .g-blunder { background: var(--g-blunder); }
+.g-ungraded { background: rgba(10, 14, 12, 0.88); color: var(--ivory-2); box-shadow: inset 0 0 0 1px var(--line-2), 0 4px 14px rgba(0, 0, 0, 0.4); }
 
 /* 叠在牌桌角上的小按钮（重看、回放控制） */
 .pt-overlay { position: absolute; z-index: 8; }
@@ -324,12 +345,11 @@
 
 /* 可读字号下限：正常尺寸的牌桌上所有文字不小于 12px（迷你缩略图除外）。 */
 .pt-table:not(.pt-mini) .pt-name,
-.pt-table:not(.pt-mini) .pt-stylemark,
 .pt-table:not(.pt-mini) .pt-act,
 .pt-table:not(.pt-mini) .pt-handlabel { font-size: max(12px, calc(var(--seatw) * 0.115)); }
-.pt-table:not(.pt-mini) .pt-stylemark { font-size: max(12px, calc(var(--seatw) * 0.095)); }
+.pt-table:not(.pt-mini) .pt-stylemark { font-size: max(12px, calc(var(--seatw) * 0.08)); }
 .pt-table:not(.pt-mini) .pt-ava { font-size: max(12px, calc(var(--seatw) * 0.13)); }
-.pt-table:not(.pt-mini) .pt-posmark { font-size: max(12px, calc(var(--cw) * 0.36)); }
+.pt-table:not(.pt-mini) .pt-posmark { font-size: max(12px, calc(var(--seatw) * 0.1)); }
 .pt-table:not(.pt-mini) .pt-dealer { font-size: max(12px, calc(var(--cw) * 0.3)); }
 .pt-table:not(.pt-mini) .pt-amt { font-size: max(12px, calc(var(--cw) * 0.34)); }
 .pt-table:not(.pt-mini) .pt-pot .pt-amt { font-size: max(13px, calc(var(--cw) * 0.4)); }

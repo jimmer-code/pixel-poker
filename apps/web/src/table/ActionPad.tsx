@@ -12,6 +12,36 @@ export interface Sizer {
   step: number;
   bigBlind: number;
   onChange: (value: number) => void;
+  /** 底池（含本街所有人面前的注），用来算「≈ 底池百分比」和底池芯片。 */
+  pot?: number;
+  /** 本街当前最高注；hero 已投入的本街注 heroBet。没有人下注时 facing = 0。 */
+  facing?: number;
+  heroBet?: number;
+}
+
+/** 底池比例芯片（P1-4）：下注 = 比例 × 底池；面对下注时按「跟注后的底池」算加注到多少。 */
+const POT_CHIPS: readonly { f: number; en: string; zh: string }[] = [
+  { f: 0.5, en: "½ pot", zh: "½ 池" },
+  { f: 2 / 3, en: "⅔ pot", zh: "⅔ 池" },
+  { f: 1, en: "Pot", zh: "满池" },
+  { f: 2, en: "2× pot", zh: "2 倍池" },
+];
+
+function potSizeTo(sizer: Sizer, f: number): number | null {
+  if (sizer.pot === undefined) return null;
+  const facing = sizer.facing ?? 0;
+  const call = Math.max(0, facing - (sizer.heroBet ?? 0));
+  const to = Math.round(facing + f * (sizer.pot + call));
+  return Math.max(sizer.min, Math.min(sizer.max, to));
+}
+
+/** 当前滑块值约等于多少底池（下注额 ÷ 跟注后的底池）。 */
+function potPctOf(sizer: Sizer): number | null {
+  if (sizer.pot === undefined) return null;
+  const facing = sizer.facing ?? 0;
+  const call = Math.max(0, facing - (sizer.heroBet ?? 0));
+  const base = sizer.pot + call;
+  return base > 0 ? Math.round(((sizer.value - facing) / base) * 100) : null;
 }
 
 export interface ActionPadProps {
@@ -114,14 +144,11 @@ export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disable
               onClick={() => choose(choice)}
             >
               <span className="ap-fill" style={{ width: reveal && choice.freq !== null ? `${Math.round(freq * 100)}%` : "0%" }} />
-              <span className="ap-key">{KEY_HINT[choice.kind]}</span>
               <span className="ap-label">{isArmed ? tr("Confirm all-in", "确认全下") : choice.label}</span>
+              {reveal && choice.freq !== null ? <span className="ap-freq">{Math.round(freq * 100)}%</span> : <span className="ap-key" aria-hidden="true">{KEY_HINT[choice.kind]}</span>}
               <span className="ap-detail">{detailParts(choice)}</span>
-              {reveal && choice.freq !== null ? (
-                <>
-                  <span className="ap-freq">{Math.round(freq * 100)}%</span>
-                  <span className="ap-ev">{choice.lossBb === null ? "" : choice.lossBb < 0.005 ? tr("Top EV", "EV 最高") : `${tr("−", "少赚 ")}${choice.lossBb < 0.1 ? choice.lossBb.toFixed(2) : choice.lossBb.toFixed(1)}bb${tr(" EV", "")}`}</span>
-                </>
+              {reveal && choice.freq !== null && choice.lossBb !== null ? (
+                <span className={`ap-ev${choice.lossBb < 0.005 ? " is-best" : ""}`}>{choice.lossBb < 0.005 ? tr("Top EV", "EV 最高") : `${tr("−", "少赚 ")}${choice.lossBb < 0.1 ? choice.lossBb.toFixed(2) : choice.lossBb.toFixed(1)}bb`}</span>
               ) : null}
             </button>
           );
@@ -132,6 +159,16 @@ export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disable
           {sizer && onCustom ? (
             custom ? (
               <div className="ap-sizer">
+                {sizer.pot !== undefined ? (
+                  <span className="ap-potchips" role="group" aria-label={tr("Pot-sized presets", "底池比例")}>
+                    {POT_CHIPS.map((c) => {
+                      const to = potSizeTo(sizer, c.f);
+                      return to === null ? null : (
+                        <button key={c.en} type="button" className={`ap-chip ap-mini${to === sizer.value ? " is-sel" : ""}`} data-testid={`bet-preset-${c.f.toFixed(2)}`} disabled={disabled} onClick={() => sizer.onChange(to)}>{tr(c.en, c.zh)}</button>
+                      );
+                    })}
+                  </span>
+                ) : null}
                 <input
                   type="range"
                   aria-label={tr("Bet size", "下注金额")}
@@ -145,6 +182,7 @@ export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disable
                 />
                 <button type="button" className="ap-chip is-on" data-testid="bet-custom-go" disabled={disabled} onClick={() => { setCustom(false); onCustom(sizer.value); }}>
                   {tr("to ", "到 ")}{(sizer.value / Math.max(1, sizer.bigBlind)).toFixed(1).replace(/\.0$/, "")}bb
+                  {potPctOf(sizer) !== null ? <small className="ap-potpct" data-testid="bet-pot-pct">{tr(`≈ ${potPctOf(sizer)}% pot`, `≈ 底池 ${potPctOf(sizer)}%`)}</small> : null}
                 </button>
                 <button type="button" className="ap-chip" onClick={() => setCustom(false)}>{tr("Cancel", "取消")}</button>
               </div>

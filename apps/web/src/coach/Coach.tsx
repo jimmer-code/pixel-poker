@@ -69,12 +69,13 @@ export function Coach({ explanation, review, pending, error, hidden, guess, mode
 
       {showExplanation ? (
         <div className="cz-body">
+          <div className="cz-sechead"><span className="eyebrow">{tr("GTO strategy", "GTO 策略")}</span><SourceTag explanation={explanation} /></div>
           <div className="cz-head">
             <b className="cz-verdict" data-testid="hud-headline">{explanation.headline}</b>
             <span className="cz-reason" data-testid="hud-reason">{explanation.reason}</span>
           </div>
           <FreqBar explanation={explanation} picked={review?.heroAction.kind} mode={mode} />
-          {explanation.mantra ? <p className="cz-mantra" data-testid="hud-mantra">{explanation.mantra.text}</p> : null}
+          {explanation.mantra ? <p className="cz-mantra" data-testid="hud-mantra"><span className="cz-mantra-k">{tr("Key idea", "口诀")}</span>{explanation.mantra.text}</p> : null}
           <div className="cz-why">
             <button type="button" className="cz-link" data-testid="why-toggle" aria-expanded={whyOpen} onClick={() => setWhyOpen((v) => !v)}>
               {tr("Why", "为什么")} {whyOpen ? "▾" : "▸"}
@@ -87,13 +88,10 @@ export function Coach({ explanation, review, pending, error, hidden, guess, mode
               </ol>
             ) : null}
             {whyOpen && explanation.counterfactual ? (
-              <p className="cz-counter" data-testid="hud-counterfactual">{renderSegs(explanation.counterfactual, explanation.numbers, setNumber, setTerm)}</p>
+              <p className="cz-counter" data-testid="hud-counterfactual"><span className="cz-counter-k">{tr("Flip it: ", "如果换一下：")}</span>{renderSegs(explanation.counterfactual, explanation.numbers, setNumber, setTerm)}</p>
             ) : null}
           </div>
           <div className="cz-tools">
-            <span className={`cz-source${explanation.source === "L4" ? " is-heuristic" : ""}`} data-testid="hud-source" data-layer={explanation.source} title={explanation.approximations.join("；")}>
-              {SOURCE_TEXT[explanation.source] ?? explanation.source}{explanation.approx ? tr(" · approx.", " · 近似") : ""}
-            </span>
             {onOpenRange ? <button type="button" className="cz-chip" data-testid="pro-view-button" onClick={onOpenRange}>{tr("Ranges & EV", "看范围")}</button> : null}
             {onMode ? (
               <span className="cz-seg" role="group" aria-label={tr("Coach depth", "讲解深度")}>
@@ -111,9 +109,18 @@ export function Coach({ explanation, review, pending, error, hidden, guess, mode
   );
 }
 
+function SourceTag({ explanation }: { explanation: Explanation }) {
+  return (
+    <span className={`cz-source${explanation.source === "L4" ? " is-heuristic" : ""}`} data-testid="hud-source" data-layer={explanation.source} title={explanation.approximations.join(tr("; ", "；"))}>
+      {SOURCE_TEXT[explanation.source] ?? explanation.source}{explanation.approx ? tr(" · approx.", " · 近似") : ""}
+    </span>
+  );
+}
+
 function ReviewLine({ review, onNumber, onTerm }: { review: DecisionReview; onNumber: (n: NumberRef) => void; onTerm: (t: string) => void }) {
   return (
     <div className={`cz-review g-line-${review.grade}`} data-testid="review-card" data-grade={review.grade}>
+      <span className="eyebrow">{tr("Your decision", "你的决策")}</span>
       <div className="cz-review-top">
         <span className={`cz-badge g-${review.grade}`} data-testid="rating-badge">{GRADE_TEXT[review.grade]}</span>
         <span className="cz-review-act">{tr("You chose", "你选了")} <b>{review.heroAction.label}</b></span>
@@ -143,9 +150,10 @@ function FreqBar({ explanation, picked, mode }: { explanation: Explanation; pick
       </div>
       <div className="cz-legend">
         {segs.map((s) => (
-          <span key={`${s.kind}${s.action.to ?? ""}`}>
+          <span key={`${s.kind}${s.action.to ?? ""}`} className={picked === s.kind ? "is-picked" : ""}>
             <i style={{ background: KIND_COLOR[s.kind] }} />
-            {s.label} {mode === "pro" ? `${(s.freq * 100).toFixed(1)}%` : `${Math.round(s.freq * 100)}%`}
+            <b>{s.label}</b>
+            <span className="cz-lf">{mode === "pro" ? `${(s.freq * 100).toFixed(1)}%` : `${Math.round(s.freq * 100)}%`}</span>
             {mode === "pro" && s.evBb !== null ? <em>EV {s.evBb >= 0 ? "+" : "−"}{Math.abs(s.evBb).toFixed(2)}bb</em> : null}
           </span>
         ))}

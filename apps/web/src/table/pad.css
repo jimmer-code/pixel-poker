@@ -1,49 +1,64 @@
-/* 动作按钮：频率直接画在按钮上。 */
-.ap { display: flex; flex-direction: column; gap: 8px; }
+/* 动作按钮：GTO 频率直接画在按钮上。
+   按钮是两行网格（动作 | 频率 / 尺度 | EV），不用绝对定位叠字：窄屏上文字只会换行或收起，不会互相压住（2026-12-26 试玩 P2-2）。 */
+.ap { display: flex; flex-direction: column; gap: 10px; }
 .ap-row { display: grid; grid-template-columns: repeat(min(var(--n), 5), minmax(0, 1fr)); gap: 8px; }
 .ap-btn {
   --c: var(--a-call);
   position: relative;
   overflow: hidden;
-  min-height: 60px;
-  padding: 10px 12px 9px 14px;
-  border-radius: 10px;
+  min-height: 62px;
+  padding: 10px 12px 10px 15px;
+  border-radius: 12px;
   border: 1px solid var(--line);
-  background: var(--bg-2);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01)), var(--bg-2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   text-align: left;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  transition: border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label freq" "detail ev";
+  align-content: center;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+  transition: border-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
 }
 .ap-btn::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
 .ap-btn:active:not(:disabled) { transform: translateY(1px); }
-@media (hover: hover) and (pointer: fine) { .ap-btn:hover:not(:disabled) { border-color: var(--c); } }
+@media (hover: hover) and (pointer: fine) { .ap-btn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--c) 70%, transparent); } }
 .ap-btn:disabled { cursor: default; }
 .ap:not(.is-reveal) .ap-btn:disabled { opacity: 0.45; }
-.ap-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); opacity: 0.3; transition: width 520ms var(--ease-out); }
-.ap-label, .ap-detail, .ap-freq, .ap-ev, .ap-key { position: relative; z-index: 1; }
-.ap-label { font-weight: 600; font-size: 16px; line-height: 1.2; }
-.ap-detail { font-family: var(--font-num); font-size: 14px; color: var(--ivory-3); font-variant-numeric: tabular-nums; }
-.ap-key { position: absolute; right: 9px; top: 7px; font-family: var(--font-num); font-size: 12px; color: var(--ivory-4); }
-.ap-freq { position: absolute; right: 10px; bottom: 7px; font-family: var(--font-num); font-weight: 700; font-size: 21px; font-variant-numeric: tabular-nums; }
-.ap-ev { font-family: var(--font-num); font-size: 12px; color: var(--ivory-3); letter-spacing: 0.02em; }
-.ap.is-reveal .ap-key { display: none; }
+.ap-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 42%, transparent), color-mix(in srgb, var(--c) 26%, transparent)); transition: width 520ms var(--ease-out); }
+.ap-label, .ap-detail, .ap-freq, .ap-ev, .ap-key { position: relative; z-index: 1; min-width: 0; }
+.ap-label { grid-area: label; font-weight: 650; font-size: 16px; line-height: 1.2; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-detail { grid-area: detail; font-family: var(--font-num); font-size: 14px; color: var(--ivory-3); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-key { grid-area: freq; justify-self: end; font-family: var(--font-num); font-size: 12px; color: var(--ivory-4); padding: 0 5px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line-2); }
+.ap-freq { grid-area: freq; justify-self: end; font-family: var(--font-num); font-weight: 700; font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
+.ap-ev { grid-area: ev; justify-self: end; font-family: var(--font-num); font-size: 13px; color: var(--ivory-3); letter-spacing: 0.02em; white-space: nowrap; }
+.ap-ev.is-best { color: var(--g-best); }
 .ap-btn.is-picked { border-color: var(--ivory); box-shadow: inset 0 0 0 1px var(--ivory); }
 .ap-btn.is-top .ap-label::after { content: " ★"; color: var(--brass); }
-.ap-btn.is-armed { border-color: var(--a-allin); background: color-mix(in srgb, var(--a-allin) 40%, var(--bg-2)); }
+.ap-btn.is-armed { border-color: var(--a-allin); background: color-mix(in srgb, var(--a-allin) 45%, var(--bg-2)); }
+
 .ap-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 36px; }
-.ap-chip { font-size: 13px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--ivory-2); min-height: 36px; }
-.ap-chip.is-on { background: var(--brass); border-color: var(--brass); color: var(--bg-0); font-weight: 600; }
-.ap-sizer { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-.ap-sizer input[type="range"] { flex: 1; min-width: 80px; }
+.ap-chip { font-size: 13px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--ivory-2); min-height: 36px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: border-color var(--duration-fast) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .ap-chip:hover:not(:disabled) { border-color: var(--brass-soft); } }
+.ap-chip.is-on { background: var(--brass-grad); border-color: transparent; color: #17120a; font-weight: 650; }
+.ap-chip.is-sel { border-color: var(--brass); color: var(--brass); }
+.ap-mini { padding: 5px 10px; font-size: 12.5px; }
+.ap-potpct { font-family: var(--font-num); font-size: 12.5px; opacity: 0.75; font-weight: 600; }
+.ap-sizer { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; flex-wrap: wrap; }
+.ap-potchips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.ap-sizer input[type="range"] { flex: 1; min-width: 120px; }
+
 @media (max-width: 640px) {
   .ap-row { grid-template-columns: repeat(min(var(--n), 4), minmax(0, 1fr)); gap: 6px; }
-  .ap-btn { min-height: 58px; padding: 8px 8px 7px 11px; }
+  .ap-btn { min-height: 60px; padding: 8px 8px 8px 11px; column-gap: 4px; }
   .ap-label { font-size: 15px; }
   .ap-detail { font-size: 13px; }
-  .ap-freq { font-size: 17px; right: 7px; bottom: 6px; }
+  .ap-freq { font-size: 18px; }
   .ap-key { display: none; }
   .ap-need { display: none; }
+  /* 390px 宽四个按钮放不下「尺度 + EV」：揭晓后保留尺度和频率，EV 只在教练抽屉里看（P2-2） */
+  .ap-ev { display: none; }
+  .ap-sizer input[type="range"] { flex-basis: 100%; order: 2; }
 }

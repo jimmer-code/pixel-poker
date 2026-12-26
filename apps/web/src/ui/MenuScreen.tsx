@@ -84,19 +84,20 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, 
         <button type="button" className="bar-chip hm-settings" data-testid="open-settings" onClick={onSettings}>{tr("Settings", "设置")}</button>
       </header>
       <main className="hm">
+        {logs !== null && logs.length === 0 ? <Onboarding /> : null}
         <div className="hm-top">
-          <Today step={daily.step} hands={daily.hands} due={due} onDaily={onDaily} />
+          <Today step={daily.step} hands={daily.hands} due={due} onDaily={onDaily} streak={streakDays(logs ?? [])} />
           <Trend logs={logs} />
         </div>
         <LeakReport logs={logs} onPractice={onPractice} />
         <RecentHands onOpen={onReviewHand ?? (() => onReview())} onAll={onReview} />
         <nav className="hm-nav" aria-label={tr("Study tools", "训练工具")}>
-          <button type="button" data-testid="start-game" onClick={() => setPicking(true)}><b>{tr("Practice Table", "练习桌")}</b><span>{tr("Play 5 AI styles", "和 5 个风格 AI 打")}</span></button>
-          <button type="button" data-testid="open-practice" onClick={() => onPractice()}><b>{tr("Spot Trainer", "局面快练")}</b><span>{left === Number.POSITIVE_INFINITY ? tr("Unlimited spots", "不限题数") : tr(`${left} free spots left today`, `今天还剩 ${left} 道免费题`)}</span></button>
-          <button type="button" data-testid="open-review" onClick={onReview}><b>{tr("Hand Review", "复盘")}</b><span>{tr("Replay any hand on the table", "整手放回桌上重放")}</span></button>
-          <button type="button" data-testid="open-wrongbook" onClick={onWrongbook}><b>{tr("Mistake Notebook", "错题本")}{license.pro ? null : <i className="hm-pro-tag">PRO</i>}</b><span>{due ? tr(`${due} due for review`, `${due} 题待复习`) : tr("Re-drill the spots you missed", "做错的局面再练")}</span></button>
-          <button type="button" data-testid="open-handbook" onClick={onHandbook}><b>{tr("Handbook", "手册")}</b><span>{tr("Odds, ranges, board texture", "赔率、范围、牌面")}</span></button>
-          <a data-testid="open-calc" href="/calc.html"><b>{tr("Equity Calculator", "算牌器")}</b><span>{tr("Equity, mental math, cheat sheet", "胜率、心算、速查")}</span></a>
+          <button type="button" data-testid="start-game" onClick={() => setPicking(true)}><i className="hm-ico" aria-hidden="true">♠</i><b>{tr("Practice Table", "练习桌")}</b><span>{tr("Play 5 AI styles", "和 5 个风格 AI 打")}</span></button>
+          <button type="button" data-testid="open-practice" onClick={() => onPractice()}><i className="hm-ico" aria-hidden="true">◎</i><b>{tr("Spot Trainer", "局面快练")}</b><span>{left === Number.POSITIVE_INFINITY ? tr("Unlimited spots", "不限题数") : tr(`${left} free spots left today`, `今天还剩 ${left} 道免费题`)}</span></button>
+          <button type="button" data-testid="open-review" onClick={onReview}><i className="hm-ico" aria-hidden="true">↺</i><b>{tr("Hand Review", "复盘")}</b><span>{tr("Replay any hand on the table", "整手放回桌上重放")}</span></button>
+          <button type="button" data-testid="open-wrongbook" onClick={onWrongbook}><i className="hm-ico" aria-hidden="true">✕</i><b>{tr("Mistake Notebook", "错题本")}{license.pro ? null : <i className="hm-pro-tag">PRO</i>}</b><span>{due ? tr(`${due} due for review`, `${due} 题待复习`) : tr("Re-drill the spots you missed", "做错的局面再练")}</span></button>
+          <button type="button" data-testid="open-handbook" onClick={onHandbook}><i className="hm-ico" aria-hidden="true">§</i><b>{tr("Handbook", "手册")}</b><span>{tr("Odds, ranges, board texture", "赔率、范围、牌面")}</span></button>
+          <a data-testid="open-calc" href="/calc.html"><i className="hm-ico" aria-hidden="true">%</i><b>{tr("Equity Calculator", "算牌器")}</b><span>{tr("Equity, mental math, cheat sheet", "胜率、心算、速查")}</span></a>
         </nav>
         <footer className="hm-foot">
           <button type="button" data-testid="open-learn" onClick={onLearn}>{tr("Study Camp · My Skills", "训练营 · 我的能力")}</button>
@@ -120,7 +121,46 @@ const DAILY_STEPS: readonly { id: DailyStep; label: string }[] = [
   { id: "summary", label: tr("Recap", "小结") },
 ];
 
-function Today({ step, hands, due, onDaily }: { step: DailyStep; hands: number; due: number | null; onDaily: () => void }): ReactNode {
+/** 连续打卡天数：从今天（或昨天，今天还没练时）往回数，每天至少一个决策记录。 */
+function streakDays(logs: readonly DecisionLog[]): number {
+  if (logs.length === 0) return 0;
+  const day = (t: number): number => {
+    const d = new Date(t);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
+  const days = new Set(logs.map((l) => day(l.at)));
+  const dayMs = 86_400_000;
+  let cur = day(Date.now());
+  if (!days.has(cur)) cur -= dayMs;
+  let n = 0;
+  while (days.has(cur)) {
+    n++;
+    cur -= dayMs;
+  }
+  return n;
+}
+
+/** 第一次来：三步看懂这个工具（P2-3）。有了第一条训练记录就不再显示。 */
+function Onboarding(): ReactNode {
+  const steps = [
+    { k: "1", t: tr("Play a hand", "打一手牌"), d: tr("Real table, real decisions. No sign-up.", "真牌桌、真决策，不用注册。") },
+    { k: "2", t: tr("Colors on buttons = GTO", "按钮上的颜色 = GTO"), d: tr("Each action fills with its solver frequency.", "每个动作按求解器频率填色。") },
+    { k: "3", t: tr("Graded in one second", "一秒出评级"), d: tr("Best / Mistake and the EV you gave up, then replay.", "最佳 / 失误和少赚的 EV，一键复盘。") },
+  ];
+  return (
+    <section className="hm-onb" data-testid="onboarding" aria-label={tr("How it works", "怎么用")}>
+      <span className="eyebrow">{tr("How it works · 1 minute", "1 分钟看懂")}</span>
+      <ol>
+        {steps.map((s) => (
+          <li key={s.k}><i>{s.k}</i><b>{s.t}</b><span>{s.d}</span></li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Today({ step, hands, due, onDaily, streak }: { step: DailyStep; hands: number; due: number | null; onDaily: () => void; streak: number }): ReactNode {
   const at = DAILY_STEPS.findIndex((s) => s.id === step);
   const started = at > 0 || hands > 0;
   const vis = [
@@ -131,7 +171,10 @@ function Today({ step, hands, due, onDaily }: { step: DailyStep; hands: number; 
   ];
   return (
     <section className="hm-today" data-testid="daily-card">
-      <span className="hm-eyebrow">{tr("Daily GTO Challenge · free", "每日 GTO 挑战 · 免费")}</span>
+      <div className="hm-today-h">
+        <span className="hm-eyebrow">{tr("Daily GTO Challenge · always free", "每日 GTO 挑战 · 永久免费")}</span>
+        {streak > 0 ? <span className="hm-streak" data-testid="streak">{tr(`${streak}-day streak`, `连续 ${streak} 天`)}</span> : null}
+      </div>
       <h2>{tr("15 minutes of study today", "今天练 15 分钟")}</h2>
       <ol className="hm-steps">
         {DAILY_STEPS.map((s, i) => (
@@ -141,9 +184,12 @@ function Today({ step, hands, due, onDaily }: { step: DailyStep; hands: number; 
           </li>
         ))}
       </ol>
-      <button type="button" className="hm-cta" data-testid="open-daily" onClick={onDaily}>
-        {step === "summary" ? tr("See today's recap", "看今天的小结") : started ? tr("Continue", "继续") : tr("Start challenge", "开始")}
-      </button>
+      <div className="hm-cta-row">
+        <button type="button" className="hm-cta" data-testid="open-daily" onClick={onDaily}>
+          {step === "summary" ? tr("See today's recap", "看今天的小结") : started ? tr("Continue", "继续") : tr("Start challenge", "开始")}
+        </button>
+        <span className="hm-dim">{streak > 0 ? tr("Come back tomorrow to keep the streak.", "明天再来，保持连续。") : tr("Review, 20 spots, 30 hands, recap.", "错题、20 道快练、30 手实战、小结。")}</span>
+      </div>
     </section>
   );
 }

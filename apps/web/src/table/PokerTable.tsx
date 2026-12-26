@@ -1,5 +1,5 @@
 // 牌桌组件（PLAN 10.1 牌桌优先）：把 TableFrame 画成一张真实的牌桌。
-// hero 永远坐在正下方；位置由庄家按钮、盲注筹码和印在台呢上的位置名表达，不写说明文字。
+// hero 永远坐在正下方；位置由庄家按钮、盲注筹码和姓名牌上的位置标签表达，不写说明文字。
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import type { Grade } from "@pp/coach";
 import type { SeatIndex } from "@pp/engine";
@@ -177,12 +177,8 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
   for (const s of seats) {
     const a = at(s);
     const isHero = s.seat === frame.heroSeat;
-    const posName = positions[s.seat];
-    // 印在台呢上的位置名：座位收成空位也保留，hero 靠它判断位置
-    if (!mini && posName) {
-      const [px, py] = isHero ? [a[0] - (shape === "wide" ? 10 : 22), a[1] - (shape === "wide" ? 13 : 9)] : toward(a, 0.33);
-      items.push(<span key={`pm${s.seat}`} className="pt-abs pt-posmark" style={pos(px, py)}>{posName}</span>);
-    }
+    // 位置标签长在姓名牌上（2026-12-26 试玩：印在台呢上会被 D 压住、手机上压住筹码和姓名牌）。
+    const posName = mini ? undefined : positions[s.seat];
     // 面前的下注
     if (s.bet > 0) {
       // 正上方的座位：筹码放到右侧，不压底池。
@@ -196,7 +192,7 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
     }
     const collapsed = collapseFolded && s.foldedPreflop === true && !isHero;
     const dealer = s.seat === frame.button ? dealerPlacement(a, shape, isHero) : null;
-    items.push(<Seat key={`s${s.seat}`} seat={s} isHero={isHero} mini={mini} style={pos(a[0], a[1])} acting={!mini && !collapsed && frame.toAct === s.seat && !frame.finished} bigBlind={frame.bigBlind} showLabel={handLabels?.get(s.seat)} onClick={onSeatClick && !isHero && !collapsed ? () => onSeatClick(s.seat) : undefined} selected={selectedSeat === s.seat} collapsed={collapsed} dealer={dealer} />);
+    items.push(<Seat key={`s${s.seat}`} seat={s} isHero={isHero} mini={mini} style={pos(a[0], a[1])} acting={!mini && !collapsed && frame.toAct === s.seat && !frame.finished} bigBlind={frame.bigBlind} showLabel={handLabels?.get(s.seat)} onClick={onSeatClick && !isHero && !collapsed ? () => onSeatClick(s.seat) : undefined} selected={selectedSeat === s.seat} collapsed={collapsed} dealer={dealer} posName={posName} />);
     if (isHero && grade && !mini) {
       const gx = shape === "wide" ? a[0] + 15 : a[0] + 31;
       const gy = shape === "wide" ? a[1] - 7 : a[1] - 6;
@@ -243,11 +239,12 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
   );
 }
 
-function Seat({ seat, isHero, mini, style, acting, bigBlind, showLabel, onClick, selected, collapsed, dealer }: { seat: SeatFrame; isHero: boolean; mini: boolean; style: CSSProperties; acting: boolean; bigBlind: number; showLabel?: string | undefined; onClick?: (() => void) | undefined; selected?: boolean; collapsed: boolean; dealer: DealerPlacement | null }) {
+function Seat({ seat, isHero, mini, style, acting, bigBlind, showLabel, onClick, selected, collapsed, dealer, posName }: { seat: SeatFrame; isHero: boolean; mini: boolean; style: CSSProperties; acting: boolean; bigBlind: number; showLabel?: string | undefined; onClick?: (() => void) | undefined; selected?: boolean; collapsed: boolean; dealer: DealerPlacement | null; posName?: string | undefined }) {
   const styleTag = effectiveSeatStyle(seat.style, seat.name);
   const cls = ["pt-abs", "pt-seat", isHero ? "is-hero" : "", seat.folded ? "is-folded" : "", !seat.inHand ? "is-out" : "", acting ? "is-acting" : "", seat.won > 0 ? "is-winner" : "", onClick ? "is-pickable" : "", selected ? "is-selected" : "", collapsed ? "is-collapsed" : ""].filter(Boolean).join(" ");
   const showCards = !collapsed && seat.inHand && !seat.folded;
-  const act = !mini && !collapsed && seat.lastAct ? seat.lastAct : null;
+  // 动作小标签贴在姓名牌下沿；本手结束后的赢家筹码和摊牌牌型也在那里，让位给它们。
+  const act = !mini && !collapsed && seat.lastAct && !(seat.won > 0) && !showLabel ? seat.lastAct : null;
   const showName = !mini && !isHero && !isAnonymousSeat(seat.name);
   const showMark = showName && styleTag !== null;
   const dealerNode = dealer ? (
@@ -272,20 +269,24 @@ function Seat({ seat, isHero, mini, style, acting, bigBlind, showLabel, onClick,
       <div className="pt-plate">
         {dealerNode}
         {collapsed ? (
-          <span className="pt-dot" aria-hidden="true" />
+          <>
+            <span className="pt-dot" aria-hidden="true" />
+            {posName ? <span className="pt-posmark">{posName}</span> : null}
+          </>
         ) : (
           <>
             {act ? <span className={`pt-act a-${act}`}>{ACT_TEXT[act]}</span> : null}
-            <span className="pt-ava" style={{ background: isHero ? "var(--brass)" : seatColor(styleTag ?? seat.name) }}>{isHero ? tr("You", "你") : seatInitial(seat.name)}</span>
+            <span className="pt-ava" style={{ background: isHero ? "var(--brass-grad)" : seatColor(styleTag ?? seat.name) }}>{isHero ? tr("You", "你") : seatInitial(seat.name)}</span>
             <span className="pt-who">
-              {showName ? (
+              {showName || posName ? (
                 <span className="pt-namerow">
-                  <span className="pt-name">{seat.name}</span>
-                  {showMark ? <span className="pt-stylemark" style={{ background: seatColor(styleTag) }}>{SEAT_STYLE_MARK[styleTag]}</span> : null}
+                  {posName ? <span className="pt-posmark">{posName}</span> : null}
+                  {showName ? <span className="pt-name">{seat.name}</span> : null}
                 </span>
               ) : null}
               <span className="pt-stk">{seat.allIn && seat.stack === 0 ? tr("All-in", "全下") : fmtBb(seat.stack, bigBlind)}</span>
             </span>
+            {showMark ? <span className="pt-stylemark" style={{ background: seatColor(styleTag) }}>{SEAT_STYLE_MARK[styleTag]}</span> : null}
             {acting ? <span className="pt-timer" /> : null}
             {seat.thinking && !mini ? <span className="pt-think" aria-label={tr("Thinking", "思考中")}><i /><i /><i /></span> : null}
           </>
