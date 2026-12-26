@@ -12,6 +12,7 @@ import {
 import type { TierBucket } from "./tiers";
 import { actionClass, actionName, combosText, freqText, pct } from "./format";
 import type { StrategyActionView } from "@pp/coach";
+import { tr } from "../i18n";
 
 const DIST_CACHE = new Map<string, EquityDistribution>();
 const MAX_CACHE = 24;
@@ -92,14 +93,14 @@ export function RangeCompare({
   return (
     <section className="vz-panel vz-compare" data-testid={testid}>
       <div className="vz-panel-head">
-        <b>范围对比</b>
-        <span className="vz-tag">{mode === "pro" ? "权益分布" : "档位对照"}</span>
+        <b>{tr("Range comparison", "范围对比")}</b>
+        <span className="vz-tag">{mode === "pro" ? tr("Equity distribution", "权益分布") : tr("Tier breakdown", "档位对照")}</span>
       </div>
 
       <div className="vz-compare-summary">
         {hideAggression ? null : (
           <div>
-            <span className="vz-muted vz-small">范围优势（进攻频率）</span>
+            <span className="vz-muted vz-small">{tr("Range advantage (aggression)", "范围优势（进攻频率）")}</span>
             <b>
               {pct(aggression(left.buckets, actions), 0)} <span className="vz-vs">vs</span>{" "}
               {pct(aggression(right.buckets, actions), 0)}
@@ -107,13 +108,13 @@ export function RangeCompare({
           </div>
         )}
         <div>
-          <span className="vz-muted vz-small">坚果优势（超强+强）</span>
+          <span className="vz-muted vz-small">{tr("Nut advantage (Very strong + Strong)", "坚果优势（超强+强）")}</span>
           <b>
             {pct(nutShare(left.buckets), 0)} <span className="vz-vs">vs</span> {pct(nutShare(right.buckets), 0)}
           </b>
         </div>
         <div>
-          <span className="vz-muted vz-small">组合数</span>
+          <span className="vz-muted vz-small">{tr("Combos", "组合数")}</span>
           <b>
             {combosText(totalCombos(left.buckets))} <span className="vz-vs">vs</span>{" "}
             {combosText(totalCombos(right.buckets))}
@@ -151,7 +152,10 @@ export function RangeCompare({
             );
           })}
           <p className="vz-note">
-            左边 = {left.label}，右边 = {right.label}。同一条横条用同一比例尺，越长组合越多。
+            {tr(
+              `Left = ${left.label}, Right = ${right.label}. Bars share the same scale; longer bars mean more combos.`,
+              `左边 = ${left.label}，右边 = ${right.label}。同一条横条用同一比例尺，越长组合越多。`,
+            )}
           </p>
         </div>
       ) : (
@@ -166,9 +170,9 @@ export function RangeCompare({
           />
           <div className="vz-tier-table" data-testid="viz-tier-table">
             <div className="vz-tt-head">
-              <span>档位</span>
-              <span>{left.label}<small> 组合数 · 动作配比</small></span>
-              <span>{right.label}<small> 组合数 · 动作配比</small></span>
+              <span>{tr("Tier", "档位")}</span>
+              <span>{left.label}<small>{tr(" combos · action mix", " 组合数 · 动作配比")}</small></span>
+              <span>{right.label}<small>{tr(" combos · action mix", " 组合数 · 动作配比")}</small></span>
             </div>
             {keys.map((k) => {
               const a = left.buckets.find((b) => b.key === k);
@@ -177,11 +181,11 @@ export function RangeCompare({
                 <div className="vz-tt-row" key={k}>
                   <span>{a?.label ?? b?.label ?? k}</span>
                   <span>
-                    <b>{combosText(a?.combos ?? 0)}</b> 组合
+                    <b>{combosText(a?.combos ?? 0)}</b> {tr("combos", "组合")}
                     {a?.mix ? <small className="vz-tt-mix">{mixText(a.mix, actions, mode, bigBlind)}</small> : null}
                   </span>
                   <span>
-                    <b>{combosText(b?.combos ?? 0)}</b> 组合
+                    <b>{combosText(b?.combos ?? 0)}</b> {tr("combos", "组合")}
                     {b?.mix ? <small className="vz-tt-mix">{mixText(b.mix, actions, mode, bigBlind)}</small> : null}
                   </span>
                 </div>
@@ -278,7 +282,7 @@ function EquityPanel({
   if (error) {
     return (
       <div className="vz-equity vz-equity-error" data-testid="viz-equity">
-        <p>权益分布计算失败：{error}</p>
+        <p>{tr(`Failed to compute equity distribution: ${error}`, `权益分布计算失败：${error}`)}</p>
       </div>
     );
   }
@@ -292,7 +296,10 @@ function EquityPanel({
           <span className="vz-progress-bar" style={{ width: `${share}%` }} />
         </div>
         <p className="vz-note">
-          正在分片计算权益分布（每手牌对对手范围）… {done}/{total || "…"} 个组合
+          {tr(
+            `Computing equity distribution (each hand vs villain range)… ${done}/${total || "…"} combos`,
+            `正在分片计算权益分布（每手牌对对手范围）… ${done}/${total || "…"} 个组合`,
+          )}
         </p>
       </div>
     );
@@ -303,13 +310,13 @@ function EquityPanel({
     <div className="vz-equity" data-testid="viz-equity" data-loading="false">
       <div className="vz-equity-head">
         <span>
-          平均权益 <b>{mode === "pro" ? pct(dist.mean) : pct(dist.mean, 0)}</b>
+          {tr("Average equity ", "平均权益 ")}<b>{mode === "pro" ? pct(dist.mean) : pct(dist.mean, 0)}</b>
         </span>
         <span className="vz-muted vz-small">
-          {combosText(dist.combos)} 组 · {dist.samples} 次抽样
+          {tr(`${combosText(dist.combos)} combos · ${dist.samples} samples`, `${combosText(dist.combos)} 组 · ${dist.samples} 次抽样`)}
         </span>
       </div>
-      <svg viewBox="0 0 260 96" role="img" aria-label="权益分布" className="vz-chart">
+      <svg viewBox="0 0 260 96" role="img" aria-label={tr("Equity distribution", "权益分布")} className="vz-chart">
         {dist.bins.map((b, i) => {
           const h = (b.weight / max) * 66;
           return (

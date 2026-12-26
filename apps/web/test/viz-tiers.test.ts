@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { describeHand, type Card } from "@pp/evaluator";
+import { setLocale } from "@pp/i18n";
 import {
   POSTFLOP_TIERS,
   PREFLOP_TIERS,
@@ -7,8 +8,11 @@ import {
   postflopTierOf,
   preflopTierOf,
   tierBuckets,
+  tierLabel,
+  tierNoteFor,
   tierOf,
 } from "../src/viz/tiers";
+import { actionName, actionShort, freqText, naturalFreq } from "../src/viz/format";
 
 describe("翻后档位（@pp/evaluator 牌型 → 6 档）", () => {
   it("同花、顺子、三条、两对、葫芦都归到超强牌/强牌", () => {
@@ -116,5 +120,62 @@ describe("tierBuckets", () => {
 
   it("tierOf 在没有权益表时退化为弱牌", () => {
     expect(tierOf(["As", "Ks"], [])).toBe("weak");
+  });
+});
+
+describe("viz tiers & format in English locale (no CJK)", () => {
+  const CJK = /[\u3400-\u9fff]/;
+
+  afterEach(() => {
+    setLocale("zh");
+  });
+
+  it("range tier labels, notes, and buckets contain no CJK", () => {
+    setLocale("en");
+    for (const k of [...POSTFLOP_TIERS, ...PREFLOP_TIERS]) {
+      expect(TIER_LABEL[k]).not.toMatch(CJK);
+      expect(tierLabel(k)).toBe(TIER_LABEL[k]);
+    }
+    expect(TIER_LABEL.topPair).toBe("Top pair");
+    expect(TIER_LABEL.pair).toBe("Middle pair & below");
+
+    const postBuckets = tierBuckets(
+      [{ cards: ["As", "Kd"], weight: 1, freqs: [1] }],
+      { board: ["Ac", "7d", "2h"], actionCount: 1 },
+    );
+    expect(tierNoteFor(postBuckets)).not.toMatch(CJK);
+    for (const b of postBuckets) expect(b.label).not.toMatch(CJK);
+
+    const preBuckets = tierBuckets(
+      [{ cards: ["As", "Ad"], weight: 1, freqs: [] }],
+      { board: [], actionCount: 0, preflopEquity: () => 0.85 },
+    );
+    expect(tierNoteFor(preBuckets)).not.toMatch(CJK);
+    for (const b of preBuckets) expect(b.label).not.toMatch(CJK);
+  });
+
+  it("action names, short labels, and natural frequency contain no CJK", () => {
+    setLocale("en");
+    const samples = [
+      { kind: "fold" as const },
+      { kind: "check" as const },
+      { kind: "call" as const },
+      { kind: "bet" as const, to: 300, potPct: 0.75 },
+      { kind: "bet" as const, potPct: 0.33 },
+      { kind: "bet" as const },
+      { kind: "raise" as const, to: 250 },
+      { kind: "raise" as const, potPct: 0.5 },
+      { kind: "raise" as const },
+      { kind: "allin" as const },
+    ];
+    for (const a of samples) {
+      expect(actionName(a, 100)).not.toMatch(CJK);
+      expect(actionShort(a)).not.toMatch(CJK);
+    }
+    expect(actionName({ kind: "bet", potPct: 0.33 })).toBe("Bet 33% pot");
+    expect(actionName({ kind: "raise", to: 250 }, 100)).toBe("Raise to 2.5bb");
+    expect(naturalFreq(0.3)).not.toMatch(CJK);
+    expect(freqText(0.3, "simple")).not.toMatch(CJK);
+    expect(freqText(0.3, "pro")).not.toMatch(CJK);
   });
 });

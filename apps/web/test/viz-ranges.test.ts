@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { seededRng, type Card, type WeightedCombo } from "@pp/evaluator";
+import { setLocale } from "@pp/i18n";
 import { classCellsFromRange, classMapOf, equityDistribution } from "../src/viz/ranges";
 import type { RangeStrategy } from "@pp/advisor";
 
@@ -111,5 +112,24 @@ describe("equityDistribution（PLAN 6.5.7：每手牌对对手范围的权益，
     await expect(
       equityDistribution(hero, villain, board, { rng: seededRng(1), signal }),
     ).rejects.toThrow(/aborted/);
+  });
+
+  describe("English locale (no CJK)", () => {
+    const CJK = /[\u3400-\u9fff]/;
+
+    afterEach(() => {
+      setLocale("zh");
+    });
+
+    it("equityDistribution method text contains no CJK", async () => {
+      setLocale("en");
+      const empty = await equityDistribution(hero, [], board, { rng: seededRng(1) });
+      expect(empty.method).not.toMatch(CJK);
+      const dist = await equityDistribution(hero, villain, board, {
+        rng: seededRng(7),
+        iterations: 50,
+      });
+      expect(dist.method).not.toMatch(CJK);
+    });
   });
 });

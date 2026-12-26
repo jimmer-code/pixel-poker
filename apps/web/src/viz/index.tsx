@@ -15,6 +15,7 @@ import { cardText } from "./format";
 import { fmtBb } from "../table/format";
 import { ensurePreflopEquityTable, preflopEquityTable } from "./preflopEquity";
 import { ensureExplainData } from "./explainData";
+import { tr } from "../i18n";
 import "./viz.css";
 
 /** 共享约定（只读）：T-29 用这些 props 打开浮层，不能改已有字段。 */
@@ -42,7 +43,7 @@ function opponentSeatOf(obs: Observation): number | null {
 }
 
 function seatName(obs: Observation, seat: number): string {
-  return obs.seats.find((s) => s.seat === seat)?.name ?? `${seat + 1} 号位`;
+  return obs.seats.find((s) => s.seat === seat)?.name ?? tr(`Seat ${seat + 1}`, `${seat + 1} 号位`);
 }
 
 function heroClassOf(obs: Observation): HandClass | null {
@@ -126,12 +127,12 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
   const oppBuckets = useMemo(() => bucketsOf(oppRange, board), [oppRange, board, preflopReady]);
 
   const compareLeft: RangeCompareSide = {
-    label: `你（${seatName(obs, heroSeat)}）`,
+    label: tr(`You (${seatName(obs, heroSeat)})`, `你（${seatName(obs, heroSeat)}）`),
     range: heroRange,
     buckets: heroBuckets,
   };
   const compareRight: RangeCompareSide = {
-    label: opponentSeat !== null ? `对手（${seatName(obs, opponentSeat)}）` : "对手",
+    label: opponentSeat !== null ? tr(`Villain (${seatName(obs, opponentSeat)})`, `对手（${seatName(obs, opponentSeat)}）`) : tr("Villain", "对手"),
     range: oppRange,
     buckets: oppBuckets,
   };
@@ -146,18 +147,18 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
       data-layout={layout}
       role="dialog"
       aria-modal="true"
-      aria-label="专业视图"
+      aria-label={tr("Pro view", "专业视图")}
     >
       <div className="vz-sheet">
         <header className="vz-head">
           <div className="vz-head-left">
-            <b>专业视图</b>
+            <b>{tr("Pro view", "专业视图")}</b>
             <span className="vz-tag" data-testid="pro-overlay-layer" data-layer={advice.layer}>
               {handle}
             </span>
           </div>
           <div className="vz-head-right">
-            <div className="vz-seg" role="group" aria-label="简明或专业">
+            <div className="vz-seg" role="group" aria-label={tr("Simple or Pro", "简明或专业")}>
               <button
                 type="button"
                 className={panelMode === "simple" ? "on" : ""}
@@ -165,7 +166,7 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
                 aria-pressed={panelMode === "simple"}
                 onClick={() => setPanelMode("simple")}
               >
-                简明
+                {tr("Simple", "简明")}
               </button>
               <button
                 type="button"
@@ -174,7 +175,7 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
                 aria-pressed={panelMode === "pro"}
                 onClick={() => setPanelMode("pro")}
               >
-                专业
+                {tr("Pro", "专业")}
               </button>
             </div>
             <button
@@ -182,7 +183,7 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
               className="vz-btn vz-btn-ghost"
               data-testid="pro-overlay-close"
               onClick={onClose}
-              aria-label="关闭专业视图"
+              aria-label={tr("Close Pro view", "关闭专业视图")}
             >
               ✕
             </button>
@@ -197,8 +198,8 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
               <b>—</b>
             )}
           </span>
-          <span>底池 {fmtBb(obs.pot, bb)}bb</span>
-          <span>牌面 {board.length > 0 ? board.map(cardText).join(" ") : "—"}</span>
+          <span>{tr(`Pot ${fmtBb(obs.pot, bb)}bb`, `底池 ${fmtBb(obs.pot, bb)}bb`)}</span>
+          <span>{tr(`Board ${board.length > 0 ? board.map(cardText).join(" ") : "—"}`, `牌面 ${board.length > 0 ? board.map(cardText).join(" ") : "—"}`)}</span>
           <span className="vz-muted">{streetLabel(obs.street)}</span>
         </div>
 
@@ -211,7 +212,7 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
             data-testid="pro-tab-heatmap"
             onClick={() => setTab("heatmap")}
           >
-            范围热力图
+            {tr("Range heatmap", "范围热力图")}
           </button>
           <button
             type="button"
@@ -221,7 +222,7 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
             data-testid="pro-tab-compare"
             onClick={() => setTab("compare")}
           >
-            范围对比
+            {tr("Range comparison", "范围对比")}
           </button>
         </nav>
 
@@ -234,15 +235,21 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
                 : {
                     missingNote:
                       advice.layer === "L4"
-                        ? "L4 启发式没有逐组合策略。下面按双方范围显示权重；范围对比仍按双方范围计算。"
-                        : "这个局面没有完整范围策略（advisor 未给出 rangeStrategy）。范围对比仍按双方范围显示。",
+                        ? tr(
+                            "The L4 heuristic has no per-combo strategies. Showing range weights below; range comparison still uses both ranges.",
+                            "L4 启发式没有逐组合策略。下面按双方范围显示权重；范围对比仍按双方范围计算。",
+                          )
+                        : tr(
+                            "This spot has no full range strategy (advisor did not provide rangeStrategy). Range comparison still uses both ranges.",
+                            "这个局面没有完整范围策略（advisor 未给出 rangeStrategy）。范围对比仍按双方范围显示。",
+                          ),
                   })}
               mode={panelMode}
               actions={actions}
               heroClass={heroClass}
               simpleBuckets={heroBuckets}
               {...(panelMode === "simple" ? { onShowPro: () => setPanelMode("pro") } : {})}
-              title="13×13 范围热力图"
+              title={tr("13×13 range heatmap", "13×13 范围热力图")}
               bigBlind={bb}
             />
           ) : (
@@ -266,21 +273,25 @@ export function ProOverlay({ advice, obs, mode, layout, onClose }: ProOverlayPro
 
 /** 策略来源的白话标签（不暴露 L1–L4 内部编号）。 */
 function sourceLabel(advice: Advice, boardLen: number): string {
-  if (advice.layer === "L4") return "启发式近似";
-  if (advice.layer === "L1" || boardLen < 3) return advice.approx ? "翻前表 · 近似" : "翻前表";
-  if (advice.layer === "L2") return advice.approx ? "翻牌解库 · 近似" : "翻牌解库";
-  return advice.approx ? "实时求解 · 近似" : "实时求解";
+  if (advice.layer === "L4") return tr("Heuristic approx.", "启发式近似");
+  if (advice.layer === "L1" || boardLen < 3) {
+    return advice.approx ? tr("Preflop chart · approx.", "翻前表 · 近似") : tr("Preflop chart", "翻前表");
+  }
+  if (advice.layer === "L2") {
+    return advice.approx ? tr("Flop library · approx.", "翻牌解库 · 近似") : tr("Flop library", "翻牌解库");
+  }
+  return advice.approx ? tr("Live solve · approx.", "实时求解 · 近似") : tr("Live solve", "实时求解");
 }
 
 function streetLabel(street: Observation["street"]): string {
   switch (street) {
     case "preflop":
-      return "翻前";
+      return tr("Preflop", "翻前");
     case "flop":
-      return "翻牌";
+      return tr("Flop", "翻牌");
     case "turn":
-      return "转牌";
+      return tr("Turn", "转牌");
     case "river":
-      return "河牌";
+      return tr("River", "河牌");
   }
 }

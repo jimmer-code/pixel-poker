@@ -2,6 +2,7 @@
 // 弃牌冷灰/蓝、过牌跟注绿、下注加注红且尺度越大越深；颜色之外一律配字母标签，
 // 照顾色弱用户。简明模式用自然频数（10 次里约几次），专业模式用百分比一位小数。
 import type { ActionKind, StrategyActionView } from "@pp/coach";
+import { tr } from "../i18n";
 
 /** 算法动作（StrategyActionView 的 kind）→ 文案。L1 只有 fold/call/raise/allin。 */
 export function actionName(a: StrategyActionView, bigBlind?: number): string {
@@ -9,17 +10,25 @@ export function actionName(a: StrategyActionView, bigBlind?: number): string {
   const amt = a.to === undefined ? "" : bigBlind ? `${chipsText(a.to / Math.max(1, bigBlind))}bb` : String(a.to);
   switch (a.kind) {
     case "fold":
-      return "弃牌";
+      return tr("Fold", "弃牌");
     case "check":
-      return "过牌";
+      return tr("Check", "过牌");
     case "call":
-      return "跟注";
+      return tr("Call", "跟注");
     case "bet":
-      return a.to !== undefined ? `下注到 ${amt}` : a.potPct !== undefined ? `下注 ${Math.round(a.potPct * 100)}%` : "下注";
+      return a.to !== undefined
+        ? tr(`Bet to ${amt}`, `下注到 ${amt}`)
+        : a.potPct !== undefined
+          ? tr(`Bet ${Math.round(a.potPct * 100)}% pot`, `下注 ${Math.round(a.potPct * 100)}%`)
+          : tr("Bet", "下注");
     case "raise":
-      return a.to !== undefined ? `加注到 ${amt}` : a.potPct !== undefined ? `加注 ${Math.round(a.potPct * 100)}%` : "加注";
+      return a.to !== undefined
+        ? tr(`Raise to ${amt}`, `加注到 ${amt}`)
+        : a.potPct !== undefined
+          ? tr(`Raise ${Math.round(a.potPct * 100)}% pot`, `加注 ${Math.round(a.potPct * 100)}%`)
+          : tr("Raise", "加注");
     case "allin":
-      return "全下";
+      return tr("All-in", "全下");
   }
 }
 
@@ -27,17 +36,17 @@ export function actionName(a: StrategyActionView, bigBlind?: number): string {
 export function actionShort(a: StrategyActionView): string {
   switch (a.kind) {
     case "fold":
-      return "弃";
+      return tr("F", "弃");
     case "check":
-      return "过";
+      return tr("X", "过");
     case "call":
-      return "跟";
+      return tr("C", "跟");
     case "bet":
-      return "下";
+      return tr("B", "下");
     case "raise":
-      return "加";
+      return tr("R", "加");
     case "allin":
-      return "全下";
+      return tr("A", "全下");
   }
 }
 
@@ -79,7 +88,7 @@ export function pct(x: number, digits = 1): string {
 export function naturalFreq(x: number): string {
   const n = x * 10;
   const rounded = Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1);
-  return `10 次里约 ${rounded} 次`;
+  return tr(`~${rounded} in 10`, `10 次里约 ${rounded} 次`);
 }
 
 /** 频率显示：专业百分比 / 简明自然频数。 */

@@ -4,6 +4,7 @@ import type { PublicEvent, SeatIndex, Street } from "@pp/engine";
 import { describeHand } from "@pp/evaluator";
 import { framesFromEvents, positionRecord, type TableFrame } from "../table/frame";
 import type { HandRecord } from "./record";
+import { tr } from "../i18n";
 
 export interface ReplayStep {
   /** 对应的事件下标；最后的「结果」步为 -1。 */
@@ -42,7 +43,7 @@ export function handSteps(record: HandRecord): HandSteps {
   const h = record.history;
   const names = record.decisions[0]?.obs.seats.map((s) => ({ seat: s.seat, name: s.name }));
   const start = h.events.find((e): e is Extract<PublicEvent, { type: "hand-start" }> => e.type === "hand-start");
-  const seats = names ?? start?.seats.map((s) => ({ seat: s.seat, name: s.playerId })) ?? Object.keys(h.startingStacks).map((k) => ({ seat: Number(k), name: `座位 ${Number(k) + 1}` }));
+  const seats = names ?? start?.seats.map((s) => ({ seat: s.seat, name: s.playerId })) ?? Object.keys(h.startingStacks).map((k) => ({ seat: Number(k), name: tr(`Seat ${Number(k) + 1}`, `座位 ${Number(k) + 1}`) }));
   const rawFrames = framesFromEvents({
     events: h.events,
     heroSeat: record.heroSeat,

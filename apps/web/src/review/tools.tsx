@@ -14,6 +14,7 @@ import { ensurePreflopEquityTable, preflopEquityTable } from "../viz/preflopEqui
 import { freqText } from "../viz/format";
 import { fmtBb } from "../table/format";
 import { STREET_LABEL, villainRangeOf, type ReplayModel, type ReplayStreet } from "./replay";
+import { tr } from "../i18n";
 
 // ───────────────────────── 范围 ─────────────────────────
 
@@ -100,9 +101,9 @@ export function RangeTools({ model, street, mode }: { model: ReplayModel; street
   return (
     <div className="rt" data-testid="review-range">
       <div className="rt-head">
-        <div className="seg2" role="group" aria-label="切换范围">
-          <button type="button" data-testid="review-range-hero" aria-pressed={side === "hero"} onClick={() => setSide("hero")}>你</button>
-          <button type="button" data-testid="review-range-villain" aria-pressed={side === "villain"} disabled={villainRange.length === 0} onClick={() => setSide("villain")}>对手</button>
+        <div className="seg2" role="group" aria-label={tr("Switch range", "切换范围")}>
+          <button type="button" data-testid="review-range-hero" aria-pressed={side === "hero"} onClick={() => setSide("hero")}>{tr("You", "你")}</button>
+          <button type="button" data-testid="review-range-villain" aria-pressed={side === "villain"} disabled={villainRange.length === 0} onClick={() => setSide("villain")}>{tr("Villain", "对手")}</button>
         </div>
         <span className="rt-street">{street.label}</span>
       </div>
@@ -112,14 +113,17 @@ export function RangeTools({ model, street, mode }: { model: ReplayModel; street
           ? {}
           : {
               missingNote: withAdvice?.advice
-                ? `${withAdvice.advice.layer === "L4" ? "启发式近似" : "翻前表"}没有逐组合策略，这里按范围权重上色。`
-                : "这一街没有建议，也没有范围数据。",
+                ? tr(
+                    `${withAdvice.advice.layer === "L4" ? "Heuristic approx." : "Preflop chart"} has no per-combo strategies; shaded by range weight.`,
+                    `${withAdvice.advice.layer === "L4" ? "启发式近似" : "翻前表"}没有逐组合策略，这里按范围权重上色。`,
+                  )
+                : tr("No advice or range data for this street.", "这一街没有建议，也没有范围数据。"),
             })}
         mode={mode === "pro" ? "pro" : "simple"}
         actions={actions}
         heroClass={side === "hero" ? heroClass : null}
         guide={false}
-        title={`${street.label} · ${side === "hero" ? "你的范围" : "对手范围"}`}
+        title={`${street.label} · ${side === "hero" ? tr("Your range", "你的范围") : tr("Villain range", "对手范围")}`}
         simpleBuckets={side === "hero" ? heroBuckets : villainBuckets}
         testid="review-heatmap"
         bigBlind={model.record.history.config.bigBlind}
@@ -128,8 +132,8 @@ export function RangeTools({ model, street, mode }: { model: ReplayModel; street
         <div data-testid="review-compare">
           <RangeCompare
             mode={mode === "pro" ? "pro" : "simple"}
-            left={{ label: "你", range: heroRange, buckets: heroBuckets } satisfies RangeCompareSide}
-            right={{ label: "对手", range: villainRange, buckets: villainBuckets } satisfies RangeCompareSide}
+            left={{ label: tr("You", "你"), range: heroRange, buckets: heroBuckets } satisfies RangeCompareSide}
+            right={{ label: tr("Villain", "对手"), range: villainRange, buckets: villainBuckets } satisfies RangeCompareSide}
             board={street.board}
             actions={actions}
             hideAggression
@@ -188,8 +192,8 @@ export function EquityCurveChart({ points, active, onPick }: { points: readonly 
   const known = points.filter((p) => Number.isFinite(p.equity));
   return (
     <section className="rt-card" data-testid="review-equity">
-      <h4>胜率走势</h4>
-      <svg viewBox={`0 0 ${W} 120`} role="img" aria-label="逐街胜率">
+      <h4>{tr("Equity curve", "胜率走势")}</h4>
+      <svg viewBox={`0 0 ${W} 120`} role="img" aria-label={tr("Equity by street", "逐街胜率")}>
         {[0, 0.5, 1].map((g) => (
           <line key={g} x1="22" x2={W - 22} y1={92 - g * 74} y2={92 - g * 74} className={g === 0.5 ? "rt-grid mid" : "rt-grid"} />
         ))}
@@ -266,7 +270,7 @@ export function Counterfactual({ model, mode }: { model: ReplayModel; mode: Expl
   const at = (v: number): string => `${Math.max(0, Math.min(1, (v - minBet) / (maxBet - minBet))) * 100}%`;
   return (
     <section className="rt-card" data-testid="review-counterfactual">
-      <h4>如果对手下注不一样<span>{STREET_LABEL[cf.street]} · 底池 {fmtBb(cf.pot, bb)}bb</span></h4>
+      <h4>{tr("If villain bets differently", "如果对手下注不一样")}<span>{tr(`${STREET_LABEL[cf.street]} · Pot ${fmtBb(cf.pot, bb)}bb`, `${STREET_LABEL[cf.street]} · 底池 ${fmtBb(cf.pot, bb)}bb`)}</span></h4>
       <div className="rt-cf-track">
         <input
           type="range"
@@ -275,7 +279,7 @@ export function Counterfactual({ model, mode }: { model: ReplayModel; mode: Expl
           max={maxBet}
           step={Math.max(1, Math.round(cf.pot / 100))}
           value={current}
-          aria-label="对手下注额"
+          aria-label={tr("Villain bet size", "对手下注额")}
           onChange={(e) => setCurrent(Number(e.target.value))}
         />
         <div className="rt-cf-scale" aria-hidden="true">
@@ -284,15 +288,15 @@ export function Counterfactual({ model, mode }: { model: ReplayModel; mode: Expl
         </div>
       </div>
       <div className="rt-cf-row">
-        <div><small>对手下注</small><b data-testid="review-slider-bet">{fmtBb(current, bb)}bb</b></div>
-        <div><small>需要胜率</small><b data-testid="review-cf-needed">{known ? freqText(needed, mode) : "—"}</b></div>
-        <div><small>你的胜率</small><b data-testid="review-cf-equity">{known ? freqText(equity, mode) : "…"}</b></div>
-        <div><small>跟注 EV</small><b data-testid="review-cf-ev">{known ? `${ev >= 0 ? "+" : "−"}${fmtBb(Math.abs(ev), bb)}bb` : "—"}</b></div>
+        <div><small>{tr("Villain bet", "对手下注")}</small><b data-testid="review-slider-bet">{fmtBb(current, bb)}bb</b></div>
+        <div><small>{tr("Required equity", "需要胜率")}</small><b data-testid="review-cf-needed">{known ? freqText(needed, mode) : "—"}</b></div>
+        <div><small>{tr("Your equity", "你的胜率")}</small><b data-testid="review-cf-equity">{known ? freqText(equity, mode) : "…"}</b></div>
+        <div><small>{tr("Call EV", "跟注 EV")}</small><b data-testid="review-cf-ev">{known ? `${ev >= 0 ? "+" : "−"}${fmtBb(Math.abs(ev), bb)}bb` : "—"}</b></div>
       </div>
-      <div className={`rt-cf-verdict ${call ? "is-call" : "is-fold"}`} data-testid="review-cf-verdict">{call ? "跟注" : "弃牌"}</div>
+      <div className={`rt-cf-verdict ${call ? "is-call" : "is-fold"}`} data-testid="review-cf-verdict">{call ? tr("Call", "跟注") : tr("Fold", "弃牌")}</div>
       <p className="rt-note" data-testid="review-cf-note">
-        翻转点 <b data-testid="review-cf-critical">{showCrit ? `${fmtBb(critical, bb)}bb` : equity >= 0.5 ? "多大都跟" : "没有"}</b>
-        {showCrit ? "：小于它跟，大于它弃。" : null}
+        {tr("Flip point ", "翻转点 ")}<b data-testid="review-cf-critical">{showCrit ? `${fmtBb(critical, bb)}bb` : equity >= 0.5 ? tr("Always call", "多大都跟") : tr("None", "没有")}</b>
+        {showCrit ? tr(": call below, fold above.", "：小于它跟，大于它弃。") : null}
       </p>
     </section>
   );
