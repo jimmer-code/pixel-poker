@@ -20,7 +20,7 @@
 .cz-legend em { font-style: normal; font-family: var(--font-num); color: var(--ivory-3); font-variant-numeric: tabular-nums; min-width: 6.5em; text-align: right; }
 .cz-note { margin: 0; font-size: 12.5px; color: var(--ivory-3); }
 .cz-mantra { margin: 0; display: flex; gap: 10px; align-items: baseline; padding: 10px 12px; border-radius: 10px; background: rgba(198, 166, 107, 0.08); box-shadow: inset 0 0 0 1px rgba(198, 166, 107, 0.2); color: var(--ivory); font-size: 13.5px; }
-.cz-mantra-k { flex: none; font-size: 11px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brass); }
+.cz-mantra-k { flex: none; font-size: 12px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brass); }
 .cz-why { display: flex; flex-direction: column; gap: 8px; }
 .cz-link { color: var(--brass); font-size: 13.5px; text-align: left; padding: 2px 0; min-height: 32px; }
 .cz-chain { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; counter-reset: step; }
@@ -39,7 +39,7 @@
 .cz-num { color: var(--brass); border-bottom: 1px dotted var(--brass-soft); font-family: var(--font-num); font-weight: 600; padding: 0 1px; }
 .cz-term { color: inherit; border-bottom: 1px dotted var(--ivory-4); }
 .cz-tools { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
-.cz-source { font-size: 11.5px; color: var(--ivory-3); padding: 2px 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line-2); white-space: nowrap; }
+.cz-source { font-size: 12px; color: var(--ivory-3); padding: 2px 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line-2); white-space: nowrap; }
 .cz-source.is-heuristic { color: var(--g-mistake); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g-mistake) 45%, transparent); }
 .cz-chip { font-size: 12.5px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--ivory-2); min-height: 32px; }
 .cz-chip.is-on { background: var(--brass); border-color: var(--brass); color: var(--bg-0); font-weight: 600; }

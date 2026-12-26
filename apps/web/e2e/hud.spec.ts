@@ -43,7 +43,8 @@ test("简明 HUD 展开推理链、数字公式、专业浮层和行动后点评
 
   await page.getByTestId("coach-mode-pro").click();
   await expect(page.getByTestId("hud-frequency")).toBeVisible();
-  await expect(page.getByTestId("hud-frequency")).toContainText("+");
+  // 专业模式显示一位小数频率；翻前图表没有 EV（P1-7），不再断言 EV 符号。
+  await expect(page.getByTestId("hud-frequency")).toContainText(/\d+\.\d%/);
   // 频率画在动作按钮上（L3 行动前就填色）。
   await expect(page.getByTestId("action-bar").locator(".ap.is-reveal")).toBeVisible();
   await page.screenshot({ path: "e2e/screenshots/hud/pc-pro.png" });

@@ -162,8 +162,8 @@ test("关于页：主菜单打开，含 Leakproof / CC BY 4.0 / AGPL，能返回
   await expect(about).toContainText("AGPL");
   await expect(about).toContainText("本应用对其格式做了转换");
 
-  const source = about.getByRole("link", { name: "源代码（AGPL-3.0）" });
-  await expect(source).toHaveAttribute("href", "https://github.com/");
+  // 仓库公开前不放假链接（P0-5，链接由 Jimmy 决定）：只留源码说明的位置。
+  await expect(about.getByTestId("about-source")).toContainText("AGPL-3.0");
   await expect(
     about.getByRole("link", { name: "CC BY 4.0" }),
   ).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");

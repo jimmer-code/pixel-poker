@@ -127,6 +127,10 @@ for (const vp of VIEWPORTS) {
       ...(vp.mobile ? { isMobile: true, hasTouch: true } : {}),
     });
     const page = await context.newPage();
+    // 错题本是 Pro 功能：用例模拟一张有效的 Pro 授权（只写本地存储，不联网）。
+    await page.addInitScript(() => {
+      localStorage.setItem("pixel-poker.license", JSON.stringify({ key: "e2e", active: true, tier: "pro", planCode: "lifetime", expiresAt: null, emailMasked: null, checkedAt: Date.now() }));
+    });
     const errors = watchErrors(page);
     await openLearn(page);
     await expect(page.getByTestId("learn-screen")).toHaveAttribute("data-layout", vp.mobile ? "mobile" : "pc");

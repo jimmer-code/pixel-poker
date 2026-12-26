@@ -128,6 +128,10 @@ test("每日训练 debug 手数可跑完四步并与日志相符", async ({ page
 });
 
 test("错题本的实战题可重练进入 SpotTrainer", async ({ page }) => {
+  // 错题本是 Pro 功能：用例模拟一张有效的 Pro 授权（只写本地存储，不联网）。
+  await page.addInitScript(() => {
+    localStorage.setItem("pixel-poker.license", JSON.stringify({ key: "e2e", active: true, tier: "pro", planCode: "lifetime", expiresAt: null, emailMasked: null, checkedAt: Date.now() }));
+  });
   const spotId = "hand:seed:1#1";
   const obs = {
     handId: 1,
