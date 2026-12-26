@@ -16,6 +16,7 @@ import type { Advice } from "@pp/advisor";
 import type { StrategySource } from "@pp/coach";
 import { saveProgressState, loadProgressState, resetProgressStateForTests } from "../learn/storage";
 import { makeContext } from "../learn/curriculum";
+import { tr } from "../i18n";
 import type { DecisionLog, TrainingSpot } from "./types";
 
 const DB_NAME = "pixel-poker-training";
@@ -342,7 +343,12 @@ export async function upcomingSpots(from: number, to: number, limit: number): Pr
 export function makeSpotFromObs(obs: Observation, heroSeat: SeatIndex, origin: TrainingSpot["origin"]): TrainingSpot {
   const n = obs.events.filter((event) => event.type === "action" && event.seat === heroSeat).length + 1;
   const id = origin === "hand" ? `hand:${Date.now()}:${obs.handId}#${n}` : `gen:${obs.handId}:${n}`;
-  const street = { preflop: "翻前", flop: "翻牌", turn: "转牌", river: "河牌" }[obs.street];
+  const street = {
+    preflop: tr("Preflop", "翻前"),
+    flop: tr("Flop", "翻牌"),
+    turn: tr("Turn", "转牌"),
+    river: tr("River", "河牌"),
+  }[obs.street];
   const board = obs.board.length > 0 ? ` · ${obs.board.join(" ")}` : "";
   const cards = obs.holeCards ? ` · ${obs.holeCards.join("")}` : "";
   return {
@@ -351,7 +357,7 @@ export function makeSpotFromObs(obs: Observation, heroSeat: SeatIndex, origin: T
     heroSeat,
     origin,
     conceptIds: [],
-    label: `第 ${obs.handId} 手 · ${street}${board}${cards}`,
+    label: tr(`Hand #${obs.handId} · ${street}${board}${cards}`, `第 ${obs.handId} 手 · ${street}${board}${cards}`),
   };
 }
 

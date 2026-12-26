@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { copyText } from "./clipboard";
 import { inviteLink } from "./format";
+import { tr } from "../../i18n";
 
 interface Props {
   roomId: string;
@@ -24,13 +25,13 @@ export function InviteLink({ roomId, compact = false }: Props) {
 
   return (
     <div className={`online-invite${compact ? " compact" : ""}`}>
-      {!compact && <div className="online-kicker">邀请链接</div>}
+      {!compact && <div className="online-kicker">{tr("Invite link", "邀请链接")}</div>}
       <div className="online-invite-row">
         <input
           ref={inputRef}
           className="online-link-input"
           data-testid="online-invite-link"
-          aria-label="邀请链接"
+          aria-label={tr("Invite link", "邀请链接")}
           readOnly
           value={link}
           onClick={(event) => event.currentTarget.select()}
@@ -41,17 +42,17 @@ export function InviteLink({ roomId, compact = false }: Props) {
           data-testid="online-copy-link"
           onClick={() => void copy()}
         >
-          复制链接
+          {tr("Copy link", "复制链接")}
         </button>
       </div>
       {state === "ok" && (
         <div className="online-ok" data-testid="online-copy-ok">
-          已复制，发给朋友打开就能加入
+          {tr("Copied — share it with friends to join.", "已复制，发给朋友打开就能加入")}
         </div>
       )}
       {state === "fail" && (
         <div className="online-hint" data-testid="online-copy-fail">
-          浏览器不允许自动复制，链接已选中，请手动复制。
+          {tr("Auto-copy is blocked; the link is selected so you can copy it manually.", "浏览器不允许自动复制，链接已选中，请手动复制。")}
         </div>
       )}
     </div>

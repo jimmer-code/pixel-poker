@@ -1001,7 +1001,7 @@ export class GameController {
   }
 
   private nameOf(seat: SeatIndex): string {
-    return this.state.seats[seat]?.name ?? `座位 ${seat}`;
+    return this.state.seats[seat]?.name ?? tr(`Seat ${seat}`, `座位 ${seat}`);
   }
 
   /** 只从 Observation / 公开事件取底池：进行中用 observe，结束后用 award 之和。 */

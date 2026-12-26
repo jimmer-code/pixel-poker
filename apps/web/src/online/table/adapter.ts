@@ -4,6 +4,7 @@ import { describeHand, type Card } from "@pp/evaluator";
 import type { Observation, PublicEvent, RoomSnapshot, SeatInfo } from "@pp/protocol";
 import type { HandResult, GameView, SeatView, ShowdownView } from "../../game/controller";
 import type { OnlineView } from "../net/types";
+import { tr } from "../../i18n";
 
 export interface OnlineGameView extends GameView {
   tableLabel?: string;
@@ -174,7 +175,7 @@ export function buildOnlineGameView(
   const grace = room.reconnectGraceMs;
 
   const nameOf = (seat: number): string =>
-    rows.find((r) => r.seat === seat)?.name ?? `座位 ${seat}`;
+    rows.find((r) => r.seat === seat)?.name ?? tr(`Seat ${seat}`, `座位 ${seat}`);
 
   const seats: SeatView[] = rows.map((row) => {
     const isHero = row.seat === heroSeat;
@@ -188,9 +189,9 @@ export function buildOnlineGameView(
       const since = opts.disconnectSince.get(row.seat);
       if (since !== undefined) {
         const left = Math.max(0, Math.ceil((since + grace - opts.now) / 1000));
-        note = `重连中 ${left}s`;
+        note = tr(`Reconnecting ${left}s`, `重连中 ${left}s`);
       } else {
-        note = "重连中";
+        note = tr("Reconnecting", "重连中");
       }
     } else if (online && actorDeadline !== null && toAct === row.seat) {
       note = `${Math.max(0, Math.ceil((actorDeadline - opts.now) / 1000))}s`;
@@ -254,7 +255,7 @@ export function buildOnlineGameView(
     needsRebuy,
     done: false,
     events,
-    tableLabel: "联机桌",
+    tableLabel: tr("Online table", "联机桌"),
   };
 }
 

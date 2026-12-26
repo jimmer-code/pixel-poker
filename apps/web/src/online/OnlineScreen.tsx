@@ -17,6 +17,7 @@ import { OnlineMenu } from "./ui/OnlineMenu";
 import { OnlineTableScreen } from "./ui/OnlineTableScreen";
 import { ReconnectBanner } from "./ui/ReconnectBanner";
 import { useLayoutMode } from "./ui/useLayoutMode";
+import { tr } from "../i18n";
 import "./online.css";
 
 export interface OnlineScreenProps {
@@ -178,9 +179,9 @@ function RoomSession({ roomId, layout, onLeave }: RoomSessionProps) {
         <ReconnectBanner view={view ?? null} />
         <div className="menu-screen">
           <div className="menu-card online-loading-card">
-            <div className="online-kicker">联机房间</div>
-            <h1 className="online-title online-title-sm">正在进入房间…</h1>
-            <p className="menu-sub">房间号 {roomId}</p>
+            <div className="online-kicker">{tr("Online room", "联机房间")}</div>
+            <h1 className="online-title online-title-sm">{tr("Joining room…", "正在进入房间…")}</h1>
+            <p className="menu-sub">{tr(`Room #${roomId}`, `房间号 ${roomId}`)}</p>
           </div>
         </div>
       </div>
@@ -191,7 +192,7 @@ function RoomSession({ roomId, layout, onLeave }: RoomSessionProps) {
     return (
       <NoticeScreen
         kind="closed"
-        message="连接已断开，请回到联机大厅重新进入。"
+        message={tr("Connection lost. Return to the online lobby to rejoin.", "连接已断开，请回到联机大厅重新进入。")}
         onLeave={onLeave}
       />
     );

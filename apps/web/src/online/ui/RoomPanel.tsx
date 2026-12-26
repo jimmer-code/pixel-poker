@@ -4,6 +4,7 @@ import { InviteLink } from "./InviteLink";
 import { shortRoomId } from "./format";
 import { HostControls } from "./HostControls";
 import { SeatGrid } from "./SeatGrid";
+import { tr } from "../../i18n";
 
 interface Props {
   view: OnlineView;
@@ -22,7 +23,7 @@ export function RoomPanel({ view, client, now, disconnectSince, onClose, onLeave
     <div className="online-room-panel" data-testid="online-room-panel-body">
       <div className="online-room-head">
         <div>
-          <div className="online-kicker">房间</div>
+          <div className="online-kicker">{tr("Room", "房间")}</div>
           <b>#{shortRoomId(room.roomId)}</b>
         </div>
         {onClose && (
@@ -32,13 +33,16 @@ export function RoomPanel({ view, client, now, disconnectSince, onClose, onLeave
             data-testid="online-panel-close"
             onClick={onClose}
           >
-            关闭
+            {tr("Close", "关闭")}
           </button>
         )}
       </div>
       <div className="online-room-meta">
-        盲注 {room.config.smallBlind}/{room.config.bigBlind} · 起始 {room.config.startStack}
-        {room.config.allowRebuy ? " · 可补码" : " · 不补码"}
+        {tr(
+          `Blinds ${room.config.smallBlind}/${room.config.bigBlind} · Start ${room.config.startStack}`,
+          `盲注 ${room.config.smallBlind}/${room.config.bigBlind} · 起始 ${room.config.startStack}`,
+        )}
+        {room.config.allowRebuy ? tr(" · Rebuys on", " · 可补码") : tr(" · No rebuys", " · 不补码")}
       </div>
       <SeatGrid
         view={view}
@@ -50,7 +54,7 @@ export function RoomPanel({ view, client, now, disconnectSince, onClose, onLeave
       <HostControls view={view} client={client} />
       <InviteLink roomId={room.roomId} compact />
       <button type="button" className="btn btn-ghost online-room-leave" onClick={onLeave}>
-        退出房间
+        {tr("Leave room", "退出房间")}
       </button>
     </div>
   );

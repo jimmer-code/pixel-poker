@@ -7,6 +7,7 @@ import { HostControls } from "./HostControls";
 import { ReconnectBanner } from "./ReconnectBanner";
 import { SeatGrid } from "./SeatGrid";
 import { useDisconnectSince, useNow } from "./useNow";
+import { tr } from "../../i18n";
 
 interface Props {
   view: OnlineView;
@@ -33,12 +34,12 @@ export function LobbyScreen({ view, client, layout, onLeave }: Props) {
     >
       <header className="topbar">
         <button type="button" className="btn btn-ghost" data-testid="online-leave" onClick={onLeave}>
-          ← 退出房间
+          {tr("← Leave room", "← 退出房间")}
         </button>
         <div className="topbar-title">
-          房间大厅
+          {tr("Room lobby", "房间大厅")}
           <span className="blinds">
-            #{shortRoomId(room.roomId)} · 盲注 {room.config.smallBlind}/{room.config.bigBlind}
+            #{shortRoomId(room.roomId)} · {tr(`Blinds ${room.config.smallBlind}/${room.config.bigBlind}`, `盲注 ${room.config.smallBlind}/${room.config.bigBlind}`)}
           </span>
         </div>
         <div className="topbar-right">
@@ -46,7 +47,7 @@ export function LobbyScreen({ view, client, layout, onLeave }: Props) {
             {STATUS_LABELS[room.status]}
           </span>
           <span className="online-net" data-status={view.status}>
-            {view.status === "online" ? "已连接" : "重连中…"}
+            {view.status === "online" ? tr("Connected", "已连接") : tr("Reconnecting…", "重连中…")}
           </span>
         </div>
       </header>
@@ -57,21 +58,23 @@ export function LobbyScreen({ view, client, layout, onLeave }: Props) {
         <div className="lobby-wrap">
           <section className="online-card lobby-hero">
             <div className="lobby-hero-main">
-              <div className="online-kicker">6 人桌 · 起始 {room.config.startStack} 筹码</div>
-              <h1 className="online-title">联机房间</h1>
+              <div className="online-kicker">{tr(`6-max · ${room.config.startStack} starting chips`, `6 人桌 · 起始 ${room.config.startStack} 筹码`)}</div>
+              <h1 className="online-title">{tr("Online room", "联机房间")}</h1>
               <p className="online-sub">
                 {isHost
-                  ? "你是房主：可以开始/暂停、踢人、在空位加 AI。"
+                  ? tr("You're the host: start/pause, kick players, or add AI to open seats.", "你是房主：可以开始/暂停、踢人、在空位加 AI。")
                   : selfSeat === null
-                    ? "点一个空位坐下，等房主开始。"
-                    : "已坐下。等房主开始游戏。"}
+                    ? tr("Click an open seat to sit down and wait for the host to start.", "点一个空位坐下，等房主开始。")
+                    : tr("Seated. Waiting for the host to start.", "已坐下。等房主开始游戏。")}
               </p>
               <div className="online-meta-row">
-                <span className="online-meta">行动时限 {Math.round(room.config.actionTimeoutMs / 1000)}s</span>
+                <span className="online-meta">{tr(`Action clock ${Math.round(room.config.actionTimeoutMs / 1000)}s`, `行动时限 ${Math.round(room.config.actionTimeoutMs / 1000)}s`)}</span>
                 <span className="online-meta">
-                  {room.config.allowRebuy ? `允许补码到 ${room.config.maxStack}` : "不补码"}
+                  {room.config.allowRebuy
+                    ? tr(`Rebuy up to ${room.config.maxStack}`, `允许补码到 ${room.config.maxStack}`)
+                    : tr("No rebuys", "不补码")}
                 </span>
-                <span className="online-meta">房间号 {shortRoomId(room.roomId)}</span>
+                <span className="online-meta">{tr(`Room #${shortRoomId(room.roomId)}`, `房间号 ${shortRoomId(room.roomId)}`)}</span>
               </div>
             </div>
             <div className="lobby-hero-side">
@@ -81,9 +84,9 @@ export function LobbyScreen({ view, client, layout, onLeave }: Props) {
 
           <section className="online-card lobby-seats-card">
             <div className="online-card-head">
-              <h2 className="online-section-title">座位</h2>
+              <h2 className="online-section-title">{tr("Seats", "座位")}</h2>
               <span className="online-hint">
-                {room.seats.filter((s) => s !== null).length}/6 已入座
+                {tr(`${room.seats.filter((s) => s !== null).length}/6 seated`, `${room.seats.filter((s) => s !== null).length}/6 已入座`)}
               </span>
             </div>
             <SeatGrid
@@ -96,7 +99,7 @@ export function LobbyScreen({ view, client, layout, onLeave }: Props) {
             <HostControls view={view} client={client} />
             {unseated.length > 0 && (
               <div className="online-unseated" data-testid="online-unseated">
-                <span className="online-kicker">房间里的观众</span>
+                <span className="online-kicker">{tr("Spectators", "房间里的观众")}</span>
                 <div className="online-unseated-list">
                   {unseated.map((player) => (
                     <span key={player.playerId} className="online-unseated-item">

@@ -10,6 +10,7 @@ import {
   writeStored,
 } from "../net/storage";
 import { InviteLink } from "./InviteLink";
+import { tr } from "../../i18n";
 
 interface Props {
   layout: LayoutMode;
@@ -55,19 +56,19 @@ export function OnlineMenu({ layout, onEnter, onExit }: Props) {
     const stack = Number(startStack);
     const timeout = Number(timeoutSec);
     if (displayName.length === 0 || displayName.length > 24) {
-      setError("先填一个 1–24 字的显示名");
+      setError(tr("Enter a display name (1–24 chars).", "先填一个 1–24 字的显示名"));
       return;
     }
     if (!Number.isInteger(sb) || sb <= 0) {
-      setError("小盲要是正整数");
+      setError(tr("Small blind must be a positive integer.", "小盲要是正整数"));
       return;
     }
     if (!Number.isInteger(bb) || bb <= sb) {
-      setError("大盲要是正整数，而且必须大于小盲");
+      setError(tr("Big blind must be a positive integer greater than the small blind.", "大盲要是正整数，而且必须大于小盲"));
       return;
     }
     if (!Number.isInteger(stack) || stack < bb) {
-      setError("起始筹码至少要有一个大盲");
+      setError(tr("Starting stack must be at least 1 big blind.", "起始筹码至少要有一个大盲"));
       return;
     }
     setBusy(true);
@@ -95,7 +96,7 @@ export function OnlineMenu({ layout, onEnter, onExit }: Props) {
   const enterCode = (): void => {
     const roomId = parseRoomInput(joinCode);
     if (!roomId) {
-      setError("房间号或邀请链接不对");
+      setError(tr("Invalid room ID or invite link.", "房间号或邀请链接不对"));
       return;
     }
     const displayName = name.trim();
@@ -109,20 +110,22 @@ export function OnlineMenu({ layout, onEnter, onExit }: Props) {
         <div className="online-wrap">
           <header className="online-page-head">
             <button type="button" className="btn btn-ghost" data-testid="online-back" onClick={onExit}>
-              ← 主菜单
+              {tr("← Main menu", "← 主菜单")}
             </button>
-            <span className="online-kicker">PIXEL POKER · 联机牌室</span>
+            <span className="online-kicker">{tr("PIXEL POKER · Online Room", "PIXEL POKER · 联机牌室")}</span>
           </header>
 
           {created ? (
             <section className="online-card" data-testid="online-created">
-              <div className="online-kicker">房间已创建</div>
-              <h1 className="online-title">把链接发给朋友</h1>
+              <div className="online-kicker">{tr("Room created", "房间已创建")}</div>
+              <h1 className="online-title">{tr("Share the link with friends", "把链接发给朋友")}</h1>
               <p className="online-sub">
-                房间号 <b>{created.roomId}</b> · 盲注 {created.config.smallBlind}/
-                {created.config.bigBlind} · 起始 {created.config.startStack} 筹码 · 行动时限{" "}
-                {Math.round(created.config.actionTimeoutMs / 1000)} 秒
-                {created.config.allowRebuy ? " · 允许补码" : " · 不补码"}
+                {tr("Room ", "房间号 ")}<b>{created.roomId}</b>{" · "}
+                {tr(
+                  `Blinds ${created.config.smallBlind}/${created.config.bigBlind} · Start ${created.config.startStack} chips · Clock ${Math.round(created.config.actionTimeoutMs / 1000)}s`,
+                  `盲注 ${created.config.smallBlind}/${created.config.bigBlind} · 起始 ${created.config.startStack} 筹码 · 行动时限 ${Math.round(created.config.actionTimeoutMs / 1000)} 秒`,
+                )}
+                {created.config.allowRebuy ? tr(" · Rebuys on", " · 允许补码") : tr(" · No rebuys", " · 不补码")}
               </p>
               <InviteLink roomId={created.roomId} />
               <div className="online-actions online-actions-end">
@@ -132,31 +135,31 @@ export function OnlineMenu({ layout, onEnter, onExit }: Props) {
                   data-testid="online-enter-room"
                   onClick={() => onEnter(created.roomId)}
                 >
-                  进入房间（我是房主）
+                  {tr("Enter room (as host)", "进入房间（我是房主）")}
                 </button>
               </div>
             </section>
           ) : (
             <section className="online-card">
-              <div className="online-kicker">创建房间</div>
+              <div className="online-kicker">{tr("Create room", "创建房间")}</div>
               <h1 className="online-title">
-                联机<span>对战</span>
+                {tr("Online ", "联机")}<span>{tr("Play", "对战")}</span>
               </h1>
-              <p className="online-sub">6 人桌，服务器发牌，只允许真人坐下或房主加 AI 补位。</p>
+              <p className="online-sub">{tr("6-max, server-dealt. Humans sit freely; host can add AI bots to fill seats.", "6 人桌，服务器发牌，只允许真人坐下或房主加 AI 补位。")}</p>
 
               <form className="online-form" onSubmit={(event) => void submit(event)}>
                 <label className="online-field online-span-2">
-                  <span>你的显示名</span>
+                  <span>{tr("Your display name", "你的显示名")}</span>
                   <input
                     data-testid="online-create-name"
                     value={name}
                     maxLength={24}
-                    placeholder="朋友在座位上看到的名字"
+                    placeholder={tr("Name friends see at the table", "朋友在座位上看到的名字")}
                     onChange={(event) => setName(event.target.value)}
                   />
                 </label>
                 <label className="online-field">
-                  <span>小盲</span>
+                  <span>{tr("Small blind", "小盲")}</span>
                   <input
                     data-testid="online-create-sb"
                     type="number"
@@ -167,7 +170,7 @@ export function OnlineMenu({ layout, onEnter, onExit }: Props) {
                   />
                 </label>
                 <label className="online-field">
-                  <span>大盲</span>
+                  <span>{tr("Big blind", "大盲")}</span>
                   <input
                     data-testid="online-create-bb"
                     type="number"
@@ -178,7 +181,7 @@ export function OnlineMenu({ layout, onEnter, onExit }: Props) {
                   />
                 </label>
                 <label className="online-field">
-                  <span>起始筹码</span>
+                  <span>{tr("Starting stack", "起始筹码")}</span>
                   <input
                     data-testid="online-create-stack"
                     type="number"
@@ -189,7 +192,7 @@ export function OnlineMenu({ layout, onEnter, onExit }: Props) {
                   />
                 </label>
                 <label className="online-field">
-                  <span>行动时限</span>
+                  <span>{tr("Action clock", "行动时限")}</span>
                   <select
                     data-testid="online-create-timeout"
                     value={timeoutSec}
@@ -197,7 +200,7 @@ export function OnlineMenu({ layout, onEnter, onExit }: Props) {
                   >
                     {TIMEOUTS.map((sec) => (
                       <option key={sec} value={String(sec)}>
-                        {sec} 秒
+                        {tr(`${sec}s`, `${sec} 秒`)}
                       </option>
                     ))}
                   </select>
@@ -209,7 +212,7 @@ export function OnlineMenu({ layout, onEnter, onExit }: Props) {
                     checked={allowRebuy}
                     onChange={(event) => setAllowRebuy(event.target.checked)}
                   />
-                  <span>允许补码（输光后可以补到起始筹码）</span>
+                  <span>{tr("Allow rebuys (reload to starting stack when busted)", "允许补码（输光后可以补到起始筹码）")}</span>
                 </label>
                 <div className="online-actions online-span-2">
                   <button
@@ -218,7 +221,7 @@ export function OnlineMenu({ layout, onEnter, onExit }: Props) {
                     data-testid="online-create-submit"
                     disabled={busy}
                   >
-                    {busy ? "创建中…" : "创建房间"}
+                    {busy ? tr("Creating…", "创建中…") : tr("Create room", "创建房间")}
                   </button>
                 </div>
               </form>
@@ -232,12 +235,12 @@ export function OnlineMenu({ layout, onEnter, onExit }: Props) {
 
           {!created && (
             <section className="online-card online-card-small">
-              <div className="online-kicker">已有房间</div>
+              <div className="online-kicker">{tr("Join a room", "已有房间")}</div>
               <div className="online-join-row">
                 <input
                   className="online-link-input"
                   data-testid="online-join-code"
-                  placeholder="粘贴邀请链接或房间号"
+                  placeholder={tr("Paste invite link or room ID", "粘贴邀请链接或房间号")}
                   value={joinCode}
                   onChange={(event) => setJoinCode(event.target.value)}
                 />
@@ -247,11 +250,11 @@ export function OnlineMenu({ layout, onEnter, onExit }: Props) {
                   data-testid="online-join-code-submit"
                   onClick={enterCode}
                 >
-                  加入
+                  {tr("Join", "加入")}
                 </button>
               </div>
               <p className="online-hint">
-                邀请链接形如 <code>{window.location.origin}/?room=&lt;房间号&gt;</code>
+                {tr("Invite links look like ", "邀请链接形如 ")}<code>{window.location.origin}/?room=&lt;{tr("roomId", "房间号")}&gt;</code>
               </p>
             </section>
           )}

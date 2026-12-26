@@ -45,6 +45,7 @@ import {
   tagDecision,
   type ConceptNode,
 } from "@pp/coach";
+import { tr } from "../i18n";
 import type { TrainingSpot } from "./types";
 import flopIndex from "../../../../data/flops/index.json";
 
@@ -78,14 +79,19 @@ const SEAT_OF: Record<Position6, number> = {
   CO: 5,
 };
 
-const POSITION_TEXT: Record<Position6, string> = {
-  BTN: "按钮位 BTN",
-  SB: "小盲 SB",
-  BB: "大盲 BB",
-  UTG: "枪口位 UTG",
-  HJ: "劫持位 HJ",
-  CO: "关煞位 CO",
+const POSITION_TEXT_PAIRS: Record<Position6, readonly [string, string]> = {
+  BTN: ["Button BTN", "按钮位 BTN"],
+  SB: ["Small Blind SB", "小盲 SB"],
+  BB: ["Big Blind BB", "大盲 BB"],
+  UTG: ["UTG", "枪口位 UTG"],
+  HJ: ["Hijack HJ", "劫持位 HJ"],
+  CO: ["Cutoff CO", "关煞位 CO"],
 };
+
+function positionText(pos: Position6): string {
+  const [en, zh] = POSITION_TEXT_PAIRS[pos];
+  return tr(en, zh);
+}
 
 /** 与 data/scenarios/6max-100bb.yaml 对齐的 8 个已入库翻牌场景。 */
 const FLOP_SCENARIOS: readonly ScenarioSpec[] = [
@@ -375,8 +381,9 @@ function getGeneratorAdvisor(): Advisor {
 
 function spotLabel(obs: Observation, advice: Advice): string {
   const hero = positionOfSeat(obs.seat);
-  const board = obs.board.length > 0 ? ` · 翻牌 ${obs.board.join(" ")}` : "";
-  return `${POSITION_TEXT[hero]} · ${obs.street === "preflop" ? "翻前决策" : "翻牌决策"}${board}`;
+  const board = obs.board.length > 0 ? tr(` · Flop ${obs.board.join(" ")}`, ` · 翻牌 ${obs.board.join(" ")}`) : "";
+  const streetText = obs.street === "preflop" ? tr("Preflop decision", "翻前决策") : tr("Flop decision", "翻牌决策");
+  return `${positionText(hero)} · ${streetText}${board}`;
 }
 
 async function conceptsOf(): Promise<readonly ConceptNode[]> {
@@ -435,7 +442,12 @@ async function makeFlopCandidate(
   }
   if (advice.layer !== "L2" || !obs.legal) return null;
   const conceptIds = tagDecision(obs, advice.spot, concepts);
-  const labelMode = mode === "oop" ? "OOP 先行动" : mode === "ip-check" ? "IP 面对过牌" : "IP 面对持续下注";
+  const labelMode =
+    mode === "oop"
+      ? tr("OOP first to act", "OOP 先行动")
+      : mode === "ip-check"
+        ? tr("IP vs check", "IP 面对过牌")
+        : tr("IP vs c-bet", "IP 面对持续下注");
   const id = `gen:flop:${scenario.id}:${flop.join("")}:${mode}:${hole.join("")}`;
   return {
     spot: { id, obs, heroSeat: obs.seat, origin: "flop", conceptIds, label: `${labelMode} · ${spotLabel(obs, advice)}` },

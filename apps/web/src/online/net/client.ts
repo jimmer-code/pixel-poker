@@ -21,6 +21,7 @@ import {
   type StorageLike,
 } from "./storage";
 import { initialOnlineView, type OnlineView } from "./types";
+import { tr } from "../../i18n";
 
 const HEARTBEAT_MS = 15_000;
 /** 这么久没收到任何服务器消息就判定连接已死，主动重连。 */
@@ -138,7 +139,10 @@ export class OnlineClient {
   send(msg: ClientMessage): boolean {
     const parsed = clientMessageSchema.safeParse(msg);
     if (!parsed.success) {
-      this.showError({ code: "bad-message", message: "客户端消息格式不正确" });
+      this.showError({
+        code: "bad-message",
+        message: tr("Invalid client message format.", "客户端消息格式不正确"),
+      });
       return false;
     }
     const ws = this.socket;
@@ -356,12 +360,18 @@ export class OnlineClient {
     try {
       raw = JSON.parse(String(data));
     } catch {
-      this.showError({ code: "bad-message", message: "服务器发来非 JSON 消息" });
+      this.showError({
+        code: "bad-message",
+        message: tr("Server sent a non-JSON message.", "服务器发来非 JSON 消息"),
+      });
       return;
     }
     const parsed = serverMessageSchema.safeParse(raw);
     if (!parsed.success) {
-      this.showError({ code: "bad-message", message: "服务器消息未通过协议校验" });
+      this.showError({
+        code: "bad-message",
+        message: tr("Server message failed protocol validation.", "服务器消息未通过协议校验"),
+      });
       return;
     }
     this.handleMessage(parsed.data);
@@ -417,7 +427,10 @@ export class OnlineClient {
         this.clearTimers();
         this.set({
           status: "closed",
-          fatal: { kind: "kicked", message: msg.reason ?? "你被房主移出了房间" },
+          fatal: {
+            kind: "kicked",
+            message: msg.reason ?? tr("The host removed you from the room.", "你被房主移出了房间"),
+          },
           lastMessageAt: Date.now(),
         });
         return;
@@ -428,7 +441,10 @@ export class OnlineClient {
         this.clearTimers();
         this.set({
           status: "closed",
-          fatal: { kind: "closed", message: msg.reason ?? "房间已关闭" },
+          fatal: {
+            kind: "closed",
+            message: msg.reason ?? tr("Room closed.", "房间已关闭"),
+          },
           lastMessageAt: Date.now(),
         });
         return;
@@ -454,7 +470,10 @@ export class OnlineClient {
       this.closeSocketQuietly();
       this.set({
         status: "closed",
-        fatal: { kind: "not-found", message: "房间不存在，或已经被销毁了" },
+        fatal: {
+          kind: "not-found",
+          message: tr("This room does not exist or has already closed.", "房间不存在，或已经被销毁了"),
+        },
       });
       return;
     }
@@ -496,27 +515,27 @@ export class OnlineClient {
 function joinErrorText(code: ErrorCode, message: string): string {
   switch (code) {
     case "name-taken":
-      return "这个显示名已经有人用了，换一个吧";
+      return tr("That display name is already taken. Try another.", "这个显示名已经有人用了，换一个吧");
     case "room-full":
-      return "房间人满了，等有人离开再试";
+      return tr("This room is full. Try again once a seat opens.", "房间人满了，等有人离开再试");
     case "bad-token":
-      return "会话已失效，请输入显示名重新进入";
+      return tr("Session expired. Enter your display name to rejoin.", "会话已失效，请输入显示名重新进入");
     case "bad-room":
-      return "房间不存在，或已经被销毁了";
+      return tr("This room does not exist or has already closed.", "房间不存在，或已经被销毁了");
     case "not-host":
-      return "只有房主能做这个操作";
+      return tr("Only the host can do that.", "只有房主能做这个操作");
     case "seat-taken":
-      return "这个座位已经有人了";
+      return tr("That seat is already taken.", "这个座位已经有人了");
     case "no-seat":
-      return "你还没坐下";
+      return tr("You aren't seated yet.", "你还没坐下");
     case "rebuy-off":
-      return "这个房间不允许补码";
+      return tr("Rebuys are disabled in this room.", "这个房间不允许补码");
     case "rebuy-cap":
-      return "补码后超过房间的上限了";
+      return tr("That rebuy exceeds the room's stack cap.", "补码后超过房间的上限了");
     case "stale-hand":
-      return "这一手已经结束了，动作没有生效";
+      return tr("That hand already ended, so your action didn't go through.", "这一手已经结束了，动作没有生效");
     case "illegal-action":
-      return "这个动作不合法，换一个试试";
+      return tr("That action isn't legal. Try another.", "这个动作不合法，换一个试试");
     default:
       return message;
   }
