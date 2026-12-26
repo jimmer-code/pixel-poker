@@ -3,6 +3,7 @@
 // - 解析标题生成册内目录与稳定锚点；<!-- check: ... --> 注释在渲染前删除；
 // - openHandbook(term) 按附录 B 术语跳到对应册的对应节，并派发 pp:open-handbook 事件。
 import { marked } from "marked";
+import { getLocale, type Lang } from "@pp/i18n";
 
 export interface HbHeading {
   id: string;
@@ -32,7 +33,13 @@ export interface HandbookVolume {
   sections: HbSection[];
 }
 
-const RAW = import.meta.glob("../../../../../docs/handbook/*.md", {
+const RAW_ZH = import.meta.glob("../../../../../docs/handbook/*.md", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+
+const RAW_EN = import.meta.glob("../../../../../docs/handbook/en/*.md", {
   query: "?raw",
   import: "default",
   eager: true,
@@ -119,7 +126,10 @@ function buildVolume(href: string, markdown: string): HandbookVolume {
     headings,
   );
   const quote = /^>\s*(.+)$/m.exec(clean)?.[1]?.trim() ?? "";
-  const subtitle = title.replace(/^扑克手册\s*·\s*第\s*\d+\s*册\s*[：:]\s*/, "") || title;
+  const subtitle =
+    title
+      .replace(/^扑克手册\s*·\s*第\s*\d+\s*册\s*[：:]\s*/, "")
+      .replace(/^Poker Handbook\s*·\s*Vol\.\s*\d+\s*[:：]\s*/i, "") || title;
   return {
     no,
     subtitle,
@@ -133,14 +143,30 @@ function buildVolume(href: string, markdown: string): HandbookVolume {
   };
 }
 
-/** 7 册，按文件名排序。 */
-export const HANDBOOK: readonly HandbookVolume[] = Object.entries(RAW)
-  .sort(([a], [b]) => a.localeCompare(b))
-  .map(([href, md]) => buildVolume(href, md));
+const cache = new Map<Lang, readonly HandbookVolume[]>();
+
+function loadVolumes(lang: Lang): readonly HandbookVolume[] {
+  const hit = cache.get(lang);
+  if (hit) return hit;
+  const raw = lang === "en" && Object.keys(RAW_EN).length > 0 ? RAW_EN : RAW_ZH;
+  const built = Object.entries(raw)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([href, md]) => buildVolume(href, md));
+  cache.set(lang, built);
+  return built;
+}
+
+/** 7 册（按当前语言动态读取）。 */
+export function getHandbook(): readonly HandbookVolume[] {
+  return loadVolumes(getLocale());
+}
+
+/** 兼容旧导出：模块加载时语言下的 7 册。 */
+export const HANDBOOK: readonly HandbookVolume[] = getHandbook();
 
 export function volumeOf(no: number | null): HandbookVolume | null {
   if (no === null) return null;
-  return HANDBOOK.find((v) => v.no === no) ?? null;
+  return getHandbook().find((v) => v.no === no) ?? null;
 }
 
 // ── 术语 → 册 / 节（附录 B + 手册里实际出现的中英术语）────────

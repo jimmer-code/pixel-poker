@@ -1,6 +1,7 @@
 // 矢量扑克牌与牌面文字。花色四色：♠ 墨黑 / ♥ 红 / ♦ 蓝 / ♣ 绿（与牌桌和原型一致）。
 import type { ReactNode } from "react";
 import { SUIT_CLASS, cardText } from "../format";
+import { tr } from "../../i18n";
 
 export function PlayingCard({
   card,
@@ -19,7 +20,7 @@ export function PlayingCard({
     return (
       <span
         className={`learn-pcard learn-pcard-${size} back`}
-        aria-label={label ?? "未翻开的牌"}
+        aria-label={label ?? tr("Face-down card", "未翻开的牌")}
       />
     );
   }

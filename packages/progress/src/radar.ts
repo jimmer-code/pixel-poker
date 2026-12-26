@@ -1,5 +1,6 @@
 // 雷达图数据（PLAN 6.3 用途之一）：把概念树顶层归并成 mastery.yaml 里配置的
 // 6–8 个大类，各类分数 = 子树并集上的衰减加权熟练度。
+import { tr } from "@pp/i18n";
 import { conceptChildren, conceptSubtree, weightedMastery } from "./mastery";
 import type { EvalContext, ProgressState } from "./types";
 
@@ -19,6 +20,7 @@ export function radar(state: ProgressState, ctx: EvalContext): RadarSlice[] {
       for (const id of conceptSubtree(ctx.concepts, r, children)) sub.add(id);
     }
     const evs = state.mastery.events.filter((e) => e.conceptIds.some((t) => sub.has(t)));
-    return { id: g.id, label: g.label, score: weightedMastery(evs, ctx.config, ctx.now), samples: evs.length };
+    const label = g.labelEn ? tr(g.labelEn, g.label) : g.label;
+    return { id: g.id, label, score: weightedMastery(evs, ctx.config, ctx.now), samples: evs.length };
   });
 }

@@ -19,7 +19,7 @@ export function cardsText(cs: readonly Card[] | readonly string[]): string {
 export function probText(p: number, mode: Mode): string {
   const x = clamp01(p);
   if (mode === "pro") return `${(x * 100).toFixed(1)}%`;
-  return `10 次里约 ${n10(x)} 次`;
+  return tr(`~${n10(x)} in 10`, `10 次里约 ${n10(x)} 次`);
 }
 
 /** 自然频数：0.326 → "3.3"。最多一位小数，整数不补 .0。 */
@@ -47,7 +47,7 @@ export function simpleify(text: string, mode: Mode): string {
   return text.replace(/(-?\d+(?:\.\d+)?)%/g, (whole, raw: string) => {
     const v = Number(raw);
     if (!Number.isFinite(v)) return whole;
-    return `10 次里约 ${n10(v / 100)} 次`;
+    return tr(`~${n10(v / 100)} in 10`, `10 次里约 ${n10(v / 100)} 次`);
   });
 }
 

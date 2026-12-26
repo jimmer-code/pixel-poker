@@ -1,6 +1,7 @@
 // 章节状态（PLAN 6.2）：前一章通关才解锁；
 // 通关 = 本章概念熟练度（min 聚合）≥ 阈值 且 Boss 战胜利；
 // 第 0 章入门测验可直接跳过；第 10 章为毕业考试，看 graduation 累计。
+import { tr } from "@pp/i18n";
 import { graduationStatus } from "./graduate";
 import { masteryOf } from "./mastery";
 import type { ChapterConfig, CurriculumContext, ProgressState } from "./types";
@@ -49,7 +50,8 @@ export function chapterStatus(
   const prevPassed =
     chapterId === 0 || chapterStatus(state, chapterId - 1, ctx).status === "passed";
   const status: ChapterState = passed ? "passed" : prevPassed ? "available" : "locked";
-  return { id: cfg.id, name: cfg.name, status, mastery, masteryOk, bossWon, quizSkipped, requiredMastery: required, exam, config: cfg };
+  const name = cfg.nameEn ? tr(cfg.nameEn, cfg.name) : cfg.name;
+  return { id: cfg.id, name, status, mastery, masteryOk, bossWon, quizSkipped, requiredMastery: required, exam, config: cfg };
 }
 
 /** 全章状态（按章节号排序）。 */

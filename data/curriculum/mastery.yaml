@@ -25,11 +25,11 @@ graduation:            # 毕业考试（PLAN 7.4，对 GTO Bot）
 
 # 雷达图大类（6–8 个）：roots 指向 data/coach/concepts.yaml 的概念 id，子树并集聚合。
 radar:
-  - { id: preflop,      label: 翻前,        roots: [preflop] }
-  - { id: odds,         label: 赔率与听牌,  roots: [odds] }                    # draw 是 odds 的子节点
-  - { id: range,        label: 范围与权益,  roots: [range] }
-  - { id: flop,         label: 翻牌与纹理,  roots: [flop] }                    # texture/cbet 是 flop 的子节点
-  - { id: sizing,       label: 尺度与 MDF,  roots: [mdf, sizing] }
-  - { id: late-streets, label: 转牌与河牌,  roots: [turn, river] }             # check-raise 是 river 的子节点
-  - { id: multiway,     label: 多人底池,    roots: [multiway, spr] }           # heuristic 是 multiway 的子节点
-  - { id: exploit,      label: 剥削,        roots: [exploit] }
+  - { id: preflop,      label: 翻前,        labelEn: Preflop,          roots: [preflop] }
+  - { id: odds,         label: 赔率与听牌,  labelEn: Odds & Draws,     roots: [odds] }                    # draw 是 odds 的子节点
+  - { id: range,        label: 范围与权益,  labelEn: Ranges & Equity,  roots: [range] }
+  - { id: flop,         label: 翻牌与纹理,  labelEn: Flop & Texture,   roots: [flop] }                    # texture/cbet 是 flop 的子节点
+  - { id: sizing,       label: 尺度与 MDF,  labelEn: Sizing & MDF,     roots: [mdf, sizing] }
+  - { id: late-streets, label: 转牌与河牌,  labelEn: Turn & River,     roots: [turn, river] }             # check-raise 是 river 的子节点
+  - { id: multiway,     label: 多人底池,    labelEn: Multiway Pots,    roots: [multiway, spr] }           # heuristic 是 multiway 的子节点
+  - { id: exploit,      label: 剥削,        labelEn: Exploitative,     roots: [exploit] }

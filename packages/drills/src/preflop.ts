@@ -1,6 +1,7 @@
 // 翻前范围题：给位置 + 行动线 + 手牌类别，选加注/跟注/弃牌（vs-3bet 多一个全下）。
 // 答案来自 @pp/strategy 翻前表；混合频率里 ≥25% 的动作都算对。
 import { HAND_CLASSES, type HandClass, type Rng } from "@pp/evaluator";
+import { tr } from "@pp/i18n";
 import {
   getPreflopTable,
   preflopFrequencies,
@@ -9,7 +10,7 @@ import {
   type PreflopSpot,
 } from "@pp/strategy";
 import type { Difficulty, Drill } from "./types";
-import { pick, POS_CN } from "./util";
+import { pick, posLabel } from "./util";
 
 /** 频率 ≥ 0.25 的动作都判对（任务口径：混合策略不能只记一个动作） */
 const MIX_THRESHOLD = 0.25;
@@ -39,11 +40,11 @@ function spotFor(difficulty: Difficulty, rng: Rng): SpotPick {
     const hero = pick(rng, RFI_POS);
     return {
       spot: { kind: "rfi", hero },
-      line: `全员弃牌到你，你在${POS_CN[hero]}。`,
+      line: tr(`Folded to you in ${posLabel(hero)}.`, `全员弃牌到你，你在${posLabel(hero)}。`),
       options: [
-        { label: "加注", action: "raise" },
-        { label: "跟注（溜入）", action: "call" },
-        { label: "弃牌", action: "fold" },
+        { label: tr("Raise", "加注"), action: "raise" },
+        { label: tr("Limp", "跟注（溜入）"), action: "call" },
+        { label: tr("Fold", "弃牌"), action: "fold" },
       ],
     };
   }
@@ -52,11 +53,14 @@ function spotFor(difficulty: Difficulty, rng: Rng): SpotPick {
     const open = getPreflopTable({ kind: "rfi", hero: earlier })?.raiseSizeBb ?? 2;
     return {
       spot: { kind: "vs-rfi", hero: later, opener: earlier },
-      line: `${POS_CN[earlier]}开池到 ${open}bb，你在${POS_CN[later]}。`,
+      line: tr(
+        `${earlier} opens to ${open}bb. Action is on you in ${posLabel(later)}.`,
+        `${posLabel(earlier)}开池到 ${open}bb，你在${posLabel(later)}。`,
+      ),
       options: [
-        { label: "加注（3bet）", action: "raise" },
-        { label: "跟注", action: "call" },
-        { label: "弃牌", action: "fold" },
+        { label: tr("3-bet", "加注（3bet）"), action: "raise" },
+        { label: tr("Call", "跟注"), action: "call" },
+        { label: tr("Fold", "弃牌"), action: "fold" },
       ],
     };
   }
@@ -65,12 +69,15 @@ function spotFor(difficulty: Difficulty, rng: Rng): SpotPick {
     getPreflopTable({ kind: "vs-rfi", hero: later, opener: earlier })?.raiseSizeBb ?? 8;
   return {
     spot: { kind: "vs-3bet", hero: earlier, threeBettor: later },
-    line: `你在${POS_CN[earlier]}开池到 ${open}bb，${POS_CN[later]}3bet 到 ${threeBet}bb。`,
+    line: tr(
+      `You open to ${open}bb from ${posLabel(earlier)}, and ${later} 3-bets to ${threeBet}bb.`,
+      `你在${posLabel(earlier)}开池到 ${open}bb，${posLabel(later)}3bet 到 ${threeBet}bb。`,
+    ),
     options: [
-      { label: "加注（4bet）", action: "raise" },
-      { label: "全下", action: "allin" },
-      { label: "跟注", action: "call" },
-      { label: "弃牌", action: "fold" },
+      { label: tr("4-bet", "加注（4bet）"), action: "raise" },
+      { label: tr("All-in", "全下"), action: "allin" },
+      { label: tr("Call", "跟注"), action: "call" },
+      { label: tr("Fold", "弃牌"), action: "fold" },
     ],
   };
 }
@@ -106,17 +113,23 @@ export function genPreflop(difficulty: Difficulty, rng: Rng): Drill {
     accepted.push(best);
   }
 
-  const freqText = freqParts.length > 0 ? freqParts.join("、") : "弃牌 100%";
+  const freqText = freqParts.length > 0 ? freqParts.join(tr(", ", "、")) : tr("Fold 100%", "弃牌 100%");
   const verdict =
     accepted.length > 1
-      ? "混合策略——频率 ≥25% 的动作都算对"
-      : `应该「${options[accepted[0]!]!.label}」`;
-  const explanation = `范围表给出的频率：${freqText}。${verdict}。`;
+      ? tr("Mixed strategy — any action at ≥25% counts", "混合策略——频率 ≥25% 的动作都算对")
+      : tr(`Play ${options[accepted[0]!]!.label}`, `应该「${options[accepted[0]!]!.label}」`);
+  const explanation = tr(
+    `Range chart frequencies: ${freqText}. ${verdict}.`,
+    `范围表给出的频率：${freqText}。${verdict}。`,
+  );
 
   return {
     kind: "preflop",
     difficulty,
-    prompt: `6 人桌现金局，100bb 有效筹码。${line}你拿到 **${hand}**，该怎么办？`,
+    prompt: tr(
+      `6-max cash, 100bb effective. ${line} You hold **${hand}** — what's the play?`,
+      `6 人桌现金局，100bb 有效筹码。${line}你拿到 **${hand}**，该怎么办？`,
+    ),
     options: options.map((o) => o.label),
     answerKind: "choice",
     answer: accepted,

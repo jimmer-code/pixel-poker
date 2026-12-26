@@ -10,7 +10,7 @@ import {
   type EvalContext,
   type ProgressState,
 } from "@pp/progress";
-import { CONCEPT_NODES, CONCEPTS, MASTERY_CONFIG } from "./curriculum";
+import { CONCEPT_NODES, CONCEPTS, conceptName as conceptLabel, MASTERY_CONFIG } from "./curriculum";
 import { LeakReport } from "../training/LeakReport";
 import { tr } from "../i18n";
 
@@ -22,7 +22,13 @@ export interface AbilityProps {
 }
 
 const TIERS: AssistTier[] = ["L3", "L2", "L1"];
-const TIER_NAME: Record<AssistTier, string> = { L3: tr("full hints", "全辅助"), L2: tr("guess first", "半辅助"), L1: tr("no hints", "无辅助") };
+function tierName(t: AssistTier): string {
+  switch (t) {
+    case "L3": return tr("full hints", "全辅助");
+    case "L2": return tr("guess first", "半辅助");
+    case "L1": return tr("no hints", "无辅助");
+  }
+}
 
 export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): ReactNode {
   const slices = radar(state, ctx);
@@ -74,7 +80,7 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
           <div className="learn-ability-head">
             <div>
               <div className="learn-kicker">{tr("Group", "类别")}</div>
-              <h3>{group?.label ?? "—"}</h3>
+              <h3>{group ? (group.labelEn ? tr(group.labelEn, group.label) : group.label) : "—"}</h3>
             </div>
             <div className="learn-ability-score">
               <b>{groupTested ? Math.round(groupScore) : "—"}</b>
@@ -96,7 +102,7 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
                   className={`learn-seg-btn${tier === t ? " on" : ""}`}
                   onClick={() => onSetAssist(rootId, t)}
                 >
-                  {t} {TIER_NAME[t]}
+                  {t} {tierName(t)}
                 </button>
               ))}
               <button
@@ -125,7 +131,7 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
               return (
                 <li key={n.id} className="learn-concept" data-testid={`concept-${n.id}`}>
                   <div className="learn-concept-line">
-                    <span className="learn-concept-name">{conceptName(n.name)}</span>
+                    <span className="learn-concept-name">{conceptName(conceptLabel(n.id))}</span>
                     <span className="learn-concept-score">{tested ? Math.round(score) : tr("untested", "未测")}</span>
                     <span className="learn-concept-tier" title={tr("Current hint level", "当前辅助档位")}>
                       {t}

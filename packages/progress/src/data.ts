@@ -121,7 +121,9 @@ export function parseChaptersYaml(text: string): ChapterConfig[] {
     out.push({
       id: id as number,
       name: raw.name,
+      ...(typeof raw.nameEn === "string" ? { nameEn: raw.nameEn } : {}),
       title: raw.title,
+      ...(typeof raw.titleEn === "string" ? { titleEn: raw.titleEn } : {}),
       skippable: raw.skippable === true,
       concepts: raw.concepts as string[],
       cards: raw.cards as string[],
@@ -132,6 +134,7 @@ export function parseChaptersYaml(text: string): ChapterConfig[] {
         hands: boss.hands,
         exam: boss.exam === true,
         ...(boss.description !== undefined ? { description: boss.description } : {}),
+        ...(typeof boss.descriptionEn === "string" ? { descriptionEn: boss.descriptionEn } : {}),
       },
       passMastery: raw.passMastery ?? null,
     });
