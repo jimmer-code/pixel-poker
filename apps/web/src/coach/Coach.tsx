@@ -19,12 +19,20 @@ const KIND_COLOR: Record<ActionKind, string> = {
   allin: "var(--a-allin)",
 };
 
-const SOURCE_TEXT: Record<string, string> = {
-  L1: tr("Preflop charts", "翻前表"),
-  L2: tr("Flop solve library", "翻牌解库"),
-  L3: tr("Live WASM solve", "实时求解"),
-  L4: tr("Heuristic", "启发式"),
-};
+function sourceText(layer: string): string {
+  switch (layer) {
+    case "L1":
+      return tr("Preflop charts", "翻前表");
+    case "L2":
+      return tr("Flop solve library", "翻牌解库");
+    case "L3":
+      return tr("Live WASM solve", "实时求解");
+    case "L4":
+      return tr("Heuristic", "启发式");
+    default:
+      return layer;
+  }
+}
 
 export interface CoachProps {
   explanation: Explanation | null;
@@ -127,7 +135,7 @@ function ProNudge({ review }: { review: DecisionReview }) {
 function SourceTag({ explanation }: { explanation: Explanation }) {
   return (
     <span className={`cz-source${explanation.source === "L4" ? " is-heuristic" : ""}`} data-testid="hud-source" data-layer={explanation.source} title={explanation.approximations.join(tr("; ", "；"))}>
-      {SOURCE_TEXT[explanation.source] ?? explanation.source}{explanation.approx ? tr(" · approx.", " · 近似") : ""}
+      {sourceText(explanation.source)}{explanation.approx ? tr(" · approx.", " · 近似") : ""}
     </span>
   );
 }
@@ -159,7 +167,7 @@ function FreqBar({ explanation, picked, mode }: { explanation: Explanation; pick
   const segs = explanation.freqBar.filter((s) => s.freq > 0.0005);
   return (
     <div className="cz-freq" data-testid="hud-frequency">
-      <div className="cz-bar" data-testid="freq-bar" role="img" aria-label={segs.map((s) => `${s.label} ${Math.round(s.freq * 100)}%`).join("，")}>
+      <div className="cz-bar" data-testid="freq-bar" role="img" aria-label={segs.map((s) => `${s.label} ${Math.round(s.freq * 100)}%`).join(tr(", ", "，"))}>
         {segs.map((s) => (
           <span key={`${s.kind}${s.action.to ?? ""}`} className={picked === s.kind ? "is-picked" : ""} style={{ width: `${s.freq * 100}%`, background: KIND_COLOR[s.kind] }}>
             {s.freq >= 0.12 ? `${Math.round(s.freq * 100)}%` : ""}
