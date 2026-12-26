@@ -19,15 +19,16 @@ import {
 } from "@pp/evaluator";
 import { enumerateOuts, generate, type Drill } from "@pp/drills";
 import { outsEquityOne, outsEquityTwo } from "@pp/strategy";
+import { tr } from "../i18n";
 
 export type MentalKind = "pot-odds" | "outs" | "equity-est" | "call-fold" | "preflop-allin";
 
 export const MENTAL_KINDS: readonly { id: MentalKind; label: string }[] = [
-  { id: "pot-odds", label: "需要的胜率" },
-  { id: "outs", label: "数 outs" },
-  { id: "equity-est", label: "估胜率" },
-  { id: "call-fold", label: "跟还是弃" },
-  { id: "preflop-allin", label: "翻前全下" },
+  { id: "pot-odds", get label() { return tr("Required equity", "需要的胜率"); } },
+  { id: "outs", get label() { return tr("Count outs", "数 outs"); } },
+  { id: "equity-est", get label() { return tr("Estimate equity", "估胜率"); } },
+  { id: "call-fold", get label() { return tr("Call or fold", "跟还是弃"); } },
+  { id: "preflop-allin", get label() { return tr("Preflop all-in", "翻前全下"); } },
 ];
 
 export interface MentalQuestion {
@@ -70,7 +71,9 @@ export function gradeMental(q: MentalQuestion, raw: number): MentalGrade {
   }
   const correct = Number.isFinite(raw) && Math.abs(raw - q.answer) <= q.tolerance + 1e-9;
   const expected =
-    q.kind === "outs" ? `${q.answer} 张` : `${Math.round(q.answer * 10) / 10}${q.unit ?? ""}`;
+    q.kind === "outs"
+      ? tr(`${q.answer} ${q.answer === 1 ? "out" : "outs"}`, `${q.answer} 张`)
+      : `${Math.round(q.answer * 10) / 10}${q.unit ?? ""}`;
   return { correct, expected, explain: q.explain };
 }
 
@@ -120,17 +123,21 @@ function genPotOdds(rng: Rng): MentalQuestion {
   const need = Number(d.meta["need"]);
   return {
     kind: "pot-odds",
-    title: "需要的胜率",
-    prompt: `底池 ${p} bb，对手下注 ${b} bb。你跟注至少要多少胜率才不亏？`,
+    title: tr("Required equity", "需要的胜率"),
+    prompt: tr(
+      `Pot is ${p} bb, opponent bets ${b} bb. What's the minimum equity you need to call?`,
+      `底池 ${p} bb，对手下注 ${b} bb。你跟注至少要多少胜率才不亏？`,
+    ),
     pot: p,
     bet: b,
     input: "number",
     answer: Math.round(need * 1000) / 10,
     tolerance: 1,
     unit: "%",
-    explain:
-      `口诀：需要的胜率 = 下注 ÷（底池 + 2×下注）。` +
-      `${b} ÷ (${p} + 2×${b}) = ${b} ÷ ${p + 2 * b} = ${pct(need)}。`,
+    explain: tr(
+      `Rule: Required equity = bet ÷ (pot + 2×bet). ${b} ÷ (${p} + 2×${b}) = ${b} ÷ ${p + 2 * b} = ${pct(need)}.`,
+      `口诀：需要的胜率 = 下注 ÷（底池 + 2×下注）。${b} ÷ (${p} + 2×${b}) = ${b} ÷ ${p + 2 * b} = ${pct(need)}。`,
+    ),
   };
 }
 
@@ -144,17 +151,18 @@ function genOuts(rng: Rng): MentalQuestion {
   const board = parseCards(String(d.meta["board"]));
   return {
     kind: "outs",
-    title: "数 outs",
-    prompt:
-      `${board.length === 3 ? "翻牌圈" : "转牌圈"}，你现在落后。` +
-      `还剩多少张牌能让你反超获胜？（脏 outs 不算）`,
+    title: tr("Count outs", "数 outs"),
+    prompt: tr(
+      `${board.length === 3 ? "Flop" : "Turn"}: you're behind. How many cards let you overtake your opponent? (Dirty outs don't count.)`,
+      `${board.length === 3 ? "翻牌圈" : "转牌圈"}，你现在落后。还剩多少张牌能让你反超获胜？（脏 outs 不算）`,
+    ),
     hero,
     villain,
     board,
     input: "number",
     answer: Number(d.meta["outs"]),
     tolerance: 0,
-    unit: "张",
+    unit: tr("outs", "张"),
     explain: String(d.meta["explanation"]),
   };
 }
@@ -171,25 +179,41 @@ function genEquityEst(rng: Rng): MentalQuestion {
     mode === "flop-two" ? (outs > 8 ? outs * 4 - (outs - 8) : outs * 4) : outs * 2;
   const prompt =
     mode === "turn"
-      ? `转牌圈，你数出 ${outs} 张干净 outs。只看河牌一张，胜率约多少？`
+      ? tr(
+          `Turn: you count ${outs} clean outs. With only the river to come, roughly what is your equity?`,
+          `转牌圈，你数出 ${outs} 张干净 outs。只看河牌一张，胜率约多少？`,
+        )
       : mode === "flop-one"
-        ? `翻牌圈，你数出 ${outs} 张干净 outs。只看转牌一张，胜率约多少？`
-        : `翻牌圈，你数出 ${outs} 张干净 outs，对手全下你能看到转牌+河牌。胜率约多少？`;
+        ? tr(
+            `Flop: you count ${outs} clean outs. Looking at the turn card only, roughly what is your equity?`,
+            `翻牌圈，你数出 ${outs} 张干净 outs。只看转牌一张，胜率约多少？`,
+          )
+        : tr(
+            `Flop: you count ${outs} clean outs. Villain is all-in so you see both turn and river. Roughly what is your equity?`,
+            `翻牌圈，你数出 ${outs} 张干净 outs，对手全下你能看到转牌+河牌。胜率约多少？`,
+          );
   const estText =
     mode === "flop-two" && outs > 8
-      ? `${outs}×4 − (${outs}−8) = ${estPct}%（outs 多要打折）`
+      ? tr(
+          `${outs}×4 − (${outs}−8) = ${estPct}% (discount for many outs)`,
+          `${outs}×4 − (${outs}−8) = ${estPct}%（outs 多要打折）`,
+        )
       : `${outs}×${mode === "flop-two" ? 4 : 2} = ${estPct}%`;
   return {
     kind: "equity-est",
-    title: "估胜率",
-    prompt: `${prompt}（2/4 法则；和精确值差 3 个百分点以内算对）`,
+    title: tr("Estimate equity", "估胜率"),
+    prompt: tr(
+      `${prompt} (Rule of 2 and 4; within ±3 points of exact counts.)`,
+      `${prompt}（2/4 法则；和精确值差 3 个百分点以内算对）`,
+    ),
     input: "number",
     answer: Math.round(exact * 1000) / 10,
     tolerance: 3,
     unit: "%",
-    explain:
-      `口诀：下一张 ×2，看到河牌 ×4（outs>8 时 ×4−(outs−8)）。估 ${estText}；` +
-      `精确 ${pct(exact)}（${outs} 张 outs，剩余 ${unseen} 张未知牌）。`,
+    explain: tr(
+      `Rule of 2 and 4: ×2 for one card, ×4 to the river (for >8 outs: ×4−(outs−8)). Estimate ${estText}; exact ${pct(exact)} (${outs} outs, ${unseen} unseen cards).`,
+      `口诀：下一张 ×2，看到河牌 ×4（outs>8 时 ×4−(outs−8)）。估 ${estText}；精确 ${pct(exact)}（${outs} 张 outs，剩余 ${unseen} 张未知牌）。`,
+    ),
   };
 }
 
@@ -228,12 +252,21 @@ function genCallFold(rng: Rng): MentalQuestion {
       const call = equity >= need;
       const eqStep =
         boardN === 3 && !allin
-          ? `outs ${outs.length} 张 ÷ 未知 ${live} 张 ≈ ${pct(eqOne)}（只看一张）`
-          : `outs ${outs.length} 张，看到河牌精确胜率 ${pct(equity)}`;
+          ? tr(
+              `${outs.length} outs ÷ ${live} unseen ≈ ${pct(eqOne)} (one card only)`,
+              `outs ${outs.length} 张 ÷ 未知 ${live} 张 ≈ ${pct(eqOne)}（只看一张）`,
+            )
+          : tr(
+              `${outs.length} outs, exact equity to the river ${pct(equity)}`,
+              `outs ${outs.length} 张，看到河牌精确胜率 ${pct(equity)}`,
+            );
       return {
         kind: "call-fold",
-        title: "跟还是弃",
-        prompt: `底池 ${p} bb，对手下注 ${b} bb。你现在落后（听牌），只看价格：跟注还是弃牌？`,
+        title: tr("Call or fold", "跟还是弃"),
+        prompt: tr(
+          `Pot is ${p} bb, opponent bets ${b} bb. You're behind with a draw. On price alone: call or fold?`,
+          `底池 ${p} bb，对手下注 ${b} bb。你现在落后（听牌），只看价格：跟注还是弃牌？`,
+        ),
         hero,
         villain,
         board,
@@ -241,17 +274,18 @@ function genCallFold(rng: Rng): MentalQuestion {
         bet: b,
         note:
           boardN === 4
-            ? "转牌圈，只剩河牌一张牌"
+            ? tr("Turn: only the river card to come", "转牌圈，只剩河牌一张牌")
             : allin
-              ? "对手全下，你能看到转牌+河牌"
-              : "未全下：这个价格只买转牌一张牌",
+              ? tr("Opponent is all-in: you see both turn and river", "对手全下，你能看到转牌+河牌")
+              : tr("Not all-in: this price buys the turn card only", "未全下：这个价格只买转牌一张牌"),
         input: "choice",
-        options: ["跟注", "弃牌"],
+        options: [tr("Call", "跟注"), tr("Fold", "弃牌")],
         answer: call ? 0 : 1,
         tolerance: 0,
-        explain:
-          `口诀：需要的胜率 = ${b} ÷ (${p} + 2×${b}) = ${pct(need)}；` +
-          `你的胜率：${eqStep}。${pct(equity)} ${call ? "≥" : "<"} ${pct(need)} → ${call ? "跟注" : "弃牌"}。`,
+        explain: tr(
+          `Required equity = ${b} ÷ (${p} + 2×${b}) = ${pct(need)}; your equity: ${eqStep}. ${pct(equity)} ${call ? "≥" : "<"} ${pct(need)} → ${call ? "Call" : "Fold"}.`,
+          `口诀：需要的胜率 = ${b} ÷ (${p} + 2×${b}) = ${pct(need)}；你的胜率：${eqStep}。${pct(equity)} ${call ? "≥" : "<"} ${pct(need)} → ${call ? "跟注" : "弃牌"}。`,
+        ),
       };
     }
   }
@@ -276,7 +310,12 @@ const RANK_ABOVE = (r: Rank): Rank[] => RANKS.slice(RANKS.indexOf(r) + 1);
 
 const MATCHUPS: readonly Matchup[] = [
   {
-    tip: "大对打小对 ≈ 80/20，小对基本只剩追三条",
+    get tip() {
+      return tr(
+        "Big pair vs small pair ≈ 80/20 — the underpair is mostly drawing to a set",
+        "大对打小对 ≈ 80/20，小对基本只剩追三条",
+      );
+    },
     deal: (rng) => {
       const hi = pick(rng, ["A", "K", "Q", "J"] as const);
       const lo = pick(rng, RANK_BELOW(hi, 2));
@@ -284,7 +323,12 @@ const MATCHUPS: readonly Matchup[] = [
     },
   },
   {
-    tip: "对子对两高张 ≈ 55/45，最接近抛硬币",
+    get tip() {
+      return tr(
+        "Pair vs two overcards ≈ 55/45 — the classic flip",
+        "对子对两高张 ≈ 55/45，最接近抛硬币",
+      );
+    },
     deal: (rng) => {
       const pr = pick(rng, ["Q", "J", "T", "9"] as const);
       const above = RANK_ABOVE(pr);
@@ -295,7 +339,12 @@ const MATCHUPS: readonly Matchup[] = [
     },
   },
   {
-    tip: "两高对小对 ≈ 五五开（50/50），高张只是略下风",
+    get tip() {
+      return tr(
+        "Two overcards vs small pair ≈ 50/50 — just a slight underdog",
+        "两高对小对 ≈ 五五开（50/50），高张只是略下风",
+      );
+    },
     deal: (rng) => {
       const hi1 = pick(rng, ["A", "K", "Q"] as const);
       const hi2 = pick(rng, RANK_BELOW(hi1, 1).filter((r) => RANKS.indexOf(r) >= RANKS.indexOf("J")));
@@ -305,7 +354,12 @@ const MATCHUPS: readonly Matchup[] = [
     },
   },
   {
-    tip: "两高打两低 ≈ 65/35，高张占优但没想象中多",
+    get tip() {
+      return tr(
+        "Two overs vs two unders ≈ 65/35 — ahead, though less than it feels",
+        "两高打两低 ≈ 65/35，高张占优但没想象中多",
+      );
+    },
     deal: (rng) => {
       const hi1 = pick(rng, ["A", "K", "Q"] as const);
       const hi2 = pick(rng, RANK_BELOW(hi1, 1).filter((r) => RANKS.indexOf(r) >= RANKS.indexOf("T")));
@@ -356,15 +410,21 @@ function genPreflopAllin(rng: Rng): MentalQuestion {
     if (margin < 4) continue; // 落在两档中间，换一手
     return {
       kind: "preflop-allin",
-      title: "翻前全下",
-      prompt: "翻前全下对抗：你的胜率大致是哪一档？",
+      title: tr("Preflop all-in", "翻前全下"),
+      prompt: tr(
+        "Preflop all-in: roughly what is your equity bucket?",
+        "翻前全下对抗：你的胜率大致是哪一档？",
+      ),
       hero,
       villain,
       input: "choice",
       options: [...BUCKET_LABELS],
       answer: idx,
       tolerance: 0,
-      explain: `口诀：${m.tip}。精确：你 ${pct(e)} / 对手 ${pct(1 - e)}。`,
+      explain: tr(
+        `Rule of thumb: ${m.tip}. Exact: you ${pct(e)} / opponent ${pct(1 - e)}.`,
+        `口诀：${m.tip}。精确：你 ${pct(e)} / 对手 ${pct(1 - e)}。`,
+      ),
     };
   }
   throw new Error("genPreflopAllin: cannot find a clean matchup");

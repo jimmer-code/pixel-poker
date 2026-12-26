@@ -7,10 +7,10 @@ import { tr } from "../i18n";
 
 type Tab = "calc" | "drill" | "sheet";
 
-const TABS: readonly { id: Tab; label: string }[] = [
-  { id: "calc", label: tr("Equity Calculator", "计算器") },
-  { id: "drill", label: tr("Mental Math", "心算速练") },
-  { id: "sheet", label: tr("Cheat Sheet", "速查卡") },
+const TABS: readonly { id: Tab; en: string; zh: string }[] = [
+  { id: "calc", en: "Equity Calculator", zh: "计算器" },
+  { id: "drill", en: "Mental Math", zh: "心算速练" },
+  { id: "sheet", en: "Cheat Sheet", zh: "速查卡" },
 ];
 
 export function App() {
@@ -42,7 +42,7 @@ export function App() {
             data-testid={`tab-${t.id}`}
             onClick={() => setTab(t.id)}
           >
-            {t.label}
+            {tr(t.en, t.zh)}
           </button>
         ))}
       </nav>
