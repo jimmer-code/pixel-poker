@@ -286,13 +286,11 @@ function Seat({ seat, isHero, mini, style, acting, bigBlind, showLabel, onClick,
             {act ? <span className={`pt-act a-${act}`}>{ACT_TEXT[act]}</span> : null}
             <span className="pt-ava" style={{ background: isHero ? "var(--brass-grad)" : seatColor(styleTag ?? seat.name) }}>{isHero ? tr("You", "你") : seatInitial(seat.name)}</span>
             <span className="pt-who">
-              {showName || posName ? (
-                <span className="pt-namerow">
-                  {posName ? <span className="pt-posmark">{posName}</span> : null}
-                  {showName ? <span className="pt-name">{seat.name}</span> : null}
-                </span>
-              ) : null}
-              <span className="pt-stk">{seat.allIn && seat.stack === 0 ? tr("All-in", "全下") : fmtBb(seat.stack, bigBlind)}</span>
+              {showName ? <span className="pt-namerow"><span className="pt-name">{seat.name}</span></span> : null}
+              <span className="pt-stkrow">
+                {posName ? <span className="pt-posmark">{posName}</span> : null}
+                <span className="pt-stk">{seat.allIn && seat.stack === 0 ? tr("All-in", "全下") : fmtBb(seat.stack, bigBlind)}</span>
+              </span>
             </span>
             {showMark ? <span className="pt-stylemark" style={{ background: seatColor(styleTag) }}>{SEAT_STYLE_MARK[styleTag]}</span> : null}
             {acting ? <span className="pt-timer" /> : null}

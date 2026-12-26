@@ -81,7 +81,7 @@ export function Coach({ explanation, review, pending, error, hidden, guess, mode
         <div className="cz-body">
           <div className="cz-sechead"><span className="eyebrow">{explanation.fallback ? tr("Rule of thumb", "经验参考") : tr("GTO strategy", "GTO 策略")}</span><SourceTag explanation={explanation} /></div>
           <div className="cz-head">
-            <b className="cz-verdict" data-testid="hud-headline">{explanation.headline}</b>
+            <b className={`cz-verdict${explanation.fallback ? " is-rule" : ""}`} data-testid="hud-headline">{explanation.headline}</b>
             <span className="cz-reason" data-testid="hud-reason">{explanation.reason}</span>
           </div>
           {!explanation.fallback ? <FreqBar explanation={explanation} picked={review?.heroAction.kind} mode={mode} /> : null}
