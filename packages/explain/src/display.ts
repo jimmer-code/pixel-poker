@@ -40,10 +40,16 @@ export function sharedDenominator(values: readonly number[]): number {
  */
 export function naturalFreq(p: number, denominator: number, short = false): string {
   const n = p * denominator;
-  if (n <= 0) return "0 次"; // 恰好 0 是「从不」，不是「不到 1 次」
-  if (n < 1) return short ? "不到 1 次" : `不到 ${denominator} 次里 1 次`;
+  if (n <= 0) return tr("0 times", "0 次"); // 恰好 0 是「从不」，不是「不到 1 次」
+  if (n < 1) {
+    return short
+      ? tr("<1", "不到 1 次")
+      : tr(`less than 1 in ${denominator}`, `不到 ${denominator} 次里 1 次`);
+  }
   const rounded = Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1);
-  return short ? `${rounded} 次` : `${denominator} 次里约 ${rounded} 次`;
+  return short
+    ? tr(rounded, `${rounded} 次`)
+    : tr(`about ${rounded} in ${denominator}`, `${denominator} 次里约 ${rounded} 次`);
 }
 
 /** 单个数字的显示规则（按 unit）。 */
@@ -69,7 +75,7 @@ export function numberDisplay(value: number, unit: NumberRef["unit"]): NumberRef
     }
     case "bb100":
       return {
-        simple: `每 100 手多输 ${trim(value)} bb`,
+        simple: tr(`${trim(value)} bb lost per 100 hands`, `每 100 手多输 ${trim(value)} bb`),
         pro: `${value.toFixed(1)} bb/100`,
       };
     case "count": {
@@ -77,7 +83,10 @@ export function numberDisplay(value: number, unit: NumberRef["unit"]): NumberRef
       return { simple: near ? String(Math.round(value)) : value.toFixed(1), pro: trim(value) };
     }
     case "potPct":
-      return { simple: `底池的约 ${trim(value, 1)}%`, pro: `${value.toFixed(1)}%` };
+      return {
+        simple: tr(`about ${trim(value, 1)}% of pot`, `底池的约 ${trim(value, 1)}%`),
+        pro: `${value.toFixed(1)}%`,
+      };
   }
 }
 
@@ -190,7 +199,7 @@ export function renderSegs(tpl: string, ctx: RenderCtx): TextSeg[] {
           throw new Error(`explain 模板术语不在 concepts.yaml：{t:${body}}`);
         }
         if (ctx.known.has(cid)) segs.push({ t: "term", conceptId: cid, text: name });
-        else segs.push({ t: "text", text: `「${name}」` });
+        else segs.push({ t: "text", text: tr(`"${name}"`, `「${name}」`) });
         break;
       }
     }

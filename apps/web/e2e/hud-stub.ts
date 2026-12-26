@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { FIXTURE_EXPLAIN } from "../src/hud/fixtures/explanation";
+import { getFixtureExplain } from "../src/hud/fixtures/explanation";
 
 /** T-29 HUD e2e fixture：复用生产目录里的完整 Explanation/DecisionReview。 */
 export async function installHudStub(page: Page): Promise<void> {
@@ -33,6 +33,6 @@ export async function installHudStub(page: Page): Promise<void> {
         prewarm: () => undefined,
       });
     },
-    FIXTURE_EXPLAIN,
+    getFixtureExplain(),
   );
 }
