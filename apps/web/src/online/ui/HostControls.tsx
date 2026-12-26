@@ -9,6 +9,7 @@ import {
   BOT_STYLE_LABELS,
   STATUS_LABELS,
 } from "./format";
+import { tr } from "../../i18n";
 
 interface Props {
   view: OnlineView;
@@ -36,7 +37,9 @@ export function HostControls({ view, client }: Props) {
           {STATUS_LABELS[room.status]}
         </span>
         <span className="online-hint">
-          {running ? "牌局进行中，坐下后下一手发牌。" : "等房主开始游戏。"}
+          {running
+            ? tr("Hand in progress — sit down to be dealt in next hand.", "牌局进行中，坐下后下一手发牌。")
+            : tr("Waiting for the host to start.", "等房主开始游戏。")}
         </span>
       </div>
     );
@@ -50,10 +53,10 @@ export function HostControls({ view, client }: Props) {
           className="btn btn-primary"
           data-testid="online-start"
           disabled={running || participants < 2 || waiting}
-          title={participants < 2 ? "至少要有 2 人坐下" : undefined}
+          title={participants < 2 ? tr("At least 2 players must be seated", "至少要有 2 人坐下") : undefined}
           onClick={() => client.startGame()}
         >
-          {room.hand === null && room.status === "lobby" ? "开始游戏" : "继续游戏"}
+          {room.hand === null && room.status === "lobby" ? tr("Start game", "开始游戏") : tr("Resume game", "继续游戏")}
         </button>
         <button
           type="button"
@@ -62,7 +65,7 @@ export function HostControls({ view, client }: Props) {
           disabled={!running || waiting}
           onClick={() => client.pause()}
         >
-          暂停
+          {tr("Pause", "暂停")}
         </button>
         <span className="online-status-chip" data-status={room.status}>
           {STATUS_LABELS[room.status]}
@@ -70,7 +73,7 @@ export function HostControls({ view, client }: Props) {
       </div>
       <div className="online-controls-row online-bot-row">
         <label className="online-field inline">
-          <span>AI 风格</span>
+          <span>{tr("AI style", "AI 风格")}</span>
           <select
             data-testid="online-bot-style"
             value={style}
@@ -84,12 +87,12 @@ export function HostControls({ view, client }: Props) {
           </select>
         </label>
         <label className="online-field inline">
-          <span>难度</span>
+          <span>{tr("Difficulty", "难度")}</span>
           <select
             data-testid="online-bot-difficulty"
             value={difficulty}
             disabled={style === "gto"}
-            title={style === "gto" ? "GTO 没有难度档" : undefined}
+            title={style === "gto" ? tr("GTO has no difficulty setting", "GTO 没有难度档") : undefined}
             onChange={(event) => setDifficulty(event.target.value as BotDifficulty)}
           >
             {BOT_DIFFICULTIES.map((item) => (
@@ -106,11 +109,11 @@ export function HostControls({ view, client }: Props) {
           disabled={emptySeats === 0}
           onClick={() => client.addBot(style, difficulty)}
         >
-          加到空位
+          {tr("Add to open seat", "加到空位")}
         </button>
       </div>
       {participants < 2 && (
-        <div className="online-hint">至少 2 人坐下才能开始；也可以加 AI 补位。</div>
+        <div className="online-hint">{tr("Seat at least 2 players to start, or add an AI bot.", "至少 2 人坐下才能开始；也可以加 AI 补位。")}</div>
       )}
     </div>
   );

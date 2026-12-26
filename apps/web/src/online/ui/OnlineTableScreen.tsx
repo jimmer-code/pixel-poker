@@ -11,6 +11,7 @@ import { shortRoomId, secondsLeft } from "./format";
 import { ReconnectBanner } from "./ReconnectBanner";
 import { RoomPanel } from "./RoomPanel";
 import { useDisconnectSince, useNow } from "./useNow";
+import { tr } from "../../i18n";
 
 interface Props {
   view: OnlineView;
@@ -44,7 +45,7 @@ export function OnlineTableScreen({ view, client, layout, onLeave }: Props) {
   const heroStack = heroSeat === null ? 0 : (room.seats[heroSeat]?.stack ?? 0);
   const actorSeat = hand?.toAct ?? null;
   const actorName =
-    actorSeat === null ? null : (room.seats[actorSeat]?.name ?? `座位 ${actorSeat}`);
+    actorSeat === null ? null : (room.seats[actorSeat]?.name ?? tr(`Seat ${actorSeat}`, `座位 ${actorSeat}`));
   const deadlineAt =
     view.turn && view.turn.seat === actorSeat && view.turn.deadlineMs !== null
       ? view.turn.receivedAt + view.turn.deadlineMs
@@ -65,12 +66,17 @@ export function OnlineTableScreen({ view, client, layout, onLeave }: Props) {
   };
 
   let turnText: string;
-  if (view.status !== "online") turnText = "网络中断，正在恢复…";
+  if (view.status !== "online") turnText = tr("Disconnected, reconnecting…", "网络中断，正在恢复…");
   else if (!hand) {
     turnText =
-      room.status === "paused" ? "已暂停，等待房主继续" : "等待下一手发牌…";
-  } else if (actorSeat === null) turnText = "本手结算中…";
-  else turnText = `${actorName} 行动中${turnLeft !== null ? ` · ${turnLeft}s` : ""}`;
+      room.status === "paused"
+        ? tr("Paused — waiting for host to resume", "已暂停，等待房主继续")
+        : tr("Waiting for the next hand…", "等待下一手发牌…");
+  } else if (actorSeat === null) turnText = tr("Settling hand…", "本手结算中…");
+  else turnText = tr(
+    `${actorName} to act${turnLeft !== null ? ` · ${turnLeft}s` : ""}`,
+    `${actorName} 行动中${turnLeft !== null ? ` · ${turnLeft}s` : ""}`,
+  );
 
   const side = layout === "pc";
   const sizer = gameView.waitingForHero && ctx?.legal.betRange
@@ -83,13 +89,13 @@ export function OnlineTableScreen({ view, client, layout, onLeave }: Props) {
   return (
     <div className="scr online-table" data-layout={layout} data-testid="online-table">
       <header className="bar">
-        <button type="button" className="bar-back" data-testid="online-leave" onClick={leave}>← 退出</button>
-        <span className="bar-title">联机桌</span>
+        <button type="button" className="bar-back" data-testid="online-leave" onClick={leave}>{tr("← Leave", "← 退出")}</button>
+        <span className="bar-title">{tr("Online table", "联机桌")}</span>
         <span className="bar-chip">#{shortRoomId(room.roomId)} · {room.config.smallBlind}/{room.config.bigBlind}</span>
         <span className="bar-sp" />
-        <span className={`bar-chip online-net${view.status === "online" ? "" : " is-warn"}`} data-status={view.status}>{view.status === "online" ? "已连接" : "重连中…"}</span>
-        <span className="bar-chip" data-testid="online-hand-count">第 {hand?.handId ?? gameView.handId} 手</span>
-        {!side ? <button type="button" className="bar-chip" data-testid="online-room" onClick={() => setPanelOpen(true)}>房间</button> : null}
+        <span className={`bar-chip online-net${view.status === "online" ? "" : " is-warn"}`} data-status={view.status}>{view.status === "online" ? tr("Connected", "已连接") : tr("Reconnecting…", "重连中…")}</span>
+        <span className="bar-chip" data-testid="online-hand-count">{tr(`Hand #${hand?.handId ?? gameView.handId}`, `第 ${hand?.handId ?? gameView.handId} 手`)}</span>
+        {!side ? <button type="button" className="bar-chip" data-testid="online-room" onClick={() => setPanelOpen(true)}>{tr("Room", "房间")}</button> : null}
       </header>
 
       <ReconnectBanner view={view} />
@@ -103,7 +109,10 @@ export function OnlineTableScreen({ view, client, layout, onLeave }: Props) {
             <div className="online-turn-strip" data-testid="online-turn-strip" data-actor={actorSeat ?? ""}>
               <span>{turnText}</span>
               {offlineSeats.length > 0 ? (
-                <span className="online-offline-note">{offlineSeats.map(({ seat }) => room.seats[seat]?.name).join("、")} 掉线</span>
+                <span className="online-offline-note">{tr(
+                  `${offlineSeats.map(({ seat }) => room.seats[seat]?.name).join(", ")} disconnected`,
+                  `${offlineSeats.map(({ seat }) => room.seats[seat]?.name).join("、")} 掉线`,
+                )}</span>
               ) : null}
             </div>
             <ActionPad
@@ -130,21 +139,24 @@ export function OnlineTableScreen({ view, client, layout, onLeave }: Props) {
 
       {room.status === "paused" && !hand && (
         <div className="online-paused" data-testid="online-paused">
-          <b>牌局已暂停</b>
-          <span>{room.hostId === view.playerId ? "点「房间」里的继续游戏" : "等房主继续"}</span>
+          <b>{tr("Game paused", "牌局已暂停")}</b>
+          <span>{room.hostId === view.playerId ? tr("Press Resume inside Room.", "点「房间」里的继续游戏") : tr("Waiting for host to resume.", "等房主继续")}</span>
         </div>
       )}
 
       {gameView.needsRebuy && (
         <div className="overlay" role="dialog" aria-modal="true">
           <div className="dialog" data-testid="online-rebuy-dialog">
-            <h3>筹码输光了</h3>
+            <h3>{tr("Out of chips", "筹码输光了")}</h3>
             <p>
-              这个房间允许补码：补 {rebuyAmount} 筹码继续（上限 {room.config.maxStack}）。
+              {tr(
+                `Rebuys are enabled: add ${rebuyAmount} chips to keep playing (max ${room.config.maxStack}).`,
+                `这个房间允许补码：补 ${rebuyAmount} 筹码继续（上限 ${room.config.maxStack}）。`,
+              )}
             </p>
             <div className="dialog-actions">
               <button type="button" className="btn" onClick={leave}>
-                退出房间
+                {tr("Leave room", "退出房间")}
               </button>
               <button
                 type="button"
@@ -152,7 +164,7 @@ export function OnlineTableScreen({ view, client, layout, onLeave }: Props) {
                 data-testid="online-rebuy"
                 onClick={() => client.rebuy(rebuyAmount)}
               >
-                补码 {rebuyAmount}
+                {tr(`Rebuy ${rebuyAmount}`, `补码 ${rebuyAmount}`)}
               </button>
             </div>
           </div>

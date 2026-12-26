@@ -5,6 +5,7 @@ import {
   type CreateRoomRequest,
   type CreateRoomResponse,
 } from "@pp/protocol";
+import { tr } from "../../i18n";
 
 export class CreateRoomError extends Error {
   constructor(
@@ -33,10 +34,15 @@ export async function createRoom(
       body: JSON.stringify(body),
     });
   } catch {
-    throw new CreateRoomError("连不上联机服务器，请确认 apps/server 已启动");
+    throw new CreateRoomError(
+      tr(
+        "Could not reach the game server. Make sure apps/server is running.",
+        "连不上联机服务器，请确认 apps/server 已启动",
+      ),
+    );
   }
   if (!res.ok) {
-    let detail = `建房失败（HTTP ${res.status}）`;
+    let detail = tr(`Failed to create room (HTTP ${res.status})`, `建房失败（HTTP ${res.status}）`);
     try {
       const json = (await res.json()) as { error?: unknown; detail?: unknown };
       if (typeof json.error === "string") detail = json.error;
@@ -50,9 +56,17 @@ export async function createRoom(
   try {
     raw = await res.json();
   } catch {
-    throw new CreateRoomError("服务器返回了无法解析的建房结果", res.status);
+    throw new CreateRoomError(
+      tr("Server returned an unreadable response.", "服务器返回了无法解析的建房结果"),
+      res.status,
+    );
   }
   const parsed = createRoomResponseSchema.safeParse(raw);
-  if (!parsed.success) throw new CreateRoomError("服务器返回的房间信息不完整", res.status);
+  if (!parsed.success) {
+    throw new CreateRoomError(
+      tr("Server returned incomplete room info.", "服务器返回的房间信息不完整"),
+      res.status,
+    );
+  }
   return parsed.data;
 }

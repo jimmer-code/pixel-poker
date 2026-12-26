@@ -1,7 +1,19 @@
 import type { CSSProperties } from "react";
+import { tr } from "../i18n";
 
 const SUIT_GLYPH: Record<string, string> = { s: "♠", h: "♥", d: "♦", c: "♣" };
-const SUIT_NAME: Record<string, string> = { s: "黑桃", h: "红桃", d: "方块", c: "梅花" };
+const SUIT_NAME_PAIRS: Record<string, readonly [string, string]> = {
+  s: ["Spades", "黑桃"],
+  h: ["Hearts", "红桃"],
+  d: ["Diamonds", "方块"],
+  c: ["Clubs", "梅花"],
+};
+
+function suitLabel(suit: string, rank: string): string {
+  const pair = SUIT_NAME_PAIRS[suit];
+  if (!pair) return rank;
+  return tr(`${rank} of ${pair[0]}`, `${pair[1]}${rank}`);
+}
 
 export interface CardProps {
   /** "As"、"Td"；null = 牌背。 */
@@ -21,7 +33,7 @@ export function Card({ card, className = "", style, deal, dim, highlight }: Card
   const rank = card[0] === "T" ? "10" : card[0]!;
   const suit = card[1]!;
   return (
-    <span className={`${cls} suit-${suit}`} style={style} role="img" aria-label={`${SUIT_NAME[suit] ?? ""}${rank}`} data-card={card}>
+    <span className={`${cls} suit-${suit}`} style={style} role="img" aria-label={suitLabel(suit, rank)} data-card={card}>
       <span className="pt-rank">{rank}</span>
       <span className="pt-suit">{SUIT_GLYPH[suit] ?? suit}</span>
     </span>

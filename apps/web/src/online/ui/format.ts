@@ -1,27 +1,28 @@
 import type { BotDifficulty, BotStyle, SeatInfo } from "@pp/protocol";
+import { tr } from "../../i18n";
 
 export const BOT_STYLES: BotStyle[] = ["novice", "rock", "maniac", "fish", "reg", "gto"];
 export const BOT_DIFFICULTIES: BotDifficulty[] = ["easy", "normal", "hard"];
 
 export const BOT_STYLE_LABELS: Record<BotStyle, string> = {
-  novice: "新手",
-  rock: "岩石",
-  maniac: "疯子",
-  fish: "鱼",
-  reg: "老手",
+  get novice() { return tr("Novice", "新手"); },
+  get rock() { return tr("Rock", "岩石"); },
+  get maniac() { return tr("Maniac", "疯子"); },
+  get fish() { return tr("Fish", "鱼"); },
+  get reg() { return tr("Reg", "老手"); },
   gto: "GTO",
 };
 
 export const BOT_DIFFICULTY_LABELS: Record<BotDifficulty, string> = {
-  easy: "简单",
-  normal: "普通",
-  hard: "困难",
+  get easy() { return tr("Easy", "简单"); },
+  get normal() { return tr("Normal", "普通"); },
+  get hard() { return tr("Hard", "困难"); },
 };
 
 export const STATUS_LABELS: Record<"lobby" | "running" | "paused", string> = {
-  lobby: "等待开始",
-  running: "进行中",
-  paused: "已暂停",
+  get lobby() { return tr("Waiting", "等待开始"); },
+  get running() { return tr("In progress", "进行中"); },
+  get paused() { return tr("Paused", "已暂停"); },
 };
 
 export function styleLabel(style: string | undefined): string {
@@ -72,18 +73,18 @@ export function seatStatusText(info: SeatInfo, opts: SeatStatusOptions): string 
     return `AI · ${style}${diff ? ` · ${diff}` : ""}`;
   }
   if (!info.connected) {
-    if (info.sittingOut) return "已离座";
+    if (info.sittingOut) return tr("Sat out", "已离座");
     const left = reconnectLeft(opts.disconnectSince.get(info.seat), opts.now, opts.graceMs);
-    return left === null ? "重连中" : `重连中 ${left}s`;
+    return left === null ? tr("Reconnecting", "重连中") : tr(`Reconnecting ${left}s`, `重连中 ${left}s`);
   }
   if (opts.toAct === info.seat && opts.deadlineAt !== null) {
     const left = secondsLeft(opts.deadlineAt, opts.now) ?? 0;
-    return `行动中 ${left}s`;
+    return tr(`Acting ${left}s`, `行动中 ${left}s`);
   }
-  if (info.sittingOut) return "暂离";
-  if (info.inHand && info.folded) return "已弃牌";
-  if (info.inHand && info.allIn) return "全下";
-  if (info.inHand) return "在局中";
-  if (info.stack === 0) return "筹码输光";
-  return "在线";
+  if (info.sittingOut) return tr("Away", "暂离");
+  if (info.inHand && info.folded) return tr("Folded", "已弃牌");
+  if (info.inHand && info.allIn) return tr("All-in", "全下");
+  if (info.inHand) return tr("In hand", "在局中");
+  if (info.stack === 0) return tr("Busted", "筹码输光");
+  return tr("Online", "在线");
 }

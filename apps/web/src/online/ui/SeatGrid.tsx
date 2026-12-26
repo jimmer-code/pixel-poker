@@ -2,6 +2,7 @@ import type { RoomSnapshot } from "@pp/protocol";
 import type { OnlineClient } from "../net/client";
 import type { OnlineView } from "../net/types";
 import { seatStatusText } from "./format";
+import { tr } from "../../i18n";
 
 interface Props {
   view: OnlineView;
@@ -31,7 +32,7 @@ export function SeatGrid({ view, client, now, disconnectSince, variant }: Props)
         const empty = info === null;
         const status = info
           ? seatStatusText(info, { now, disconnectSince, toAct, deadlineAt, graceMs })
-          : "空位";
+          : tr("Open", "空位");
         return (
           <div
             key={seat}
@@ -44,25 +45,25 @@ export function SeatGrid({ view, client, now, disconnectSince, variant }: Props)
             data-seat={seat}
           >
             <div className="online-seat-head">
-              <span className="online-seat-no">座位 {seat + 1}</span>
+              <span className="online-seat-no">{tr(`Seat ${seat + 1}`, `座位 ${seat + 1}`)}</span>
               <span className="online-seat-tags">
-                {self && <span className="tag">你</span>}
-                {isHostSeat && <span className="tag online-tag-host">房主</span>}
+                {self && <span className="tag">{tr("You", "你")}</span>}
+                {isHostSeat && <span className="tag online-tag-host">{tr("Host", "房主")}</span>}
                 {info && info.kind === "bot" && <span className="tag online-tag-bot">AI</span>}
                 {info && info.kind === "human" && (
                   <span
                     className={`online-dot${info.connected ? " on" : " off"}`}
-                    aria-label={info.connected ? "在线" : "掉线"}
+                    aria-label={info.connected ? tr("Online", "在线") : tr("Offline", "掉线")}
                   />
                 )}
               </span>
             </div>
 
             <div className="online-seat-name" title={info?.name}>
-              {empty ? "空位" : info.name}
+              {empty ? tr("Open", "空位") : info.name}
             </div>
             <div className="online-seat-meta">
-              {!empty && <span className="online-stack">筹码 {info.stack}</span>}
+              {!empty && <span className="online-stack">{tr(`Stack ${info.stack}`, `筹码 ${info.stack}`)}</span>}
               <span
                 className={`online-seat-status${
                   info && info.kind === "human" && !info.connected ? " off" : ""
@@ -81,7 +82,7 @@ export function SeatGrid({ view, client, now, disconnectSince, variant }: Props)
                   data-testid={`seat-sit-${seat}`}
                   onClick={() => client.sit(seat)}
                 >
-                  坐这里
+                  {tr("Sit here", "坐这里")}
                 </button>
               )}
               {self && (
@@ -92,7 +93,7 @@ export function SeatGrid({ view, client, now, disconnectSince, variant }: Props)
                     data-testid="seat-sitout"
                     onClick={() => client.sitout(!info.sittingOut)}
                   >
-                    {info.sittingOut ? "回座" : "暂离"}
+                    {info.sittingOut ? tr("I'm back", "回座") : tr("Sit out", "暂离")}
                   </button>
                   <button
                     type="button"
@@ -100,7 +101,7 @@ export function SeatGrid({ view, client, now, disconnectSince, variant }: Props)
                     data-testid="seat-stand"
                     onClick={() => client.stand()}
                   >
-                    离座
+                    {tr("Leave seat", "离座")}
                   </button>
                 </>
               )}
@@ -113,7 +114,7 @@ export function SeatGrid({ view, client, now, disconnectSince, variant }: Props)
                     info.kind === "bot" ? client.removeBot(seat) : client.kick(seat)
                   }
                 >
-                  {info.kind === "bot" ? "移除 AI" : "踢人"}
+                  {info.kind === "bot" ? tr("Remove AI", "移除 AI") : tr("Kick", "踢人")}
                 </button>
               )}
             </div>
