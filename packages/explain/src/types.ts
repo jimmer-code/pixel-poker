@@ -120,6 +120,8 @@ export interface DecisionReview {
   ungradedReason?: UngradedReason;
   /** 混合策略内的动作：损失一律按 0 显示，标「混合，正常」（2026-11-14 拍板）。 */
   mixed: boolean;
+  /** 翻前表该格与主流解冲突，评级上限为 ok（GradeResult.disputed）。 */
+  disputed?: boolean;
   heroAction: { kind: ActionKind; to?: number; label: string };
   /** GTO 最常选的动作。 */
   bestLabel: string;

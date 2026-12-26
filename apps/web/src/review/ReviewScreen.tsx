@@ -484,10 +484,13 @@ function Timeline({
           );
         })}
       </div>
-      <p className="rv-tl-legend">{tr(
-        "Each dot is an action: large colored dots are your decisions (color = grade), small dots are other players. Tap one to jump there.",
-        "每个点是一次动作：带颜色的大点是你的决策（颜色 = 评级），小点是其他人；点一下跳到那一步。",
-      )}</p>
+      <details className="rv-tl-help">
+        <summary aria-label={tr("How to read the timeline", "时间轴怎么看")}>?</summary>
+        <p className="rv-tl-legend">{tr(
+          "Each dot is an action: large colored dots are your decisions (color = grade), small dots are other players. Tap one to jump there.",
+          "每个点是一次动作：带颜色的大点是你的决策（颜色 = 评级），小点是其他人；点一下跳到那一步。",
+        )}</p>
+      </details>
     </div>
   );
 }

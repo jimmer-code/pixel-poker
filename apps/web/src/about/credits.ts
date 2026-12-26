@@ -2,7 +2,8 @@
 // 不改写上游版本 / 作者 / 许可；仓库公开后只需要替换 SOURCE_URL。
 
 // TODO: 仓库还没公开，先占位；公开后换成实际 GitHub 地址（记得同步 AGENTS.md / PLAN）。
-export const SOURCE_URL = "https://github.com/";
+// TODO(Jimmy): AGPL §13 — set the public repository (or source tarball) URL before charging; null hides the link.
+export const SOURCE_URL: string | null = null;
 
 export const PREFLOP_DATA = {
   name: "Leakproof Preflop Ranges",

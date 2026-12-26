@@ -1026,6 +1026,7 @@ export function explainDecision(
     grade: gr.grade,
     ...(gr.ungradedReason ? { ungradedReason: gr.ungradedReason } : {}),
     mixed: inMix,
+    ...(gr.disputed ? { disputed: true } : {}),
     heroAction: {
       kind,
       ...(pa.to !== undefined ? { to: pa.to } : {}),

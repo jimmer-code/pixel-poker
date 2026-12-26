@@ -71,7 +71,7 @@ export function Coach({ explanation, review, pending, error, hidden, guess, mode
 
       {showExplanation ? (
         <div className="cz-body">
-          <div className="cz-sechead"><span className="eyebrow">{tr("GTO strategy", "GTO 策略")}</span><SourceTag explanation={explanation} /></div>
+          <div className="cz-sechead"><span className="eyebrow">{explanation.fallback ? tr("Rule of thumb", "经验参考") : tr("GTO strategy", "GTO 策略")}</span><SourceTag explanation={explanation} /></div>
           <div className="cz-head">
             <b className="cz-verdict" data-testid="hud-headline">{explanation.headline}</b>
             <span className="cz-reason" data-testid="hud-reason">{explanation.reason}</span>
@@ -140,6 +140,7 @@ function ReviewLine({ review, onNumber, onTerm }: { review: DecisionReview; onNu
         <span className={`cz-badge g-${review.grade}`} data-testid="rating-badge">{gradeLabel(review.grade, review.ungradedReason)}</span>
         <span className="cz-review-act">{tr("You chose", "你选了")} <b>{review.heroAction.label}</b></span>
         {review.mixed ? <span className="cz-mixed">{tr("Mixed spot, fine", "混合，正常")}</span> : null}
+        {review.disputed ? <span className="cz-mixed" data-testid="review-disputed" title={tr("Our preflop chart disagrees with mainstream solver charts for this hand, so the grade is capped at OK.", "这手牌我们的翻前表和主流解有出入，评级最多给到「可以」。")}>{tr("Chart disputed", "表有争议")}</span> : null}
       </div>
       <p className="cz-review-reason">{renderSegs(review.reason, review.numbers, onNumber, onTerm)}</p>
       <ProNudge review={review} />

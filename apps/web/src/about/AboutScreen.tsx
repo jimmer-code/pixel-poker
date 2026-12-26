@@ -33,11 +33,19 @@ export function AboutScreen({ onExit }: Props) {
                 "Pixel Poker 是德州扑克决策的博弈论（GTO）数学训练器。每个答案都在你的浏览器里由 WebAssembly 求解器算出，学习数据只保存在你的设备上。结果以大盲（bb）为单位，作为期望值的抽象度量。",
               )}
             </p>
-            <p className="about-line">
-              <a href={SOURCE_URL} target="_blank" rel="noreferrer noopener">
-                {tr("Source code (AGPL-3.0)", "源代码（AGPL-3.0）")}
-              </a>
-              <span className="about-todo">{tr("A project link will appear here once the repository is public.", "仓库公开后会在这里提供项目链接。")}</span>
+            <p className="about-line" data-testid="about-source">
+              {SOURCE_URL ? (
+                <a href={SOURCE_URL} target="_blank" rel="noreferrer noopener">
+                  {tr("Source code (AGPL-3.0)", "源代码（AGPL-3.0）")}
+                </a>
+              ) : (
+                <b>{tr("Source code (AGPL-3.0)", "源代码（AGPL-3.0）")}</b>
+              )}
+              <span className="about-todo">
+                {SOURCE_URL
+                  ? tr("The full source of this site, including the solver, is available under AGPL-3.0.", "本站完整源码（含求解器）按 AGPL-3.0 提供。")
+                  : tr("The full source of this site, including the solver, will be linked here.", "本站完整源码（含求解器）的链接将放在这里。")}
+              </span>
             </p>
           </section>
 
