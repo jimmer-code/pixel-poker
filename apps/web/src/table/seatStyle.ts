@@ -19,13 +19,13 @@ const STYLE_COLOR: Record<SeatStyle, string> = {
 };
 const UNKNOWN_COLOR = "#5d6b66";
 
-/** 姓名牌上名字旁边的小号风格标记（「岩」「疯」「鱼」「老」「新」「GTO」）。 */
+/** 姓名牌上名字旁边的小号风格标记（EN ≤3 chars: NEW/ROK/MAN/FSH/REG/GTO；ZH: 新/岩/疯/鱼/老/GTO）。 */
 export const SEAT_STYLE_MARK: Record<SeatStyle, string> = {
-  novice: tr("NEW", "新"),
-  rock: tr("ROCK", "岩"),
-  maniac: tr("LAG", "疯"),
-  fish: tr("FISH", "鱼"),
-  reg: tr("REG", "老"),
+  get novice() { return tr("NEW", "新"); },
+  get rock() { return tr("ROK", "岩"); },
+  get maniac() { return tr("MAN", "疯"); },
+  get fish() { return tr("FSH", "鱼"); },
+  get reg() { return tr("REG", "老"); },
   gto: "GTO",
 };
 
