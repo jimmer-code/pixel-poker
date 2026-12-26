@@ -165,6 +165,13 @@ export function UpgradeScreen({ onExit, checkoutSuccess = false }: Props): React
         )}
 
         <LicenseBox />
+        <footer className="pro-fine">
+          <a href="/privacy.html">{tr("Privacy", "隐私政策")}</a>
+          {" · "}
+          <a href="/terms.html">{tr("Terms", "服务条款")}</a>
+          {" · "}
+          <a href="/refund.html">{tr("Refunds", "退款政策")}</a>
+        </footer>
       </main>
     </div>
   );

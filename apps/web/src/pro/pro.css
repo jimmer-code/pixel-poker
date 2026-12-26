@@ -37,6 +37,7 @@
 .pro-cta { min-height: 52px; border-radius: 999px; background: var(--brass); color: var(--bg-0); font-weight: 700; font-size: 16px; }
 .pro-cta:disabled { opacity: 0.5; cursor: not-allowed; }
 .pro-fine { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ivory-4); }
+.pro-fine a { color: var(--ivory-3); text-decoration: underline; text-underline-offset: 2px; }
 .pro-note { margin: 0; font-size: 13px; color: var(--ivory-3); }
 .pro-error { margin: 0; font-size: 13px; color: var(--g-mistake); }
 .pro-ok { margin: 0; font-size: 13px; color: var(--g-best); }

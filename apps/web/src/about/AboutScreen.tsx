@@ -103,6 +103,12 @@ export function AboutScreen({ onExit }: Props) {
               "The table, cards and UI art are generated in code. UI font Space Grotesk, numeral font Barlow Condensed (both SIL OFL 1.1). Feedback: open an issue once the repository is public.",
               "牌桌、牌面和界面素材都由代码生成；界面字体 Space Grotesk、数字字体 Barlow Condensed（均为 SIL OFL 1.1）。反馈或问题：等仓库公开后开 issue。",
             )}
+            {" · "}
+            <a href="/privacy.html">{tr("Privacy", "隐私政策")}</a>
+            {" · "}
+            <a href="/terms.html">{tr("Terms", "服务条款")}</a>
+            {" · "}
+            <a href="/refund.html">{tr("Refunds", "退款政策")}</a>
           </p>
         </div>
       </div>
