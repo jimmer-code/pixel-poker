@@ -11,6 +11,7 @@ import { Num } from "../components/How";
 import { answerText, answerUnit, explainChips } from "./explanations";
 import { PreflopDiagram } from "./PreflopDiagram";
 import { simpleify } from "../format";
+import { tr } from "../../i18n";
 
 export interface DrillRunnerProps {
   live: LiveDrill;
@@ -109,8 +110,8 @@ export function DrillRunner({
     if (value === null) {
       setError(
         drill.kind === "texture"
-          ? "先选范围优势方和坚果优势方，再提交。"
-          : "先作答，再提交。",
+          ? tr("Pick both range advantage and nut advantage before submitting.", "先选范围优势方和坚果优势方，再提交。")
+          : tr("Choose an answer before submitting.", "先作答，再提交。"),
       );
       return;
     }
@@ -118,7 +119,12 @@ export function DrillRunner({
     if (drill.kind === "outs") {
       const n = Number(inputText);
       if (Number.isFinite(n) && outsPicked.size !== n) {
-        setMismatch(`你在网格上点了 ${outsPicked.size} 张牌，但填的是 ${n} 张。`);
+        setMismatch(
+          tr(
+            `You selected ${outsPicked.size} card${outsPicked.size === 1 ? "" : "s"} on the grid, but entered ${n}.`,
+            `你在网格上点了 ${outsPicked.size} 张牌，但填的是 ${n} 张。`,
+          ),
+        );
       }
     }
     const r = grade(drill, value);
@@ -158,8 +164,8 @@ export function DrillRunner({
       <div className="learn-drill-head">
         <div>
           <div className="learn-kicker">
-            {KIND_META[drill.kind].name} · {drill.difficulty === "easy" ? "入门" : drill.difficulty === "medium" ? "进阶" : "挑战"}
-            {index !== undefined && total !== undefined ? ` · 第 ${index + 1}/${total} 题` : ""}
+            {KIND_META[drill.kind].name} · {drill.difficulty === "easy" ? tr("Beginner", "入门") : drill.difficulty === "medium" ? tr("Intermediate", "进阶") : tr("Advanced", "挑战")}
+            {index !== undefined && total !== undefined ? tr(` · #${index + 1} of ${total}`, ` · 第 ${index + 1}/${total} 题`) : ""}
           </div>
           <p className="learn-prompt" data-testid="drill-prompt">
             <RichText text={drill.prompt} />
@@ -167,7 +173,7 @@ export function DrillRunner({
         </div>
         {onExit ? (
           <button type="button" className="learn-btn learn-btn-ghost learn-btn-sm" data-testid="exit-group" onClick={onExit}>
-            {exitLabel ?? "退出"}
+            {exitLabel ?? tr("Exit", "退出")}
           </button>
         ) : null}
       </div>
@@ -176,24 +182,24 @@ export function DrillRunner({
         {drill.kind === "preflop" ? <PreflopDiagram drill={drill} /> : null}
         {(drill.kind === "outs" || drill.kind === "equity") && board.length > 0 ? (
           <div className="learn-table-cards">
-            <CardLabel label="公共牌" cards={board} size="md" />
-            <CardLabel label="你的手牌" cards={hero} size="sm" />
-            <CardLabel label="对手手牌" cards={villain} size="sm" />
+            <CardLabel label={tr("Board", "公共牌")} cards={board} size="md" />
+            <CardLabel label={tr("Your hand", "你的手牌")} cards={hero} size="sm" />
+            <CardLabel label={tr("Opponent hand", "对手手牌")} cards={villain} size="sm" />
           </div>
         ) : null}
         {(drill.kind === "pot-odds" || drill.kind === "mdf-bluff") ? (
           <PotVisual drill={drill} />
         ) : null}
-        {drill.kind === "texture" ? <CardLabel label="翻牌" cards={board} size="md" /> : null}
+        {drill.kind === "texture" ? <CardLabel label={tr("Flop", "翻牌")} cards={board} size="md" /> : null}
         {drill.kind === "blockers" ? (
           <div className="learn-blocker-board">
-            <CardLabel label="河牌圈公共牌" cards={board} size="md" />
+            <CardLabel label={tr("River board", "河牌圈公共牌")} cards={board} size="md" />
           </div>
         ) : null}
       </div>
 
       <div className="learn-answer">
-        <div className="learn-answer-label">你的答案</div>
+        <div className="learn-answer-label">{tr("Your answer", "你的答案")}</div>
         {drill.kind === "preflop" ? (
           <PreflopAnswer
             drill={drill}
@@ -270,7 +276,7 @@ export function DrillRunner({
               data-testid="answer-submit"
               onClick={submit}
             >
-              提交答案
+              {tr("Submit answer", "提交答案")}
             </button>
           </div>
         ) : null}
@@ -279,9 +285,9 @@ export function DrillRunner({
       {result ? (
         <div className="learn-result" data-testid="grade-result" data-correct={result.correct}>
           <div className={`learn-verdict${result.correct ? " ok" : " bad"}`}>
-            <b>{result.correct ? "✓ 答对了" : "✗ 答错了"}</b>
+            <b>{result.correct ? tr("✓ Correct", "✓ 答对了") : tr("✗ Incorrect", "✗ 答错了")}</b>
             <span className="learn-verdict-answer">
-              你的答案：<b>{userAnswer}</b> · 标准答案：<b>{answerText(drill)}</b>
+              {tr("Your answer: ", "你的答案：")}<b>{userAnswer}</b> · {tr("Answer: ", "标准答案：")}<b>{answerText(drill)}</b>
             </span>
           </div>
           {mismatch ? <p className="learn-mismatch">{mismatch}</p> : null}
@@ -289,7 +295,7 @@ export function DrillRunner({
             {simpleify(result.explanation, mode)}
           </p>
           {chips.length > 0 ? (
-            <div className="learn-chips" aria-label="本题数字，可点开看算式">
+            <div className="learn-chips" aria-label={tr("Numbers in this spot — tap to see the math", "本题数字，可点开看算式")}>
               {chips.map((c) => (
                 <Num key={c.id} spec={c.spec} testid={`num-${c.id}`}>
                   {c.text}
@@ -305,7 +311,7 @@ export function DrillRunner({
               data-testid="next-drill"
               onClick={onNext}
             >
-              {nextLabel ?? (index !== undefined && total !== undefined && index + 1 >= total ? "看本组结果" : "下一题")}
+              {nextLabel ?? (index !== undefined && total !== undefined && index + 1 >= total ? tr("See results", "看本组结果") : tr("Next", "下一题"))}
             </button>
           </div>
         </div>
@@ -329,25 +335,25 @@ function PotVisual({ drill }: { drill: Drill }): ReactNode {
   const total = p + 2 * b;
   const bluff = drill.kind === "mdf-bluff" && drill.meta["ask"] === "bluff";
   return (
-    <div className="learn-pot" aria-label="底池示意">
+    <div className="learn-pot" aria-label={tr("Pot diagram", "底池示意")}>
       <div className="learn-pot-row">
         <span className="learn-pot-seg pot" style={{ flexGrow: Math.max(1, p) }}>
-          <small>底池</small>
+          <small>{tr("Pot", "底池")}</small>
           <b>{p}</b>
         </span>
         <span className="learn-pot-seg bet" style={{ flexGrow: Math.max(1, b) }}>
-          <small>{bluff ? "你下注" : "对手下注"}</small>
+          <small>{bluff ? tr("Your bet", "你下注") : tr("Opponent bet", "对手下注")}</small>
           <b>{b}</b>
         </span>
         <span className="learn-pot-seg call" style={{ flexGrow: Math.max(1, b) }}>
-          <small>{bluff ? "对手跟注" : "你跟注"}</small>
+          <small>{bluff ? tr("Opponent call", "对手跟注") : tr("Your call", "你跟注")}</small>
           <b>{b}</b>
         </span>
       </div>
       <p className="learn-pot-total">
         {bluff
-          ? `下注后底池 ${total}；你下 ${b} 去争 ${p + b}`
-          : `跟注后争夺 ${total}；你出 ${b} 争 ${total}`}
+          ? tr(`Final pot ${total}; risking ${b} to win ${p + b}`, `下注后底池 ${total}；你下 ${b} 去争 ${p + b}`)
+          : tr(`Final pot ${total}; risking ${b} to win ${total}`, `跟注后争夺 ${total}；你出 ${b} 争 ${total}`)}
       </p>
     </div>
   );
@@ -441,7 +447,7 @@ function TextureAnswer({
   return (
     <div className="learn-texture-answer">
       <div className="learn-texture-row">
-        <span className="learn-texture-label">范围优势在</span>
+        <span className="learn-texture-label">{tr("Range advantage", "范围优势在")}</span>
         {(["BTN", "BB"] as const).map((v) => (
           <button
             key={v}
@@ -456,7 +462,7 @@ function TextureAnswer({
         ))}
       </div>
       <div className="learn-texture-row">
-        <span className="learn-texture-label">坚果优势在</span>
+        <span className="learn-texture-label">{tr("Nut advantage", "坚果优势在")}</span>
         {(["BTN", "BB"] as const).map((v) => (
           <button
             key={v}
@@ -497,17 +503,21 @@ function NumericAnswer({
           data-testid="answer-input"
           value={input}
           disabled={disabled}
-          placeholder="键入数字"
+          placeholder={tr("Enter number", "键入数字")}
           onChange={(e) => onInput(e.target.value.replace(/[^\d.]/g, ""))}
           onKeyDown={(e) => {
             if (e.key === "Enter") onSubmit();
           }}
-          aria-label={`答案（${answerUnit(drill)}）`}
+          aria-label={tr(`Answer (${answerUnit(drill).trim()})`, `答案（${answerUnit(drill)}）`)}
         />
         <span className="learn-input-unit">{answerUnit(drill)}</span>
       </label>
       <span className="learn-muted learn-input-hint">
-        {drill.kind === "equity" ? "±5 个百分点以内算对" : drill.kind === "outs" ? "必须是精确张数" : "±1 个百分点以内算对"}
+        {drill.kind === "equity"
+          ? tr("Within ±5 points counts", "±5 个百分点以内算对")
+          : drill.kind === "outs"
+            ? tr("Must be the exact count", "必须是精确张数")
+            : tr("Within ±1 point counts", "±1 个百分点以内算对")}
       </span>
     </div>
   );
@@ -545,10 +555,10 @@ function OutsAnswer({
   return (
     <div className="learn-outs">
       <div className="learn-outs-head">
-        <span>在牌面上点出你认为的 outs（点错可再点一下取消）</span>
-        <span className="learn-outs-count">已点 {picked.size} 张</span>
+        <span>{tr("Tap the outs you count on the grid (tap again to unselect)", "在牌面上点出你认为的 outs（点错可再点一下取消）")}</span>
+        <span className="learn-outs-count">{tr(`${picked.size} selected`, `已点 ${picked.size} 张`)}</span>
       </div>
-      <div className="learn-deck" data-testid="outs-grid" role="grid" aria-label="52 张牌网格">
+      <div className="learn-deck" data-testid="outs-grid" role="grid" aria-label={tr("52-card grid", "52 张牌网格")}>
         {SUIT_ROWS.map((row) => (
           <div className="learn-deck-row" key={row.suit}>
             <span className={`learn-deck-suit learn-suit-${row.suit}`}>{row.glyph}</span>
@@ -567,7 +577,7 @@ function OutsAnswer({
                   data-testid={`outs-card-${card}`}
                   disabled={isDead || disabled}
                   aria-pressed={isPicked}
-                  aria-label={`${rank}${row.glyph}${isDead ? "（已见）" : ""}`}
+                  aria-label={`${rank}${row.glyph}${isDead ? tr(" (seen)", "（已见）") : ""}`}
                   onClick={() => onToggle(card)}
                 >
                   {rank}
@@ -587,24 +597,24 @@ function OutsAnswer({
             data-testid="answer-input"
             value={input}
             disabled={disabled}
-            placeholder="共几张"
+            placeholder={tr("Count", "共几张")}
             onChange={(e) => onInput(e.target.value.replace(/[^\d]/g, ""))}
             onKeyDown={(e) => {
               if (e.key === "Enter") onSubmit();
             }}
-            aria-label="干净 outs 张数"
+            aria-label={tr("Clean outs count", "干净 outs 张数")}
           />
-          <span className="learn-input-unit">张</span>
+          <span className="learn-input-unit">{tr(" cards", "张")}</span>
         </label>
         <span className="learn-muted learn-input-hint">
-          答张数；能帮你成牌、但对手仍然更大的「脏 outs」不算
+          {tr("Enter card count; dirty outs that still lose to villain don't count", "答张数；能帮你成牌、但对手仍然更大的「脏 outs」不算")}
         </span>
       </div>
       {submitted ? (
         <p className="learn-outs-reveal">
-          干净 outs {cleanOuts.length} 张
+          {tr(`${cleanOuts.length} clean out${cleanOuts.length === 1 ? "" : "s"}`, `干净 outs ${cleanOuts.length} 张`)}
           {cleanOuts.length > 0 && cleanOuts.length <= 10
-            ? `：${cleanOuts.map((c) => `${c[0]}${SUIT_GLYPH[c[1] ?? ""] ?? ""}`).join(" ")}`
+            ? tr(`: ${cleanOuts.map((c) => `${c[0]}${SUIT_GLYPH[c[1] ?? ""] ?? ""}`).join(" ")}`, `：${cleanOuts.map((c) => `${c[0]}${SUIT_GLYPH[c[1] ?? ""] ?? ""}`).join(" ")}`)
             : ""}
         </p>
       ) : null}
@@ -615,10 +625,18 @@ function OutsAnswer({
 const SUIT_GLYPH: Record<string, string> = { s: "♠", h: "♥", d: "♦", c: "♣" };
 
 function actionClass(label: string): string {
-  if (label.includes("弃")) return "fold";
-  if (label.includes("全下")) return "allin";
-  if (label.includes("加注") || label.includes("3bet") || label.includes("4bet")) return "raise";
-  if (label.includes("跟")) return "call";
+  const lower = label.toLowerCase();
+  if (label.includes("弃") || lower.includes("fold")) return "fold";
+  if (label.includes("全下") || lower.includes("all-in") || lower.includes("allin")) return "allin";
+  if (
+    label.includes("加注") ||
+    lower.includes("raise") ||
+    lower.includes("3bet") ||
+    lower.includes("3-bet") ||
+    lower.includes("4bet") ||
+    lower.includes("4-bet")
+  ) return "raise";
+  if (label.includes("跟") || lower.includes("call") || lower.includes("limp")) return "call";
   return "raise";
 }
 

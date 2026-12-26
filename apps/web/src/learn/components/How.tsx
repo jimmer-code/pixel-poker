@@ -1,6 +1,7 @@
 // 可点开的数字（PLAN 6.5.5）：每个教学数字都能看到「公式 + 代入当前局面的数」。
 // 做法与 T-12 原型一致，样式按学习页重写，不依赖原型目录。
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { tr } from "../../i18n";
 
 export interface HowSpec {
   title: string;
@@ -48,12 +49,12 @@ export function HowProvider({ children }: { children: ReactNode }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="learn-modal-head">
-              <b>怎么算出来的</b>
+              <b>{tr("How it's calculated", "怎么算出来的")}</b>
               <button
                 type="button"
                 className="learn-modal-x"
                 data-testid="how-close"
-                aria-label="关闭"
+                aria-label={tr("Close", "关闭")}
                 onClick={() => setSpec(null)}
               >
                 ×
@@ -63,24 +64,24 @@ export function HowProvider({ children }: { children: ReactNode }) {
               <h3>{spec.title}</h3>
               {spec.formula ? (
                 <div className="learn-how-row">
-                  <span className="learn-how-k">公式</span>
+                  <span className="learn-how-k">{tr("Formula", "公式")}</span>
                   <code>{spec.formula}</code>
                 </div>
               ) : null}
               {spec.substitution ? (
                 <div className="learn-how-row">
-                  <span className="learn-how-k">代入</span>
+                  <span className="learn-how-k">{tr("Plug in", "代入")}</span>
                   <code>{spec.substitution}</code>
                 </div>
               ) : null}
               {spec.result ? (
                 <div className="learn-how-row learn-how-result">
-                  <span className="learn-how-k">结果</span>
+                  <span className="learn-how-k">{tr("Result", "结果")}</span>
                   <b>{spec.result}</b>
                 </div>
               ) : null}
               {spec.note ? <p className="learn-how-note">{spec.note}</p> : null}
-              {spec.method ? <p className="learn-how-method">数据来源：{spec.method}</p> : null}
+              {spec.method ? <p className="learn-how-method">{tr("Source: ", "数据来源：")}{spec.method}</p> : null}
             </div>
           </div>
         </div>
@@ -106,7 +107,7 @@ export function Num({
       className="learn-num"
       data-testid={testid}
       onClick={() => open(spec)}
-      title="看怎么算出来的"
+      title={tr("See the math", "看怎么算出来的")}
     >
       {children}
     </button>

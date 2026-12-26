@@ -2,6 +2,7 @@
 // 答案用评估器枚举：每张没见过的牌发出来后 hero 是否严格领先；
 // 能提升自己牌型但仍然落后的记为脏 outs（不发问但要排除）。
 import { evaluate, type Card, type Rng } from "@pp/evaluator";
+import { tr } from "@pp/i18n";
 import type { Difficulty, Drill } from "./types";
 import { cardsText, deal, enumerateOuts, holeText } from "./util";
 
@@ -26,7 +27,8 @@ function sample(rng: Rng, boardN: number, keep: (s: Scenario) => boolean): Scena
   return keep(s) ? s : null;
 }
 
-const STREET_CN = (boardN: number) => (boardN === 3 ? "翻牌圈" : "转牌圈");
+const streetLabel = (boardN: number) =>
+  boardN === 3 ? tr("Flop", "翻牌圈") : tr("Turn", "转牌圈");
 
 export function genOuts(difficulty: Difficulty, rng: Rng): Drill {
   // easy：转牌圈干净听牌（4–10 outs，无脏 outs）；
@@ -47,18 +49,29 @@ export function genOuts(difficulty: Difficulty, rng: Rng): Drill {
   if (!s) throw new Error("genOuts: cannot deal a valid scenario");
 
   const { outs } = enumerateOuts(s.hero, s.villain, s.board);
-  const outList = outs.length <= 10 ? `：${cardsText(outs)}` : "";
+  const outList = outs.length <= 10 ? tr(`: ${cardsText(outs)}`, `：${cardsText(outs)}`) : "";
   const dirtyNote =
-    s.dirty > 0 ? `另有 ${s.dirty} 张牌能让你成牌、但对手仍然更大，是脏 outs，不能算。` : "";
-  const explanation = `干净 outs 共 ${s.outs} 张${outList}。${dirtyNote}剩下 ${s.live} 张没见过的牌，下一张成牌率约 ${Math.round((s.outs / s.live) * 100)}%。`;
+    s.dirty > 0
+      ? tr(
+          `${s.dirty} more card${s.dirty === 1 ? "" : "s"} improve your hand while still losing to villain — those are dirty outs and don't count. `,
+          `另有 ${s.dirty} 张牌能让你成牌、但对手仍然更大，是脏 outs，不能算。`,
+        )
+      : "";
+  const explanation = tr(
+    `${s.outs} clean out${s.outs === 1 ? "" : "s"}${outList}. ${dirtyNote}With ${s.live} unseen cards left, the next card hits about ${Math.round((s.outs / s.live) * 100)}% of the time.`,
+    `干净 outs 共 ${s.outs} 张${outList}。${dirtyNote}剩下 ${s.live} 张没见过的牌，下一张成牌率约 ${Math.round((s.outs / s.live) * 100)}%。`,
+  );
 
   return {
     kind: "outs",
     difficulty,
-    prompt:
-      `${STREET_CN(s.board.length)}公共牌 **${cardsText(s.board)}**，你拿 **${holeText(s.hero)}**，` +
-      `对手亮出 **${holeText(s.villain)}**（你现在落后）。数一下：还剩多少张牌能让你反超获胜？` +
-      `（答张数；能帮你成牌、但对手成更大牌的「脏 outs」不算）`,
+    prompt: tr(
+      `${streetLabel(s.board.length)} **${cardsText(s.board)}**. You hold **${holeText(s.hero)}** vs **${holeText(s.villain)}** (currently behind). ` +
+        `How many cards give you the lead on the next street? (Enter a card count; dirty outs that still lose don't count.)`,
+      `${streetLabel(s.board.length)}公共牌 **${cardsText(s.board)}**，你拿 **${holeText(s.hero)}**，` +
+        `对手亮出 **${holeText(s.villain)}**（你现在落后）。数一下：还剩多少张牌能让你反超获胜？` +
+        `（答张数；能帮你成牌、但对手成更大牌的「脏 outs」不算）`,
+    ),
     answerKind: "number",
     answer: s.outs,
     meta: {

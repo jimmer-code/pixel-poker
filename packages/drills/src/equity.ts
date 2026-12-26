@@ -1,6 +1,7 @@
 // 估胜率题：给手牌 + 公共牌 + 对手亮出的牌，用 2/4 法则估胜率。
 // 精确值由 equityExact 算出（判分和讲解都用它），玩家估算误差 ±5 个百分点算对。
 import { equityExact, evaluate, type Card, type Rng } from "@pp/evaluator";
+import { tr } from "@pp/i18n";
 import type { Difficulty, Drill } from "./types";
 import { cardsText, deal, enumerateOuts, holeText, pct } from "./util";
 
@@ -42,19 +43,28 @@ export function genEquity(difficulty: Difficulty, rng: Rng): Drill {
 
   const factor = s.board.length === 3 ? 4 : 2;
   const estimate = (s.outs * factor) / 100;
-  const explanation =
+  const explanation = tr(
+    `Exact equity is ${pct(s.exact)}: ${s.outs} clean outs, ` +
+      `${s.board.length === 3 ? "×4 on the flop" : "×2 on the turn"} ≈ ${Math.round(estimate * 100)}%` +
+      (s.outs >= 10 && factor === 4 ? " (with many outs, ×4 overestimates — discount it slightly)" : "") +
+      `. Anything within ±5 points counts.`,
     `精确胜率 ${pct(s.exact)}：干净 outs ${s.outs} 张，` +
-    `${s.board.length === 3 ? "翻牌圈 ×4" : "转牌圈 ×2"} 估约 ${Math.round(estimate * 100)}%` +
-    (s.outs >= 10 && factor === 4 ? "（outs 多，×4 会高估，往下打折更准）" : "") +
-    `，落在 ±5 个百分点内都对。`;
+      `${s.board.length === 3 ? "翻牌圈 ×4" : "转牌圈 ×2"} 估约 ${Math.round(estimate * 100)}%` +
+      (s.outs >= 10 && factor === 4 ? "（outs 多，×4 会高估，往下打折更准）" : "") +
+      `，落在 ±5 个百分点内都对。`,
+  );
 
   return {
     kind: "equity",
     difficulty,
-    prompt:
+    prompt: tr(
+      `${s.board.length === 3 ? "Flop" : "Turn"} **${cardsText(s.board)}**. ` +
+        `You hold **${holeText(s.hero)}** vs **${holeText(s.villain)}** (currently behind). ` +
+        `Count your outs and use the rule of 2 and 4 to estimate your equity. (Enter a %, e.g. 32; within ±5 points counts.)`,
       `${s.board.length === 3 ? "翻牌圈" : "转牌圈"}公共牌 **${cardsText(s.board)}**，` +
-      `你拿 **${holeText(s.hero)}**，对手亮出 **${holeText(s.villain)}**（你现在落后）。` +
-      `先数 outs，再用 2/4 法则估你的胜率。（答百分数，如 32；和精确值差 5 个百分点以内算对）`,
+        `你拿 **${holeText(s.hero)}**，对手亮出 **${holeText(s.villain)}**（你现在落后）。` +
+        `先数 outs，再用 2/4 法则估你的胜率。（答百分数，如 32；和精确值差 5 个百分点以内算对）`,
+    ),
     answerKind: "number",
     answer: Math.round(s.exact * 1000) / 10,
     meta: {

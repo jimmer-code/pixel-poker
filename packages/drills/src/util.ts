@@ -13,6 +13,7 @@ import {
   type Suit,
   type WeightedCombo,
 } from "@pp/evaluator";
+import { tr } from "@pp/i18n";
 import type { HoleCards } from "./types";
 
 /** 牌 → 中文渲染："Kd" → "K♦" */
@@ -188,6 +189,19 @@ export const POS_CN: Record<string, string> = {
   UTG: "枪口（UTG）", HJ: "劫持（HJ）", CO: "关位（CO）",
   BTN: "按钮（BTN）", SB: "小盲（SB）", BB: "大盲（BB）",
 };
+
+const POS_EN: Record<string, string> = {
+  UTG: "UTG",
+  HJ: "HJ",
+  CO: "CO",
+  BTN: "the Button (BTN)",
+  SB: "the Small Blind (SB)",
+  BB: "the Big Blind (BB)",
+};
+
+export function posLabel(pos: string): string {
+  return tr(POS_EN[pos] ?? pos, POS_CN[pos] ?? pos);
+}
 
 export function pct(x: number, digits = 1): string {
   return (x * 100).toFixed(digits) + "%";

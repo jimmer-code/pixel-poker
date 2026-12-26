@@ -1,7 +1,7 @@
 // 手册阅读器：册目录 → 正文（Markdown 渲染、花色红黑、册内目录跳转、记住读到哪）。
 // 位置存 IndexedDB 的 LearnMeta，不写进能力模型状态。
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { HANDBOOK, volumeOf, type HbSection } from "./data";
+import { getHandbook, volumeOf, type HbSection } from "./data";
 import type { LearnMeta } from "../types";
 import { tr } from "../../i18n";
 
@@ -15,6 +15,7 @@ export interface HandbookProps {
 }
 
 export function Handbook({ meta, volume, initialSection, onOpenVolume, onProgress }: HandbookProps): ReactNode {
+  const handbook = getHandbook();
   if (volume === null) {
     return (
       <div className="learn-handbook" data-testid="handbook-list">
@@ -22,14 +23,14 @@ export function Handbook({ meta, volume, initialSection, onOpenVolume, onProgres
           <div>
             <h2 className="learn-h2">{tr("Handbook", "扑克手册")}</h2>
             <p className="learn-sub">{tr(
-              "7 volumes, from pot odds to exploitative adjustments. Terms in coach feedback, hand review and the Pro view link straight to the right page. Chapters are currently written in Chinese.",
+              "7 volumes, from pot odds to exploitative adjustments. Terms in coach feedback, hand review and the Pro view link straight to the right page.",
               "7 册，从底池赔率到剥削。术语会从教练点评、复盘和专业视图跳到对应页。",
             )}</p>
           </div>
           <span className="learn-tag">Markdown · docs/handbook</span>
         </div>
         <div className="learn-book-grid">
-          {HANDBOOK.map((vol) => {
+          {handbook.map((vol) => {
             const saved = meta.handbook[String(vol.no)];
             const section = saved ? vol.sections.find((s) => s.id === saved.sectionId) : null;
             return (
@@ -193,10 +194,11 @@ function Reader({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sections]);
 
+  const handbook = getHandbook();
   const currentTitle = sections.find((s) => s.id === current)?.title ?? subtitle;
-  const idx = HANDBOOK.findIndex((v) => v.no === volNo);
-  const prev = idx > 0 ? HANDBOOK[idx - 1] : null;
-  const next = idx >= 0 && idx + 1 < HANDBOOK.length ? HANDBOOK[idx + 1] : null;
+  const idx = handbook.findIndex((v) => v.no === volNo);
+  const prev = idx > 0 ? handbook[idx - 1] : null;
+  const next = idx >= 0 && idx + 1 < handbook.length ? handbook[idx + 1] : null;
 
   return (
     <div className="learn-handbook" data-testid="handbook-reader">

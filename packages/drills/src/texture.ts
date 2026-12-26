@@ -5,6 +5,7 @@
 // 出题时按难度筛牌面：easy 双优势同侧；medium 两边差距都要够明显；hard 只要分裂局面
 // （范围优势和坚果优势分属两人），答案由 meta 里的实算数字自洽。
 import { rangeVsRange, type Card, type Rng } from "@pp/evaluator";
+import { tr } from "@pp/i18n";
 import { rangeOf } from "@pp/strategy";
 import type { Difficulty, Drill } from "./types";
 import { cardsText, deal, pct, subRng, tierShare } from "./util";
@@ -62,28 +63,40 @@ export function genTexture(difficulty: Difficulty, rng: Rng): Drill {
   const nutAdvBtn = res.nutBtn > res.nutBb;
   // 选项顺序固定：范围优势方 × 坚果优势方的 4 种组合
   const options = [
-    "BTN 范围优势 + BTN 坚果优势",
-    "BTN 范围优势 + BB 坚果优势",
-    "BB 范围优势 + BB 坚果优势",
-    "BB 范围优势 + BTN 坚果优势",
+    tr("BTN range adv + BTN nut adv", "BTN 范围优势 + BTN 坚果优势"),
+    tr("BTN range adv + BB nut adv", "BTN 范围优势 + BB 坚果优势"),
+    tr("BB range adv + BB nut adv", "BB 范围优势 + BB 坚果优势"),
+    tr("BB range adv + BTN nut adv", "BB 范围优势 + BTN 坚果优势"),
   ];
   const answer = rangeAdvBtn ? (nutAdvBtn ? 0 : 1) : nutAdvBtn ? 3 : 2;
   const advName = rangeAdvBtn ? "BTN" : "BB";
   const nutName = nutAdvBtn ? "BTN" : "BB";
   const tendency =
     rangeAdvBtn === nutAdvBtn
-      ? "同一人拿双优势 → 进攻方倾向高频小注持续施压"
-      : "优势分裂 → 进攻方收敛频率，尺度与过牌都要更小心";
-  const explanation =
+      ? tr(
+          "Both advantages on the same side → the aggressor tends to c-bet frequently for a small size",
+          "同一人拿双优势 → 进攻方倾向高频小注持续施压",
+        )
+      : tr(
+          "Split advantages → the aggressor checks more often and picks sizing carefully",
+          "优势分裂 → 进攻方收敛频率，尺度与过牌都要更小心",
+        );
+  const explanation = tr(
+    `Computed: BTN range equity ${pct(res.eqBtn)} vs BB ${pct(res.eqBb)} → range advantage to ${advName}; ` +
+      `two pair+ share BTN ${pct(res.nutBtn)} vs BB ${pct(res.nutBb)} → nut advantage to ${nutName}. ${tendency}.`,
     `实算：BTN 范围权益 ${pct(res.eqBtn)} vs BB ${pct(res.eqBb)} → 范围优势在 ${advName}；` +
-    `两对及以上占比 BTN ${pct(res.nutBtn)} vs BB ${pct(res.nutBb)} → 坚果优势在 ${nutName}。${tendency}。`;
+      `两对及以上占比 BTN ${pct(res.nutBtn)} vs BB ${pct(res.nutBb)} → 坚果优势在 ${nutName}。${tendency}。`,
+  );
 
   return {
     kind: "texture",
     difficulty,
-    prompt:
+    prompt: tr(
+      `6-max, 100bb. BTN opens to 2.5bb, BB calls, flop **${cardsText(res.board)}** (single-raised pot). ` +
+        `Compare the preflop ranges: who has the range advantage and who has the nut advantage?`,
       `6 人桌 100bb。BTN 开池 2.5bb，BB 跟注，翻牌 **${cardsText(res.board)}**（单次加注底池）。` +
-      `对照翻前范围表判断：这个牌面谁有范围优势、谁有坚果优势？`,
+        `对照翻前范围表判断：这个牌面谁有范围优势、谁有坚果优势？`,
+    ),
     options,
     answerKind: "choice",
     answer: [answer],

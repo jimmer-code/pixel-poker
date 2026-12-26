@@ -10,7 +10,7 @@ import {
   type EvalContext,
   type ProgressState,
 } from "@pp/progress";
-import { CONCEPT_NODES, CONCEPTS, MASTERY_CONFIG } from "./curriculum";
+import { CONCEPT_NODES, CONCEPTS, conceptName as conceptLabel, MASTERY_CONFIG } from "./curriculum";
 import { LeakReport } from "../training/LeakReport";
 import { tr } from "../i18n";
 
@@ -75,7 +75,7 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
           <div className="learn-ability-head">
             <div>
               <div className="learn-kicker">{tr("Group", "类别")}</div>
-              <h3>{group?.label ?? "—"}</h3>
+              <h3>{group ? (group.labelEn ? tr(group.labelEn, group.label) : group.label) : "—"}</h3>
             </div>
             <div className="learn-ability-score">
               <b>{groupTested ? Math.round(groupScore) : "—"}</b>
@@ -128,7 +128,7 @@ export function Ability({ state, ctx, onSetAssist, onPractice }: AbilityProps): 
               return (
                 <li key={n.id} className="learn-concept" data-testid={`concept-${n.id}`}>
                   <div className="learn-concept-line">
-                    <span className="learn-concept-name">{conceptName(n.name)}</span>
+                    <span className="learn-concept-name">{conceptName(conceptLabel(n.id))}</span>
                     <span className="learn-concept-score">{tested ? Math.round(score) : tr("untested", "未测")}</span>
                     <span className="learn-concept-tier" title={tr("Current hint level", "当前辅助档位")}>
                       {t}
