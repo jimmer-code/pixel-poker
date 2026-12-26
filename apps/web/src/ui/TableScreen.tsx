@@ -53,6 +53,17 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
   const [amount, setAmount] = useState(0);
   const [rejected, setRejected] = useState<string | null>(null);
   const lastBoard = useRef(0);
+  // 本局决策质量（P1-3）：只看自己能控制的部分，减少运气带来的挫败感。
+  const [quality, setQuality] = useState({ decisions: 0, evLostBb: 0 });
+  const lastReview = useRef<unknown>(null);
+  useEffect(() => {
+    const r = view.decisionReview;
+    if (!r || r === lastReview.current) return;
+    lastReview.current = r;
+    if (r.grade === "ungraded") return;
+    const loss = !r.mixed && r.evLossBb100 ? r.evLossBb100.value / 100 : 0;
+    setQuality((q) => ({ decisions: q.decisions + 1, evLostBb: q.evLostBb + loss }));
+  }, [view.decisionReview]);
 
   useEffect(() => {
     controller.configureCoach({ mode: coachMode, assistLevel: assist, enabled: view.autoplayTarget === null });
@@ -201,7 +212,12 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
         <span className="bar-chip bar-dim" data-testid="hand-count">{tr(`Hand ${view.handId}`, `第 ${view.handId} 手`)}</span>
         <span className="bar-sp" />
         {view.autoplayTarget !== null ? <AutoplayStatus view={view} /> : null}
-        <span className={`bar-num ${profit > 0 ? "is-up" : profit < 0 ? "is-down" : ""}`} title={tr("Session total", "本局累计")} data-testid="session-profit">{signedBb(profit)}</span>
+        {quality.decisions > 0 ? (
+          <span className="bar-chip bar-quality" data-testid="session-quality" title={tr("EV you gave up with your decisions this session (luck removed)", "本局你的决策一共少赚的 EV（去掉运气）")}>
+            {tr(`${quality.decisions} decisions · EV −${quality.evLostBb.toFixed(1)}bb`, `${quality.decisions} 个决策 · 少赚 ${quality.evLostBb.toFixed(1)}bb`)}
+          </span>
+        ) : null}
+        <span className={`bar-num ${profit > 0 ? "is-up" : profit < 0 ? "is-down" : ""}`} title={tr("Session result (includes luck)", "本局输赢（含运气）")} data-testid="session-profit">{signedBb(profit)}</span>
         <AssistSwitch assist={currentAssist} auto={view.assistAuto === true} onAssist={(level) => { window.dispatchEvent(new Event("pixel-poker:coach-assist-manual")); setAssist(level); saveCoachAssist(level); saveCoachAssistAuto(false); }} />
         {mode !== "mobile" ? (
           <button type="button" className="bar-chip" data-testid="speed-chip" data-speed={speed} aria-label={tr("Change animation speed", "切换动画速度")} onClick={() => onSpeedChange?.(speed === "slow" ? "normal" : speed === "normal" ? "fast" : speed === "fast" ? "max" : "slow")}>
