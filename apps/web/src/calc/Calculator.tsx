@@ -161,6 +161,19 @@ export function Calculator() {
 
   return (
     <>
+      {ready && result && (
+        <div className="calc-sticky" data-testid="calc-sticky" aria-hidden="true">
+          <span><em>{tr("Equity", "胜率")}</em><b>{pct(result.eq.equity)}</b></span>
+          {betMode === "facing" ? (
+            <>
+              <span><em>{tr("Need", "需要")}</em><b>{pct(result.need)}</b></span>
+              <span><em>{tr("Call EV", "跟注 EV")}</em><b>{fmt(result.ev)} bb</b></span>
+            </>
+          ) : (
+            <span><em>{tr("Fold needed", "需要弃牌率")}</em><b>{pct(result.foldNeed)}</b></span>
+          )}
+        </div>
+      )}
       <div className="calc-cols">
         <section className="calc-section">
           <h3>{tr("Your hand", "你的手牌")}</h3>

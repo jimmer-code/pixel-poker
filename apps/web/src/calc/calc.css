@@ -84,3 +84,16 @@ details.how p { margin:4px 0 8px; color:var(--ivory-2); font-size:var(--text-sm)
 .sheet-table th { background:var(--bg-1); color:var(--ivory-3); font-weight:600; white-space:nowrap; } .sheet-table td:first-child,.sheet-table th:first-child { text-align:left; }
 .sheet-note { margin:8px 0 0; color:var(--ivory-3); font-size:var(--text-sm); line-height:1.6; }
 @media (min-width:900px) { .calc-main { padding-inline:24px; } .calc-cols { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; width:100%; max-width:720px; margin:0 auto; } .calc-cols .calc-section { margin:0; } }
+
+/* 手机：选牌器 13 列（点数）× 4 行（花色），结果吸顶 */
+.calc-sticky { display:none; }
+@media (max-width:899px) {
+  .calc-topbar span { display:none; }
+  .calc-topbar b { font-size:var(--text-md); }
+  .card-grid { grid-template-columns:none; grid-template-rows:repeat(4,auto); grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:3px; }
+  .card-pick { min-height:44px; flex-direction:column; gap:0; padding:0; font-size:var(--text-xs); line-height:1.05; }
+  .calc-sticky { position:sticky; top:0; z-index:5; display:flex; justify-content:space-around; gap:8px; margin-top:-8px; padding:8px 10px; border:1px solid var(--brass-soft); border-radius:var(--radius-md); background:color-mix(in oklab, var(--bg-1) 88%, transparent); backdrop-filter:blur(8px); box-shadow:0 6px 18px rgba(0,0,0,.35); }
+  .calc-sticky span { display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .calc-sticky em { font-style:normal; font-size:var(--text-xs); color:var(--ivory-3); }
+  .calc-sticky b { font:600 var(--text-md)/1 var(--font-data); color:var(--brass); }
+}
