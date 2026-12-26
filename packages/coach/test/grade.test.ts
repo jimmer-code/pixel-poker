@@ -358,6 +358,14 @@ describe("grade：固定兜底（fallback）局面不评级", () => {
     expect(r.reasonKey).toBe("l4.fallback");
   });
 
+  it("具体启发式规则（L4、非兜底）也不评级，但保留按频率的理由 key", () => {
+    const s = spotFromActions("L4", [{ action: { kind: "fold" }, freq: 1, ev: null }], ctx, { approximations: ["启发式"] });
+    const r = grade(s, { kind: "raise", to: 40 }, CFG);
+    expect(r.grade).toBe("ungraded");
+    expect(r.ungradedReason).toBe("heuristic");
+    expect(r.reasonKey).toBe("l1.freq.zero");
+  });
+
   it("heuristicSpot：只命中 pf-base-fold 时标 fallback=true；命中具体 pf-* 规则时不标", () => {
     const baseOnly = heuristicSpot(
       {

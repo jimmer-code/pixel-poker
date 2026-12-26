@@ -256,6 +256,8 @@ export function grade(spot: SpotStrategy, playerAction: PlayerAction, cfg: Gradi
   if (bestStat) params.best = actionLabel(bestStat.action);
 
   const finalize = (res: GradeResult): GradeResult => {
+    // 启发式（L4）不是求解结果：只给建议和理由，不评级（DESIGN.md）。
+    if (spot.source === "L4") return { ...res, grade: "ungraded", ungradedReason: "heuristic" };
     if (!spot.disputed) return res;
     const capped: Grade =
       res.grade === "mistake" || res.grade === "blunder" ? "ok" : res.grade;

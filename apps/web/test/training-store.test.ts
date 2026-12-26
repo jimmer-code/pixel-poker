@@ -64,12 +64,13 @@ describe("training store", () => {
     expect((await dueSpots(1_000, 5)).map((x) => x.id)).toEqual([spot.id]);
   });
 
-  it("L4 只进能力证据，不进入可信错题本或 spot 库", async () => {
+  it("L4 启发式不评级：不进能力证据、错题本或 spot 库（DESIGN.md）", async () => {
     const spot = makeSpotFromObs(obs, 0, "hand");
     const log = await recordDecision({ kind: "table", spot, advice: advice("L4"), action: { type: "raise", to: 10 }, now: 2_000 });
     expect(log.source).toBe("L4");
+    expect(log.grade).toBe("ungraded");
     const progress = await loadProgressState();
-    expect(progress.mastery.events).toHaveLength(1);
+    expect(progress.mastery.events).toHaveLength(0);
     expect(progress.wrongbook.items).toHaveLength(0);
     expect(await getSpot(spot.id)).toBeNull();
   });

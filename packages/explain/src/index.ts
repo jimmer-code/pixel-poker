@@ -954,7 +954,7 @@ export function explainDecision(
   const nums = new NumberBag(opts.bigBlind ?? obs.bigBlind);
   const kind = pa.kind;
 
-  if (gr.grade === "ungraded" && gr.ungradedReason === "heuristic") {
+  if (isFallback && gr.grade === "ungraded") {
     const ruleText =
       advice.ruleOfThumb ??
       tr(
