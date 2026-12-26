@@ -1,7 +1,8 @@
 // T-31 返工 1：翻前未覆盖局面改走 L4 翻前规则（不再按最近主线表近似）。
 // - 冷面对 3bet：72o → 弃牌；AA → 继续
 // - 多人 5bet 战：QQ 不再加注（只允许 AA/KK）
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setLocale } from "@pp/i18n";
 import {
   applyAction,
   createTable,
@@ -106,5 +107,29 @@ describe("翻前未覆盖 → L4 翻前规则（T-31 返工 1）", () => {
     expect(kk.layer).toBe("L4");
     expect(topKind(kk.spot)).toBe("allin");
     expect(freqOf(kk.spot, "raise")).toBe(0);
+    expect(kk.fallback).toBeUndefined();
+  });
+
+  afterEach(() => setLocale("zh"));
+
+  it("仅命中 pf-base-fold 固定兜底时标 fallback=true 并附 ruleOfThumb（中/英）", async () => {
+    // 7 人桌：positions 不可用，limp 表不命中，落入 pf-base-fold 80/15/5 兜底。
+    let t = createTable({ maxSeats: 9, smallBlind: SB, bigBlind: BB });
+    for (let i = 0; i < 7; i++) t = sitDown(t, i, { playerId: `p${i}`, name: `P${i}`, stack: STACK });
+    let s = startHand(t, seededRng(2));
+    s = play(s, 3, call);
+    const obs = obsOf(s, 4);
+
+    setLocale("en");
+    const enAdvice = await createAdvisor(deps).advise(obs);
+    expect(enAdvice.layer).toBe("L4");
+    expect(enAdvice.fallback).toBe(true);
+    expect(enAdvice.spot.fallback).toBe(true);
+    expect(enAdvice.ruleOfThumb).toContain("solver library");
+
+    setLocale("zh");
+    const zhAdvice = await createAdvisor(deps).advise(obs);
+    expect(zhAdvice.fallback).toBe(true);
+    expect(zhAdvice.ruleOfThumb).toContain("解库");
   });
 });

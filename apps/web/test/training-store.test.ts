@@ -128,4 +128,29 @@ describe("training store", () => {
     expect(progress.wrongbook.items).toHaveLength(0);
     expect(await getSpot(spot.id)).toBeNull();
   });
+
+  it("fallback 建议在实战和快练中都不评级、不进掌握度/错题本/spot 库，EV 为 null", async () => {
+    const fbAdvice: Advice = {
+      ...advice("L4"),
+      fallback: true,
+      spot: { ...advice("L4").spot, fallback: true },
+    };
+    const tableSpot = makeSpotFromObs(obs, 0, "hand");
+    const tableLog = await recordDecision({ kind: "table", spot: tableSpot, advice: fbAdvice, action: { type: "raise", to: 10 }, now: 5_000 });
+    expect(tableLog.grade).toBe("ungraded");
+    expect(tableLog.evLossBb).toBeNull();
+    expect(tableLog.evLossPotPct).toBeNull();
+
+    const drillSpot = makeSpotFromObs(obs, 0, "preflop");
+    const drillLog = await recordDecision({ kind: "drill", spot: drillSpot, advice: fbAdvice, action: { type: "raise", to: 10 }, now: 6_000 });
+    expect(drillLog.grade).toBe("ungraded");
+    expect(drillLog.evLossBb).toBeNull();
+    expect(drillLog.evLossPotPct).toBeNull();
+
+    const progress = await loadProgressState();
+    expect(progress.mastery.events).toHaveLength(0);
+    expect(progress.wrongbook.items).toHaveLength(0);
+    expect(await getSpot(tableSpot.id)).toBeNull();
+    expect(await getSpot(drillSpot.id)).toBeNull();
+  });
 });

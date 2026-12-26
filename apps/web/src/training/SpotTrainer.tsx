@@ -33,6 +33,8 @@ export interface SpotSummary {
   blunders: number;
   totalEvLossBb: number;
   totalEvLossPotPct: number;
+  /** True only when at least one graded item exists and every graded item had EV data. */
+  evKnown: boolean;
   worst: {
     spot: TrainingSpot;
     grade: Grade;
@@ -64,10 +66,17 @@ export const GRADE_COLOR: Record<Grade, string> = {
   ungraded: "var(--ivory-3)",
 };
 
-function summaryFrom(spots: readonly TrainingSpot[], results: readonly { spot: TrainingSpot; review: DecisionReview }[], skipped = 0): SpotSummary {
+function evLossBbOf(review: DecisionReview): number | null {
+  if (review.evLossBb !== undefined) return review.evLossBb ? review.evLossBb.value : null;
+  return review.evLossBb100 ? review.evLossBb100.value / 100 : null;
+}
+
+export function summaryFrom(spots: readonly TrainingSpot[], results: readonly { spot: TrainingSpot; review: DecisionReview }[], skipped = 0): SpotSummary {
   const count = (grade: Grade) => results.filter((item) => item.review.grade === grade).length;
-  const totalEvLossBb = results.reduce((sum, item) => sum + (item.review.evLossBb100?.value ?? 0) / 100, 0);
-  const totalEvLossPotPct = results.reduce((sum, item) => sum + (item.review.evLossPotPct?.value ?? 0), 0);
+  const graded = results.filter((item) => item.review.grade !== "ungraded");
+  const evKnown = graded.length > 0 && graded.every((item) => evLossBbOf(item.review) !== null);
+  const totalEvLossBb = graded.reduce((sum, item) => sum + (evLossBbOf(item.review) ?? 0), 0);
+  const totalEvLossPotPct = graded.reduce((sum, item) => sum + (item.review.evLossPotPct?.value ?? 0), 0);
   const worst = [...results]
     .filter((item) => item.review.grade !== "best" && item.review.grade !== "ungraded")
     .sort((a, b) => (b.review.evLossPotPct?.value ?? gradeRank(b.review.grade)) - (a.review.evLossPotPct?.value ?? gradeRank(a.review.grade)))
@@ -75,12 +84,12 @@ function summaryFrom(spots: readonly TrainingSpot[], results: readonly { spot: T
     .map((item) => ({
       spot: item.spot,
       grade: item.review.grade,
-      evLossBb: item.review.evLossBb100 ? item.review.evLossBb100.value / 100 : null,
+      evLossBb: evLossBbOf(item.review),
       evLossPotPct: item.review.evLossPotPct?.value ?? null,
       heroLabel: item.review.heroAction.label,
       bestLabel: item.review.bestLabel,
     }));
-  return { answered: results.length, total: spots.length, skipped, best: count("best"), acceptable: count("ok"), mistakes: count("mistake"), blunders: count("blunder"), totalEvLossBb, totalEvLossPotPct, worst };
+  return { answered: results.length, total: spots.length, skipped, best: count("best"), acceptable: count("ok"), mistakes: count("mistake"), blunders: count("blunder"), totalEvLossBb, totalEvLossPotPct, evKnown, worst };
 }
 
 /** "As","Kd" → "AKo"；对子 "QQ"；同花 "76s"。 */
@@ -277,7 +286,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
 
   const side = mode === "pc";
   const frame = play.frame ?? frameFromObservation(spot.obs);
-  const grade = review ? { grade: review.grade, ungradedReason: review.ungradedReason, lossBb: review.evLossBb100 ? review.evLossBb100.value / 100 : null, mixed: review.mixed } : null;
+  const grade = review ? { grade: review.grade, ungradedReason: review.ungradedReason, lossBb: evLossBbOf(review), mixed: review.mixed } : null;
   const coach = (
     <Coach
       explanation={review ? explanation : null}
@@ -359,6 +368,11 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
 
 function SummaryView({ summary, grades, onReplay }: { summary: SpotSummary; grades: Grade[]; onReplay: (spotId: string) => void }) {
   const right = summary.best + summary.acceptable;
+  const mistakeCount = summary.mistakes + summary.blunders;
+  const mistakeLabel = tr(
+    `${mistakeCount} ${mistakeCount === 1 ? "mistake" : "mistakes"}`,
+    `${mistakeCount} 次失误`,
+  );
   return (
     <div className="st-sum">
       <div className="st-sum-head">
@@ -367,7 +381,14 @@ function SummaryView({ summary, grades, onReplay }: { summary: SpotSummary; grad
           <span>/ {summary.answered}</span>
         </div>
         <ChipProgress total={summary.total} results={grades} current={-1} />
-        <p className="st-sum-loss">{tr("EV lost this set: ", "这组一共少赚 ")}<b>{summary.totalEvLossBb.toFixed(2)}bb</b>{summary.skipped ? tr(` · ${summary.skipped} skipped`, `　跳过 ${summary.skipped} 题`) : ""}</p>
+        <p className="st-sum-loss" data-testid="spot-summary-loss">
+          {summary.evKnown ? (
+            <>{tr("EV lost this set: ", "这组一共少赚 ")}<b>{summary.totalEvLossBb.toFixed(2)}bb</b></>
+          ) : (
+            <><b>{tr("EV n/a", "EV 未知")}</b>{` · ${mistakeLabel}`}</>
+          )}
+          {summary.skipped ? tr(` · ${summary.skipped} skipped`, `　跳过 ${summary.skipped} 题`) : ""}
+        </p>
       </div>
       {summary.worst.length > 0 ? (
         <div className="st-sum-worst">

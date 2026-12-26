@@ -190,7 +190,8 @@ export function buildChoices(
   advice?: Advice | null,
 ): Choice[] {
   const { legal } = ctx;
-  const hasAdvice = advice !== null && advice !== undefined;
+  // 固定兜底（advice.fallback）没有真实频率：按无建议处理，不在按钮上显示百分比。
+  const hasAdvice = advice !== null && advice !== undefined && !advice.fallback;
   const out: Choice[] = [];
   const push = (kind: ActionKind, action: Action, potPct?: number): void => {
     if (!isLegal(action, legal)) return;
@@ -222,7 +223,7 @@ export function buildChoices(
     push("allin", { type: range.kind, to: range.max });
   }
 
-  if (!hasAdvice) return sortChoices(out);
+  if (!hasAdvice || !advice) return sortChoices(out);
 
   const stats = advice.spot.actions.filter((item) => legalKind(item.action.kind, legal));
   const evs = stats.map((s) => s.ev).filter((v): v is number => v !== null);

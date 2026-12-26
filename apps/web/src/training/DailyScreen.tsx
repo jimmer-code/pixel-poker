@@ -319,15 +319,42 @@ function DailyPlaceholder({
   );
 }
 
+export interface DailyLogSummary {
+  decisions: number;
+  mistakes: number;
+  evKnown: boolean;
+  loss: number;
+  avg: number | null;
+  comparison: string;
+}
+
+export function summarizeDailyLogs(
+  logs: readonly DecisionLog[],
+  dayStartMs: number,
+  weekStartMs: number,
+): DailyLogSummary {
+  const isTrustedGraded = (log: DecisionLog): boolean =>
+    log.grade !== "ungraded" && (log.source === "L1" || log.source === "L2" || log.source === "L3");
+  const trusted = logs.filter((log) => log.at >= dayStartMs && isTrustedGraded(log));
+  const previous = logs.filter((log) => log.at >= weekStartMs && log.at < dayStartMs && isTrustedGraded(log));
+  const hasEv = (log: DecisionLog): log is DecisionLog & { evLossBb: number } =>
+    log.evLossBb !== null && Number.isFinite(log.evLossBb);
+  const evKnown = trusted.length > 0 && trusted.every(hasEv);
+  const prevEvKnown = previous.length > 0 && previous.every(hasEv);
+  const loss = evKnown ? trusted.reduce((sum, log) => sum + Math.max(0, log.evLossBb!), 0) : 0;
+  const previousLoss = prevEvKnown ? previous.reduce((sum, log) => sum + Math.max(0, log.evLossBb!), 0) : 0;
+  const avg = evKnown ? loss / trusted.length : null;
+  const previousAvg = prevEvKnown ? previousLoss / previous.length : null;
+  const mistakes = trusted.filter((log) => log.grade === "mistake" || log.grade === "blunder").length;
+  const comparison =
+    avg === null || previousAvg === null
+      ? "—"
+      : `${avg <= previousAvg ? "↓" : "↑"} ${Math.abs(avg - previousAvg).toFixed(2)}bb`;
+  return { decisions: trusted.length, mistakes, evKnown, loss, avg, comparison };
+}
+
 function DailySummary({ onExit, profitBb }: { onExit: () => void; profitBb: number }): ReactNode {
-  const [metrics, setMetrics] = useState<{
-    decisions: number;
-    loss: number;
-    avg: number;
-    comparison: string;
-    leak: string;
-    due: number;
-  } | null>(null);
+  const [metrics, setMetrics] = useState<(DailyLogSummary & { leak: string; due: number }) | null>(null);
 
   useEffect(() => {
     const now = new Date();
@@ -337,32 +364,38 @@ function DailySummary({ onExit, profitBb }: { onExit: () => void; profitBb: numb
     const tomorrowStart = start.getTime() + 86_400_000;
     const tomorrowEnd = tomorrowStart + 86_400_000;
     void Promise.all([listDecisionLogs(), upcomingSpots(tomorrowStart, tomorrowEnd, 10)]).then(([logs, tomorrow]) => {
-      const trusted = logs.filter((log) => log.at >= start.getTime() && log.grade !== "ungraded" && (log.source === "L1" || log.source === "L2" || log.source === "L3"));
-      const previous = logs.filter((log) => log.at >= weekStart && log.at < start.getTime() && log.grade !== "ungraded" && (log.source === "L1" || log.source === "L2" || log.source === "L3"));
-      const lossOf = (log: DecisionLog): number => log.evLossBb ?? (log.grade === "blunder" ? 1.5 : log.grade === "mistake" ? 0.5 : 0);
-      const loss = trusted.reduce((sum, log) => sum + lossOf(log), 0);
-      const previousLoss = previous.reduce((sum, log) => sum + lossOf(log), 0);
-      const avg = trusted.length > 0 ? loss / trusted.length : 0;
-      const previousAvg = previous.length > 0 ? previousLoss / previous.length : 0;
+      const trusted = logs.filter(
+        (log) =>
+          log.at >= start.getTime() &&
+          log.grade !== "ungraded" &&
+          (log.source === "L1" || log.source === "L2" || log.source === "L3"),
+      );
+      const summary = summarizeDailyLogs(logs, start.getTime(), weekStart);
       const leaks = leakReport(trusted, { now: Date.now(), top: 1 });
-      setMetrics({
-        decisions: trusted.length,
-        loss,
-        avg,
-        comparison: trusted.length === 0 || previous.length === 0 ? "—" : `${avg <= previousAvg ? "↓" : "↑"} ${Math.abs(avg - previousAvg).toFixed(2)}bb`,
-        leak: leaks[0]?.name ?? "—",
-        due: tomorrow.length,
-      });
-    }).catch(() => setMetrics({ decisions: 0, loss: 0, avg: 0, comparison: "—", leak: "—", due: 0 }));
+      setMetrics({ ...summary, leak: leaks[0]?.name ?? "—", due: tomorrow.length });
+    }).catch(() => setMetrics({ decisions: 0, mistakes: 0, evKnown: false, loss: 0, avg: null, comparison: "—", leak: "—", due: 0 }));
   }, []);
-  const value = metrics ?? { decisions: 0, loss: 0, avg: 0, comparison: "…", leak: "…", due: 0 };
+  const value = metrics ?? { decisions: 0, mistakes: 0, evKnown: false, loss: 0, avg: null, comparison: "…", leak: "…", due: 0 };
+  const mistakeLabel = tr(
+    `${value.mistakes} ${value.mistakes === 1 ? "mistake" : "mistakes"}`,
+    `${value.mistakes} 次失误`,
+  );
   return (
     <section className="dl-card dl-summary" data-testid="daily-summary">
       <h2>{tr("Today's challenge is done", "今天练完了")}</h2>
       <dl className="dl-grid">
         <div><dt>{tr("Decisions", "决策")}</dt><dd data-testid="daily-decisions">{value.decisions}</dd></div>
-        <div><dt>{tr("EV lost", "共少赚")}</dt><dd data-testid="daily-loss">{value.loss.toFixed(2)}<small>bb</small></dd></div>
-        <div><dt>{tr("Per decision", "每个决策")}</dt><dd data-testid="daily-loss-per-decision">{value.avg.toFixed(2)}<small>bb</small></dd></div>
+        <div>
+          <dt>{tr("EV lost", "共少赚")}</dt>
+          <dd data-testid="daily-loss">
+            {value.evKnown ? (
+              <>{value.loss.toFixed(2)}<small>bb</small></>
+            ) : value.decisions > 0 ? (
+              <>{tr("EV n/a", "EV 未知")} · {mistakeLabel}</>
+            ) : "—"}
+          </dd>
+        </div>
+        <div><dt>{tr("Per decision", "每个决策")}</dt><dd data-testid="daily-loss-per-decision">{value.avg !== null ? <>{value.avg.toFixed(2)}<small>bb</small></> : "—"}</dd></div>
         <div><dt>{tr("vs prior 7 days", "比前 7 天")}</dt><dd data-testid="daily-seven-day">{value.comparison}</dd></div>
         <div><dt>{tr("Table result", "实战输赢")}</dt><dd data-testid="daily-session-profit" className={profitBb > 0 ? "is-up" : profitBb < 0 ? "is-down" : ""}>{profitBb >= 0 ? "+" : "−"}{Math.abs(profitBb).toFixed(2)}<small>bb</small></dd></div>
         <div><dt>{tr("Due tomorrow", "明天到期")}</dt><dd data-testid="daily-due">{value.due}<small>{tr(" spots", "题")}</small></dd></div>

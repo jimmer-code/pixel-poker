@@ -43,6 +43,8 @@ export interface SpotStrategy {
   approximate: boolean;
   /** 近似说明列表，例如 "已按 33%/75% 尺度近似"、"近似翻牌"、"启发式"。 */
   approximations: string[];
+  /** 仅命中固定兜底规则（如翻前 80/15/5），非解库/范围表/具体规则：无真实频率与 EV，评级固定为 ungraded。 */
+  fallback?: boolean;
   /** 各可选动作的频率与 EV（未列出的动作 freq 视为 0）。 */
   actions: ActionStat[];
   /** 决策点的底池（整数筹码）；evLossPotPct 换算用。 */

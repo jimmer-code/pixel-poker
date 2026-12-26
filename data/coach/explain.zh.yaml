@@ -86,11 +86,11 @@ templates:
 
   # ---------- 行动后点评（explainDecision）reason 一句；数字都是 {n:} 段 ----------
   # 有 EV（dr.grade.*）：对应 coach grade.* 话术，参数 {s:action}/{s:best} + 损失数字。
-  dr.grade.best: "这手牌就该这么打——EV 损失基本为零（{n:evLossPotPct}、{n:evLossBb100}）。"
+  dr.grade.best: "这手牌就该这么打——EV 损失基本为零（{n:evLossPotPct}、{n:evLossBb}）。"
   dr.grade.mixed: "GTO 在这里是混合策略，{s:action} 占 {n:freqHero}：选哪个都算最佳，但要保持混合，别永远打同一招。"
-  dr.grade.ok: "EV 损失是 {n:evLossPotPct}（{n:evLossBb100}），可接受；GTO 更常选 {s:best}。"
-  dr.grade.mistake: "EV 损失是 {n:evLossPotPct}（{n:evLossBb100}）：这里更好的选择是 {s:best}。"
-  dr.grade.blunder: "EV 损失有 {n:evLossPotPct}（{n:evLossBb100}）：{s:action} 在这里是大错，应该 {s:best}。"
+  dr.grade.ok: "EV 损失是 {n:evLossPotPct}（{n:evLossBb}），可接受；GTO 更常选 {s:best}。"
+  dr.grade.mistake: "EV 损失是 {n:evLossPotPct}（{n:evLossBb}）：这里更好的选择是 {s:best}。"
+  dr.grade.blunder: "EV 损失有 {n:evLossPotPct}（{n:evLossBb}）：{s:action} 在这里是大错，应该 {s:best}。"
   dr.grade.offTree: "这个全下尺度远超解树里的最大下注，无法用近似尺度准确评级（未评级）。"
   # 无 EV（dr.{来源}.{best|mixed|low|zero}）：L1 翻前表 / L2-L3 未收敛(nc) / L4 启发式。
   dr.l1.best: "翻前范围表里 {s:action} 是标准打法（{n:freqHero}）。"
@@ -105,6 +105,7 @@ templates:
   dr.l4.mixed: "启发式建议里这是混合打法（{s:action} 占 {n:freqHero}），这么打没问题。"
   dr.l4.low: "启发式建议里 {s:action} 只占 {n:freqHero}，更常规的选择是 {s:best}。"
   dr.l4.zero: "启发式建议里从不 {s:action}（{n:freqHero}），更常规的选择是 {s:best}。"
+  dr.l4.fallback: "这个局面不在解库里，不评级、不计 EV，仅供参考经验判断。"
 
 # 局面/位置/类别的中文短语（供 {s:} 参数）。
 phrases:

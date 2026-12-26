@@ -20,6 +20,7 @@
 //     registerExplainData("templates", tpl);
 //   或把 data/coach/*.yaml 拷进应用 public/ 目录后 fetch 注册。
 import type { Advice } from "@pp/advisor";
+import { tr } from "@pp/i18n";
 import {
   actionLabel,
   grade,
@@ -80,7 +81,7 @@ export {
   type Mantra,
   type MantraWhen,
 } from "./data";
-export { segsToText } from "./display";
+export { formatDecisionLoss, segsToText } from "./display";
 export { enumerateOuts, outsIgnoringFlushDraw } from "./outs";
 export { boardTier, compareRanges, tierShares } from "./rangetiers";
 
@@ -422,6 +423,33 @@ export function explain(advice: Advice, obs: Observation, opts: ExplainOptions =
   }
 
   const heroRange = advice.ranges[obs.seat] ?? [];
+
+  const isFallback = advice.fallback === true || spot.fallback === true;
+  if (isFallback) {
+    const ruleText =
+      advice.ruleOfThumb ??
+      tr(
+        "This spot isn't in the solver library — rule of thumb: fold most weak hands facing a raise, call playable hands in position, and raise mostly strong value hands.",
+        "这个局面不在解库里——经验参考：面对加注时多数弱牌弃牌，有位置时跟注可打的牌，加注以强价值牌为主。",
+      );
+    const explanation: Explanation = {
+      headline: ruleText,
+      reason: tr(
+        "No solver percentages, grade, or EV are shown for this spot.",
+        "这个局面不显示求解百分比、评级或 EV。",
+      ),
+      freqBar: [],
+      mixed: false,
+      chain: [{ id: "l4.fallback", text: [{ t: "text", text: ruleText }] }],
+      numbers: ctx.nums.map,
+      source: advice.layer,
+      approx: true,
+      approximations: advice.approximations,
+      fallback: true,
+      ruleOfThumb: ruleText,
+    };
+    return explanation;
+  }
 
   if (advice.layer === "L4") {
     // —— L4 启发式：结论照给，说明是启发式近似，不给求解器数字 ——
@@ -891,26 +919,66 @@ export function explainDecision(
     const isAllIn = maxTo !== undefined && action.to >= maxTo;
     return { kind: isAllIn ? "allin" : action.type, to: action.to };
   })();
-  const gr = grade(spot, pa, grading);
-  const match = matchPlayerAction(spot, pa);
+  const isFallback = advice.fallback === true || spot.fallback === true;
+  const effectiveSpot = isFallback && !spot.fallback ? { ...spot, fallback: true } : spot;
+  const gr = grade(effectiveSpot, pa, grading);
+  labelBigBlind = opts.bigBlind ?? obs.bigBlind;
+  const nums = new NumberBag(opts.bigBlind ?? obs.bigBlind);
+  const kind = pa.kind;
+
+  if (gr.grade === "ungraded" && gr.ungradedReason === "heuristic") {
+    const ruleText =
+      advice.ruleOfThumb ??
+      tr(
+        "This spot isn't in the solver library — not graded and no EV loss recorded.",
+        "这个局面不在解库里，不评级、不计 EV 损失。",
+      );
+    return {
+      grade: "ungraded",
+      ungradedReason: "heuristic",
+      mixed: false,
+      heroAction: {
+        kind,
+        ...(pa.to !== undefined ? { to: pa.to } : {}),
+        label: bbLabel(actionLabel({ kind, to: pa.to })),
+      },
+      bestLabel: "",
+      reason: [{ t: "text", text: ruleText }],
+      evLossBb: null,
+      evLossBb100: null,
+      evLossPotPct: null,
+      numbers: nums.map,
+      notes: [...gr.notes],
+    };
+  }
+
+  const match = matchPlayerAction(effectiveSpot, pa);
   const heroFreq = match.stats.reduce((s, x, i) => s + x.freq * (match.weights[i] ?? 0), 0);
   const inMix = gr.mixed && match.stats.length === 1 && heroFreq >= grading.mixedMinFreq;
 
-  labelBigBlind = opts.bigBlind ?? obs.bigBlind;
-  const nums = new NumberBag(opts.bigBlind ?? obs.bigBlind);
-  const best = topAction(spot);
-  const src = `grade() · ${spot.source}`;
+  const best = topAction(effectiveSpot);
+  const src = `grade() · ${effectiveSpot.source}`;
   nums.add("freqHero", "prob", heroFreq, src, "你的动作在策略里的频率", `${(heroFreq * 100).toFixed(1)}%`);
   if (best) {
     nums.add("freqBest", "prob", best.freq, src, "GTO 最常选动作的频率", `${(best.freq * 100).toFixed(1)}%`);
   }
 
+  let evLossBb: NumberRef | null = null;
   let evLossBb100: NumberRef | null = null;
   let evLossPotPct: NumberRef | null = null;
   const notes = [...gr.notes];
   if (gr.evLossBb !== null && gr.evLossPotPct !== null) {
+    const bbLoss = inMix ? 0 : gr.evLossBb;
     const bb100 = inMix ? 0 : gr.evLossBb * 100;
     const potPct = inMix ? 0 : gr.evLossPotPct;
+    evLossBb = nums.add(
+      "evLossBb",
+      "bb",
+      bbLoss,
+      "grade() · 求解器 EV",
+      "evLoss / bigBlind",
+      `${bbLoss.toFixed(2)} bb`,
+    );
     evLossBb100 = nums.add(
       "evLossBb100",
       "bb100",
@@ -925,26 +993,23 @@ export function explainDecision(
       potPct,
       "grade() · 求解器 EV",
       "evLoss / pot × 100",
-      `${((gr.evLossBb * spot.bigBlind) / Math.max(1, spot.pot) * 100).toFixed(1)}%`,
+      `${((gr.evLossBb * effectiveSpot.bigBlind) / Math.max(1, effectiveSpot.pot) * 100).toFixed(1)}%`,
     );
     if (inMix) notes.push("混合策略内的动作：EV 损失按 0 显示");
-    else notes.push("EV 损失按 bb/100 手折算：这个错误每手犯一次，每 100 手多输这么多 bb");
   }
-
-  const kind = pa.kind;
 
   // —— reason：segs + {n:} 数字段（数字可点开）；无 EV 时按来源选话术 ——
   // grade() 的无 EV 分支统一给 l1.freq.* key：L1 才念「翻前范围表」；
   // L2/L3（转河未收敛等）念「只按频率看」，L4 念「启发式」。
   const drKey = gr.reasonKey.startsWith("l1.freq.")
-    ? `dr.${spot.source === "L1" ? "l1" : spot.source === "L4" ? "l4" : "nc"}.${gr.reasonKey.slice("l1.freq.".length)}`
+    ? `dr.${effectiveSpot.source === "L1" ? "l1" : effectiveSpot.source === "L4" ? "l4" : "nc"}.${gr.reasonKey.slice("l1.freq.".length)}`
     : `dr.${gr.reasonKey}`;
   // 「更好的选择」参照动作：有 EV 比 EV（同 coach grade()），无 EV 比频率。
-  const evBest = spot.actions.reduce<ActionStat | null>(
+  const evBest = effectiveSpot.actions.reduce<ActionStat | null>(
     (b, s) => (b === null || (s.ev ?? -Infinity) > (b.ev ?? -Infinity) ? s : b),
     null,
   );
-  const refBest = hasEv(spot) ? evBest : best;
+  const refBest = hasEv(effectiveSpot) ? evBest : best;
   const drTpl = data.templates.templates[drKey];
   if (drTpl === undefined) throw new Error(`explain: 缺模板 ${drKey}`);
   const reason = renderSegs(drTpl, {
@@ -968,6 +1033,7 @@ export function explainDecision(
     },
     bestLabel: best ? bbLabel(actionLabel(best.action)) : "",
     reason,
+    evLossBb,
     evLossBb100,
     evLossPotPct,
     numbers: nums.map,

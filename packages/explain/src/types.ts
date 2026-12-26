@@ -107,6 +107,10 @@ export interface Explanation {
   source: StrategySource;
   approx: boolean;
   approximations: string[];
+  /** 固定兜底局面（非解库/范围表/具体规则）：UI 应隐藏频率条百分比，只显示经验参考。 */
+  fallback?: boolean;
+  /** 兜底局面的经验参考文案（fallback 为 true 时给出）。 */
+  ruleOfThumb?: string;
 }
 
 /** 行动后点评卡视图（explainDecision() 输出，PLAN 6.1B）。 */
@@ -121,7 +125,9 @@ export interface DecisionReview {
   bestLabel: string;
   /** 一句话原因（来自 coach reasons 模板）。 */
   reason: TextSeg[];
-  /** EV 损失；无 EV（L1/L4）时为 null；mixed 时为 0。 */
+  /** 单次决策的 EV 损失（bb）；无 EV（L1/L4/ungraded）时为 null；mixed 时为 0。 */
+  evLossBb?: NumberRef | null;
+  /** EV 损失（每 100 手口径，仅供统计页）；无 EV（L1/L4）时为 null；mixed 时为 0。 */
   evLossBb100: NumberRef | null;
   evLossPotPct: NumberRef | null;
   numbers: Record<string, NumberRef>;
