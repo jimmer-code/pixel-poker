@@ -59,6 +59,7 @@ export const GRADE_TEXT: Record<Grade, string> = {
   ok: tr("OK", "可接受"),
   mistake: tr("Mistake", "失误"),
   blunder: tr("Blunder", "大错"),
+  ungraded: tr("Not graded", "未评级"),
 };
 export const ACT_TEXT: Record<SeatAct, string> = {
   fold: tr("Fold", "弃牌"),

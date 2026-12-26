@@ -126,7 +126,7 @@ export interface MasteryConfig {
   /** 实战事件表现分：s = 1 − evLossPotPct/evLossFullPotPct。 */
   evLossFullPotPct: number;
   /** 没有 EV 时按评级取表现分。 */
-  gradeScore: Record<Grade, number>;
+  gradeScore: Record<Exclude<Grade, "ungraded">, number>;
   assist: AssistConfig;
   /** 默认通关熟练度阈值（章可用 passMastery 覆盖）。 */
   chapterPassMastery: number;

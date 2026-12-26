@@ -58,8 +58,14 @@ export interface PlayerAction {
   to?: number;
 }
 
-/** 评级档位（PLAN 6.1B）。 */
-export type Grade = "best" | "ok" | "mistake" | "blunder";
+/**
+ * 评级档位（PLAN 6.1B）。"ungraded"：这个决策不评级、不计 EV、不进错题本，
+ * 原因见 GradeResult.ungradedReason（2026-12-26 试玩评审 P0-4、P1-6）。
+ */
+export type Grade = "best" | "ok" | "mistake" | "blunder" | "ungraded";
+
+/** 不评级的原因：off-tree = 全下远超解树里最大尺度；heuristic = 局面不在解库里，只有经验兜底。 */
+export type UngradedReason = "off-tree" | "heuristic";
 
 /**
  * grade() 的输出（PLAN 7.4）：
@@ -80,4 +86,8 @@ export interface GradeResult {
   params: Record<string, string | number>;
   /** 附加说明（尺度映射近似等），界面可单独展示。 */
   notes: string[];
+  /** grade 为 "ungraded" 时必有，说明为什么不评级。 */
+  ungradedReason?: UngradedReason;
+  /** 翻前表这一格的数据和主流解冲突（data/preflop/crosscheck/suspect.json），评级最多到 "ok"。 */
+  disputed?: boolean;
 }

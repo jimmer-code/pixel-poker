@@ -11,7 +11,7 @@ import type { Action, HandHistory, Observation, SeatIndex, Street } from "@pp/en
 import type { StrategyActionView } from "@pp/coach";
 import type { HandRecord } from "./record";
 
-export type GradeZh = "最佳" | "可接受" | "失误" | "大错" | null;
+export type GradeZh = "最佳" | "可接受" | "失误" | "大错" | "未评级" | null;
 
 /** @pp/explain 的 Grade（best/ok/mistake/blunder）→ 界面中文。 */
 export const GRADE_ZH: Record<DecisionReview["grade"], Exclude<GradeZh, null>> = {
@@ -19,6 +19,7 @@ export const GRADE_ZH: Record<DecisionReview["grade"], Exclude<GradeZh, null>> =
   ok: "可接受",
   mistake: "失误",
   blunder: "大错",
+  ungraded: "未评级",
 };
 
 export const STREETS: readonly Street[] = ["preflop", "flop", "turn", "river"];

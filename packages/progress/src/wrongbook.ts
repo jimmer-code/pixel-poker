@@ -23,6 +23,8 @@ export function qualityOfGrade(grade: Grade): number {
       return 2;
     case "blunder":
       return 1;
+    case "ungraded":
+      return 4;
   }
 }
 

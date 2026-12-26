@@ -86,6 +86,8 @@ export function recordHandDecision(
   input: HandDecisionInput,
   ctx: EvalContext,
 ): ProgressState {
+  // 不评级的决策（off-tree 全下、经验兜底局面）不进掌握度和错题本。
+  if (input.grade === "ungraded") return state;
   const cfg = ctx.config;
   const s =
     input.evLossPotPct !== null

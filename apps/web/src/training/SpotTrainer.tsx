@@ -58,6 +58,7 @@ export const GRADE_COLOR: Record<Grade, string> = {
   ok: "var(--g-ok)",
   mistake: "var(--g-mistake)",
   blunder: "var(--g-blunder)",
+  ungraded: "var(--ivory-3)",
 };
 
 function summaryFrom(spots: readonly TrainingSpot[], results: readonly { spot: TrainingSpot; review: DecisionReview }[], skipped = 0): SpotSummary {

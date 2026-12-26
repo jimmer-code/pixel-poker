@@ -22,7 +22,7 @@ import { Counterfactual, EquityCurveChart, RangeTools, useEquityCurve } from "./
 import "./review.css";
 
 const GRADE_ZH: Record<Grade, string> = GRADE_TEXT;
-const GRADE_RANK: Record<Grade, number> = { best: 0, ok: 1, mistake: 2, blunder: 3 };
+const GRADE_RANK: Record<Grade, number> = { ungraded: 0, best: 0, ok: 1, mistake: 2, blunder: 3 };
 
 function gradeOf(d: ReplayDecision): Grade | null {
   if (!d.review) return null;
