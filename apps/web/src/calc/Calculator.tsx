@@ -14,21 +14,18 @@ import {
   requiredEquity,
 } from "./compute";
 import { tr } from "../i18n";
-
-type SlotArea = "hero" | "board" | "villain";
-interface SlotRef {
-  area: SlotArea;
-  idx: number;
-}
-
-type Slot = Card | null;
+import {
+  buildSlotOrder,
+  focusAfterBoardResize,
+  getSlotValue,
+  resolveCardPick,
+  sameSlot,
+  type Slot,
+  type SlotRef,
+} from "./slots";
 
 const pct = (x: number, d = 1): string => `${(x * 100).toFixed(d)}%`;
 const fmt = (x: number): string => (Math.round(x * 100) / 100).toString();
-
-function sameSlot(a: SlotRef | null, b: SlotRef): boolean {
-  return a !== null && a.area === b.area && a.idx === b.idx;
-}
 
 export function Calculator() {
   const [hero, setHero] = useState<Slot[]>([null, null]);
@@ -56,18 +53,9 @@ export function Calculator() {
   }, [hero, board, boardN, villain, oppMode]);
 
   // 自动补位顺序：hero → 公共牌 → 对手
-  const slotOrder = useMemo(() => {
-    const order: SlotRef[] = [
-      { area: "hero", idx: 0 },
-      { area: "hero", idx: 1 },
-    ];
-    for (let i = 0; i < boardN; i++) order.push({ area: "board", idx: i });
-    if (oppMode === "hand") order.push({ area: "villain", idx: 0 }, { area: "villain", idx: 1 });
-    return order;
-  }, [boardN, oppMode]);
+  const slotOrder = useMemo(() => buildSlotOrder(boardN, oppMode), [boardN, oppMode]);
 
-  const getSlot = (ref: SlotRef): Slot =>
-    ref.area === "hero" ? hero[ref.idx]! : ref.area === "board" ? board[ref.idx]! : villain[ref.idx]!;
+  const getSlot = (ref: SlotRef): Slot => getSlotValue({ hero, board, villain }, ref);
 
   const setSlot = (ref: SlotRef, c: Slot): void => {
     const set = ref.area === "hero" ? setHero : ref.area === "board" ? setBoard : setVillain;
@@ -78,15 +66,16 @@ export function Calculator() {
     });
   };
 
+  const onBoardCount = (n: number): void => {
+    if (n === boardN) return;
+    setBoardN(n);
+    setActive((cur) => focusAfterBoardResize(board, n, cur));
+  };
+
   const onPick = (c: Card): void => {
-    const target = slotOrder.some((s) => sameSlot(s, active)) ? active : (slotOrder[0] ?? active);
+    const { target, nextActive } = resolveCardPick({ hero, board, villain }, slotOrder, active);
     setSlot(target, c);
-    // 跳到下一个空位（getSlot 还是旧 state，要排除刚填的 target）；没有空位就停在原位
-    const nextEmpty = slotOrder.find((s) => {
-      if (s.area === target.area && s.idx === target.idx) return false;
-      return getSlot(s) === null;
-    });
-    setActive(nextEmpty ?? target);
+    setActive(nextActive);
   };
 
   const onSlotClick = (ref: SlotRef): void => {
@@ -186,7 +175,7 @@ export function Calculator() {
                 key={n}
                 type="button"
                 className={boardN === n ? "on" : ""}
-                onClick={() => setBoardN(n)}
+                onClick={() => onBoardCount(n)}
               >
                 {n === 0 ? tr("Preflop", "翻前") : tr(`${n} cards`, `${n} 张`)}
               </button>
