@@ -134,7 +134,12 @@
 }
 .pt-seat.is-hero .pt-ava { color: #1c160a; }
 /* 英文 "You" 三个字母：头像横向撑开成胶囊，小牌桌上 12px 下限也不裁字。 */
-.pt-seat.is-hero .pt-ava { width: auto; min-width: calc(var(--seatw) * 0.26); height: calc(var(--seatw) * 0.26); aspect-ratio: auto; padding-inline: 3px; border-radius: 999px; }
+.pt-seat.is-hero .pt-ava { width: auto; min-width: calc(var(--seatw) * 0.26); height: max(18px, calc(var(--seatw) * 0.26)); aspect-ratio: auto; padding-inline: 3px; border-radius: 999px; }
+/* 牌桌被压扁（手机教练抽屉展开）时座位太窄：风格角标是次要信息，先收起，动作标签回到正中。 */
+@container (max-height: 460px) {
+  .play-stage .pt-table:not(.pt-mini) .pt-stylemark { display: none; }
+  .play-stage .pt-seat .pt-act.has-mark { left: 50%; right: auto; translate: -50% 78%; }
+}
 .pt-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.12; }
 .pt-namerow { display: flex; align-items: center; gap: calc(var(--seatw) * 0.04); min-width: 0; }
 .pt-name { font-size: calc(var(--seatw) * 0.115); color: var(--ivory-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
