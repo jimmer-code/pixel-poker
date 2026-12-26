@@ -28,6 +28,10 @@ async function finishUntilNextHand(page: Parameters<typeof installHudStub>[0], f
 
 test("简明 HUD 展开推理链、数字公式、专业浮层和行动后点评", async ({ page }) => {
   await installHudStub(page);
+  // 专业模式是 Pro 功能：注入一个模拟授权（不走真实付费）。
+  await page.addInitScript(() => {
+    localStorage.setItem("pixel-poker.license", JSON.stringify({ key: "e2e", active: true, tier: "pro", planCode: "lifetime", expiresAt: null, emailMasked: null, checkedAt: Date.now() }));
+  });
   await page.setViewportSize({ width: 1280, height: 800 });
   await startTable(page);
 

@@ -76,7 +76,7 @@
 .pro-btn.is-ghost { background: transparent; color: var(--ivory-2); border: 1px solid var(--line); font-weight: 500; }
 .pro-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.pro-badge { flex: none; font: 700 11px/1 var(--font-num); letter-spacing: 0.12em; padding: 5px 8px; border-radius: 6px; background: var(--brass); color: var(--bg-0); }
+.pro-badge { flex: none; font: 700 12px/1 var(--font-num); letter-spacing: 0.12em; padding: 5px 8px; border-radius: 6px; background: var(--brass); color: var(--bg-0); }
 
 .pro-lock { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border: 1px dashed var(--brass-soft); border-radius: 14px; padding: 18px; background: rgba(198, 166, 107, 0.05); }
 .pro-lock-text { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ivory-3); }
