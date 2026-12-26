@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { LayoutMode } from "../../game/layout";
 import { PokerTable } from "../../table/PokerTable";
 import { ActionPad } from "../../table/ActionPad";
-import { betContextOfView, customChoice, legalChoices, placeholderChoices } from "../../table/choices";
+import { betContextOfView, buildChoices, customChoice, placeholderChoices } from "../../table/choices";
 import { frameFromGameView } from "../../table/frame";
 import type { OnlineClient } from "../net/client";
 import type { OnlineView } from "../net/types";
@@ -31,11 +31,11 @@ export function OnlineTableScreen({ view, client, layout, onLeave }: Props) {
   );
 
   const [amount, setAmount] = useState(0);
-  const ctx = betContextOfView(gameView);
+  const ctx = betContextOfView({ ...gameView, events: view.obs?.events });
   const choices = useMemo(
-    () => (ctx && gameView.waitingForHero ? legalChoices(ctx, gameView.street) : placeholderChoices()),
+    () => (ctx && gameView.waitingForHero ? buildChoices(ctx, gameView.street) : placeholderChoices()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [gameView.legal, gameView.waitingForHero, gameView.street],
+    [gameView.legal, gameView.waitingForHero, gameView.street, view.obs?.events],
   );
 
   if (!room) return null;

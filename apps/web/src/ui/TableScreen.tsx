@@ -6,7 +6,7 @@ import { SPEED_LABELS } from "../game/controller";
 import { useLayoutMode } from "./useLayoutMode";
 import { PokerTable } from "../table/PokerTable";
 import { ActionPad } from "../table/ActionPad";
-import { adviceChoices, betContextOfView as betContext, customChoice, legalChoices, placeholderChoices, type Choice } from "../table/choices";
+import { betContextOfView as betContext, buildChoices, customChoice, placeholderChoices, type Choice } from "../table/choices";
 import { frameFromGameView } from "../table/frame";
 import { signedBb } from "../table/format";
 import { Coach } from "../coach/Coach";
@@ -83,10 +83,9 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
   const ctx = view.waitingForHero ? betContext(view) : null;
   const liveChoices = useMemo(() => {
     if (!ctx) return [];
-    if (view.advice && view.coachObservation) return adviceChoices(view.advice, ctx);
-    return legalChoices(ctx, view.street);
+    return buildChoices(ctx, view.street, view.advice && view.coachObservation ? view.advice : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view.legal, view.advice, view.coachObservation, view.street, view.waitingForHero]);
+  }, [view.legal, view.events, view.advice, view.coachObservation, view.street, view.waitingForHero]);
 
   // 新的决策点（按 手号 + 事件数 区分）：清掉上一次的冻结按钮和 L2 揭晓状态
   const eventCount = view.events?.length ?? 0;
