@@ -163,10 +163,19 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
           const c = ctx ? customChoice(ctx, to) : null;
           if (c) choose(c);
         }}
-        footer={!side ? (
-          <button type="button" className="ap-chip" data-testid="hud-grip" onClick={() => setSheetOpen(true)} style={{ marginLeft: "auto" }}>
-            {review ? tr("Feedback ▴", "看点评 ▴") : tr("Coach ▴", "讲解 ▴")}
-          </button>
+        footer={view.heroOut || !side ? (
+          <>
+            {view.heroOut ? (
+              <button type="button" data-testid="skip-hand" onClick={() => controller.skipHand()}>
+                {tr("Skip to next hand", "跳到下一手")}
+              </button>
+            ) : null}
+            {!side ? (
+              <button type="button" className="ap-chip" data-testid="hud-grip" onClick={() => setSheetOpen(true)} style={{ marginLeft: "auto" }}>
+                {review ? tr("Feedback ▴", "看点评 ▴") : tr("Coach ▴", "讲解 ▴")}
+              </button>
+            ) : null}
+          </>
         ) : null}
       />
     );
