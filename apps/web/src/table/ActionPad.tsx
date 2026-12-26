@@ -200,9 +200,14 @@ export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disable
   );
 }
 
-/** 跟注的副标签「金额 · 需 xx%」：胜率那段单独包一层，窄屏时隐藏，免得和频率挤在一起。 */
+/** 下注/跟注副标签的第二段（金额 / 需要的胜率）单独包一层，窄屏隐藏。跟注的副标签「金额 · 需 xx%」：胜率那段单独包一层，窄屏时隐藏，免得和频率挤在一起。 */
 function detailParts(choice: Choice): ReactNode {
   if (!choice.detail) return " ";
+  if ((choice.kind === "bet" || choice.kind === "raise") && choice.detail.includes(NEED_SEP)) {
+    // 下注的「底池比例 · 金额」：窄屏只留比例，金额收起，免得被省略号截断。
+    const [pct, amount] = choice.detail.split(NEED_SEP);
+    return <>{pct}<span className="ap-need">{NEED_SEP}{amount}</span></>;
+  }
   if (choice.kind !== "call" || !choice.detail.includes(NEED_SEP)) return choice.detail;
   const [amount, need] = choice.detail.split(NEED_SEP);
   return <>{amount}<span className="ap-need" title={tr("Equity needed to call (pot odds)", "跟注需要的胜率（底池赔率）")}>{NEED_SEP}{need}</span></>;

@@ -87,7 +87,7 @@ export function AboutScreen({ onExit }: Props) {
               <h3>{tr("This project", "本项目")}</h3>
               <p>
                 {tr("Released under AGPL-3.0-only. The full third-party list is in the repository root at", "以 AGPL-3.0-only 发布。完整的第三方依赖清单见仓库根目录")}{" "}
-                <code>THIRD_PARTY_LICENSES.md</code>。
+                <code>THIRD_PARTY_LICENSES.md</code>{tr(".", "。")}
               </p>
             </article>
           </section>

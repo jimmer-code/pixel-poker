@@ -82,7 +82,7 @@ templates:
 
   # ---------- Post-action review (explainDecision) reason; numbers are {n:} segs ----------
   # With EV (dr.grade.*):
-  dr.grade.best: "Right play — EV loss is effectively zero ({n:evLossPotPct}, {n:evLossBb})."
+  dr.grade.best: "Right play — EV loss is effectively zero: {n:evLossPotPct}, {n:evLossBb}."
   dr.grade.mixed: "GTO mixes here, with {s:action} at {n:freqHero}: any mixed option grades best, just keep mixing instead of locking into one line."
   dr.grade.ok: "EV loss is {n:evLossPotPct} ({n:evLossBb}) — acceptable; GTO prefers {s:best} more often."
   dr.grade.mistake: "EV loss is {n:evLossPotPct} ({n:evLossBb}): the better play here is {s:best}."
