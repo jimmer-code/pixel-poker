@@ -48,4 +48,16 @@ describe("leakReport", () => {
     expect(rows[0]?.evLostBb).toBe(6.5);
     expect(rows[0]?.decisions).toBe(3);
   });
+
+  it("ungraded 决策不计入漏洞报告或决策数", () => {
+    const rows = leakReport(
+      [
+        log({ at: 100, street: "flop", conceptIds: ["flop", "flop.vs-cbet"], source: "L2", grade: "ungraded", evLossBb: null, evLossPotPct: null }),
+        log({ at: 100, street: "flop", conceptIds: ["flop", "flop.vs-cbet"], source: "L2", grade: "ok", evLossBb: 0.2, evLossPotPct: 1 }),
+      ],
+      { now: 100, windowDays: 1 },
+    );
+    expect(rows[0]?.decisions).toBe(1);
+    expect(rows[0]?.evLostBb).toBe(0);
+  });
 });

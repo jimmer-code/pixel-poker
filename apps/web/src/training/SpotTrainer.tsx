@@ -66,7 +66,7 @@ function summaryFrom(spots: readonly TrainingSpot[], results: readonly { spot: T
   const totalEvLossBb = results.reduce((sum, item) => sum + (item.review.evLossBb100?.value ?? 0) / 100, 0);
   const totalEvLossPotPct = results.reduce((sum, item) => sum + (item.review.evLossPotPct?.value ?? 0), 0);
   const worst = [...results]
-    .filter((item) => item.review.grade !== "best")
+    .filter((item) => item.review.grade !== "best" && item.review.grade !== "ungraded")
     .sort((a, b) => (b.review.evLossPotPct?.value ?? gradeRank(b.review.grade)) - (a.review.evLossPotPct?.value ?? gradeRank(a.review.grade)))
     .slice(0, 3)
     .map((item) => ({
@@ -260,7 +260,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
 
   const side = mode === "pc";
   const frame = play.frame ?? frameFromObservation(spot.obs);
-  const grade = review ? { grade: review.grade, lossBb: review.evLossBb100 ? review.evLossBb100.value / 100 : null, mixed: review.mixed } : null;
+  const grade = review ? { grade: review.grade, ungradedReason: review.ungradedReason, lossBb: review.evLossBb100 ? review.evLossBb100.value / 100 : null, mixed: review.mixed } : null;
   const coach = (
     <Coach
       explanation={review ? explanation : null}

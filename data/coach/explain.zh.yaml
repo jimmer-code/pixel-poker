@@ -91,6 +91,7 @@ templates:
   dr.grade.ok: "EV 损失是 {n:evLossPotPct}（{n:evLossBb100}），可接受；GTO 更常选 {s:best}。"
   dr.grade.mistake: "EV 损失是 {n:evLossPotPct}（{n:evLossBb100}）：这里更好的选择是 {s:best}。"
   dr.grade.blunder: "EV 损失有 {n:evLossPotPct}（{n:evLossBb100}）：{s:action} 在这里是大错，应该 {s:best}。"
+  dr.grade.offTree: "这个全下尺度远超解树里的最大下注，无法用近似尺度准确评级（未评级）。"
   # 无 EV（dr.{来源}.{best|mixed|low|zero}）：L1 翻前表 / L2-L3 未收敛(nc) / L4 启发式。
   dr.l1.best: "翻前范围表里 {s:action} 是标准打法（{n:freqHero}）。"
   dr.l1.mixed: "翻前表里这手牌是混合打法（{s:action} 占 {n:freqHero}），这么打没问题。"

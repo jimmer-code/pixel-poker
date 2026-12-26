@@ -59,10 +59,51 @@ interface MatchResult {
 }
 
 /**
+ * 离树全下判定阈值：策略树里没有 allin 节点时，玩家全下金额超过
+ * 「最大抽象下注/加注额 × 1.5」或「当前底池 × 2」任意一条，即视为远超解树尺度，
+ * 返回 grade: "ungraded"、ungradedReason: "off-tree"、EV 损失为 null，不冒充最大尺度评级。
+ * 小幅超推（两项都在阈值内）保持原有映射行为。
+ */
+export const OFF_TREE_ALLIN_MAX_SIZE_RATIO = 1.5;
+export const OFF_TREE_ALLIN_MAX_POT_RATIO = 2;
+
+function maxSizedBetTo(spot: SpotStrategy): number {
+  let maxTo = 0;
+  for (const s of spot.actions) {
+    if (s.action.kind !== "bet" && s.action.kind !== "raise") continue;
+    const t =
+      s.action.to ??
+      (s.action.potPct !== undefined && spot.pot > 0
+        ? s.action.potPct * spot.pot
+        : 0);
+    if (t > maxTo) maxTo = t;
+  }
+  return maxTo;
+}
+
+/**
+ * 判断玩家动作是否为「超出解树的全下」：
+ * - 玩家动作是 allin 且带明确 to；
+ * - 策略视图里没有 allin 动作，但有至少一个带尺度的 bet/raise 动作；
+ * - 全下额 > 最大尺度 × OFF_TREE_ALLIN_MAX_SIZE_RATIO，或 > 底池 × OFF_TREE_ALLIN_MAX_POT_RATIO。
+ */
+function isOffTreeAllIn(spot: SpotStrategy, pa: PlayerAction): boolean {
+  if (pa.kind !== "allin" || pa.to === undefined || pa.to <= 0) return false;
+  if (spot.actions.some((s) => s.action.kind === "allin")) return false;
+  const maxTo = maxSizedBetTo(spot);
+  if (maxTo <= 0) return false;
+  return (
+    pa.to > maxTo * OFF_TREE_ALLIN_MAX_SIZE_RATIO ||
+    (spot.pot > 0 && pa.to > spot.pot * OFF_TREE_ALLIN_MAX_POT_RATIO)
+  );
+}
+
+/**
  * 把玩家动作对到 spot.actions 里的条目。
  * - fold/check/call：按 kind 精确匹配；
  * - bet/raise/allin：先按 to / potPct 精确匹配；匹配不上时把实际尺度
  *   （to/pot）伪谐波映射到该节点的全部尺度动作（含 allin）上。
+ * - 远超解树尺度的全下（无 allin 节点且超过阈值）返回空 stats，不映射到最大下注。
  * 返回空 stats 表示这个动作不在策略视图里（freq 视为 0）。
  */
 export function matchPlayerAction(spot: SpotStrategy, pa: PlayerAction): MatchResult {
@@ -72,6 +113,10 @@ export function matchPlayerAction(spot: SpotStrategy, pa: PlayerAction): MatchRe
   if (pa.kind === "fold" || pa.kind === "check" || pa.kind === "call") {
     const hit = spot.actions.filter((s) => s.action.kind === pa.kind);
     return { stats: hit, weights: hit.map(() => 1), note: null };
+  }
+
+  if (isOffTreeAllIn(spot, pa)) {
+    return { stats: [], weights: [], note: null };
   }
 
   // 尺度动作的映射域：bet → bet+allin；raise → raise+allin；
@@ -153,6 +198,28 @@ function blended(stat: { stats: ActionStat[]; weights: number[] }, pick: (s: Act
  *   频率 = 0（含动作不在视图里）→ l1.zeroFreqGrade。
  */
 export function grade(spot: SpotStrategy, playerAction: PlayerAction, cfg: GradingConfig): GradeResult {
+  if (isOffTreeAllIn(spot, playerAction)) {
+    const params: Record<string, string | number> = {
+      action: actionLabel({ kind: playerAction.kind, to: playerAction.to }),
+      freq: 0,
+    };
+    const bestStat = spot.actions.reduce<ActionStat | null>(
+      (best, s) => (best === null || (s.ev ?? -Infinity) > (best.ev ?? -Infinity) ? s : best),
+      null,
+    );
+    if (bestStat) params.best = actionLabel(bestStat.action);
+    return {
+      evLossPotPct: null,
+      evLossBb: null,
+      grade: "ungraded",
+      ungradedReason: "off-tree",
+      mixed: false,
+      reasonKey: "grade.offTree",
+      params,
+      notes: [...spot.approximations],
+    };
+  }
+
   const match = matchPlayerAction(spot, playerAction);
   const freq = blended(match, (s) => s.freq) ?? 0;
   const playerEv = blended(match, (s) => s.ev);

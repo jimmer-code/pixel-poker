@@ -884,10 +884,13 @@ export function explainDecision(
   const data = getExplainData();
   const grading = opts.grading ?? data.grading;
   const spot = advice.spot;
-  const pa: PlayerAction = {
-    kind: action.type,
-    ...(action.type === "bet" || action.type === "raise" ? { to: action.to } : {}),
-  };
+  const pa: PlayerAction = (() => {
+    if (action.type !== "bet" && action.type !== "raise") return { kind: action.type };
+    const me = obs.seats.find((s) => s.seat === obs.seat);
+    const maxTo = obs.legal?.betRange?.max ?? (me ? me.committedThisStreet + me.stack : undefined);
+    const isAllIn = maxTo !== undefined && action.to >= maxTo;
+    return { kind: isAllIn ? "allin" : action.type, to: action.to };
+  })();
   const gr = grade(spot, pa, grading);
   const match = matchPlayerAction(spot, pa);
   const heroFreq = match.stats.reduce((s, x, i) => s + x.freq * (match.weights[i] ?? 0), 0);
@@ -956,6 +959,7 @@ export function explainDecision(
 
   return {
     grade: gr.grade,
+    ...(gr.ungradedReason ? { ungradedReason: gr.ungradedReason } : {}),
     mixed: inMix,
     heroAction: {
       kind,

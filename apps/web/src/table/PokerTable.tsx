@@ -1,7 +1,7 @@
 // 牌桌组件（PLAN 10.1 牌桌优先）：把 TableFrame 画成一张真实的牌桌。
 // hero 永远坐在正下方；位置由庄家按钮、盲注筹码和印在台呢上的位置名表达，不写说明文字。
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
-import type { Grade } from "@pp/coach";
+import type { Grade, UngradedReason } from "@pp/coach";
 import type { SeatIndex } from "@pp/engine";
 import { Card } from "./Card";
 import { fmtBb } from "./format";
@@ -23,6 +23,8 @@ export type TableShape = "wide" | "tall";
 
 export interface TableGrade {
   grade: Grade;
+  /** grade 为 "ungraded" 时的原因（off-tree / heuristic）。 */
+  ungradedReason?: UngradedReason;
   /** 每手 EV 损失（bb）；null = 没有 EV（翻前表 / L4）。 */
   lossBb?: number | null;
   mixed?: boolean;
@@ -61,6 +63,12 @@ export const GRADE_TEXT: Record<Grade, string> = {
   blunder: tr("Blunder", "大错"),
   ungraded: tr("Not graded", "未评级"),
 };
+export function gradeLabel(grade: Grade, ungradedReason?: UngradedReason): string {
+  if (grade === "ungraded" && ungradedReason === "off-tree") {
+    return tr("Not graded (off-tree)", "未评级（超出解树）");
+  }
+  return GRADE_TEXT[grade];
+}
 export const ACT_TEXT: Record<SeatAct, string> = {
   fold: tr("Fold", "弃牌"),
   check: tr("Check", "过牌"),
@@ -200,10 +208,10 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
     if (isHero && grade && !mini) {
       const gx = shape === "wide" ? a[0] + 15 : a[0] + 31;
       const gy = shape === "wide" ? a[1] - 7 : a[1] - 6;
-      const loss = grade.lossBb != null && grade.lossBb > 0.005 && !grade.mixed ? ` −${grade.lossBb < 0.1 ? grade.lossBb.toFixed(2) : grade.lossBb.toFixed(1)}bb` : "";
+      const loss = grade.grade !== "ungraded" && grade.lossBb != null && grade.lossBb > 0.005 && !grade.mixed ? ` −${grade.lossBb < 0.1 ? grade.lossBb.toFixed(2) : grade.lossBb.toFixed(1)}bb` : "";
       items.push(
         <span key="grade" className={`pt-abs pt-grade g-${grade.grade}`} style={pos(gx, gy)} data-testid="table-grade" data-grade={grade.grade}>
-          {grade.mixed && grade.grade === "best" ? tr("Mixed · ", "混合 · ") : ""}{GRADE_TEXT[grade.grade]}{loss}
+          {grade.mixed && grade.grade === "best" ? tr("Mixed · ", "混合 · ") : ""}{gradeLabel(grade.grade, grade.ungradedReason)}{loss}
         </span>,
       );
     }

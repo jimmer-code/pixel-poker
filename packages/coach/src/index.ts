@@ -10,6 +10,7 @@ export type {
   SpotStrategy,
   StrategyActionView,
   StrategySource,
+  UngradedReason,
 } from "./types";
 
 export { abstractSizesOf, mapBetSize, type SizeMapping } from "./sizemap";
@@ -27,6 +28,8 @@ export {
   grade,
   hasEv,
   matchPlayerAction,
+  OFF_TREE_ALLIN_MAX_POT_RATIO,
+  OFF_TREE_ALLIN_MAX_SIZE_RATIO,
   type GradingConfig,
 } from "./grade";
 
