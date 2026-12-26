@@ -5,7 +5,8 @@
 import type { Card } from "@pp/evaluator";
 import { handClassOf, type HandClass } from "@pp/evaluator";
 import type { NodeStrategy } from "@pp/solver";
-import { getPreflopTable, type PreflopSpot } from "@pp/strategy";
+import { getPreflopTable, isPreflopCellSuspect, type PreflopSpot } from "@pp/strategy";
+import { tr } from "@pp/i18n";
 import type { ActionStat, SpotStrategy, StrategyActionView, StrategySource } from "./types";
 
 /** 构造 SpotStrategy 必需的局面上下文。 */
@@ -61,7 +62,11 @@ export function spotFromPreflop(
     table.raiseSizeBb !== undefined ? { to: Math.round(table.raiseSizeBb * ctx.bigBlind) } : {},
   );
   push("allin", freqs.allin ?? 0);
-  return spotFromActions("L1", actions, ctx);
+  const disputed = isPreflopCellSuspect(spot, hc);
+  const sp = spotFromActions("L1", actions, ctx, {
+    approximations: disputed ? [tr("Table data disputed", "翻前表数据有争议")] : [],
+  });
+  return disputed ? { ...sp, disputed: true } : sp;
 }
 
 /**

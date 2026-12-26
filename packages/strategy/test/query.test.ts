@@ -11,7 +11,13 @@ import {
   type SeatIndex,
   type TableState,
 } from "@pp/engine";
-import { classifyPreflopSpot, positionOf, rangeOf } from "../src/index";
+import {
+  classifyPreflopSpot,
+  isPreflopCellSuspect,
+  positionOf,
+  preflopTableStem,
+  rangeOf,
+} from "../src/index";
 
 describe("positionOf", () => {
   it("6 人桌", () => {
@@ -244,5 +250,27 @@ describe("classifyPreflopSpot", () => {
     const obs = observe(s, BTN);
     expect(obs.street).toBe("flop");
     expect(classifyPreflopSpot(obs)).toBeNull();
+  });
+});
+
+describe("preflopTableStem / isPreflopCellSuspect", () => {
+  it("stem 映射覆盖全部 5 类局面及 vs-4bet 全下线", () => {
+    expect(preflopTableStem({ kind: "rfi", hero: "BTN" })).toBe("rfi-BTN");
+    expect(preflopTableStem({ kind: "vs-rfi", hero: "BB", opener: "BTN" })).toBe("vs-rfi-BB-vs-BTN");
+    expect(preflopTableStem({ kind: "vs-3bet", hero: "CO", threeBettor: "BTN" })).toBe("vs-3bet-CO-vs-BTN");
+    expect(preflopTableStem({ kind: "vs-4bet", hero: "BB", fourBettor: "BTN" })).toBe("vs-4bet-BB-vs-BTN");
+    expect(preflopTableStem({ kind: "vs-4bet", hero: "BB", fourBettor: "BTN", facing: "allin" })).toBe("vs-4bet-allin-BB-vs-BTN");
+    expect(preflopTableStem({ kind: "vs-5bet", hero: "UTG", fiveBettor: "CO" })).toBe("vs-5bet-UTG-vs-CO");
+  });
+
+  it("识别 suspect.json 里的争议格，非争议格返回 false", () => {
+    expect(isPreflopCellSuspect({ kind: "rfi", hero: "BTN" }, "76s")).toBe(true);
+    expect(isPreflopCellSuspect({ kind: "rfi", hero: "BTN" }, "65s")).toBe(true);
+    expect(isPreflopCellSuspect({ kind: "rfi", hero: "BTN" }, "54s")).toBe(true);
+    expect(isPreflopCellSuspect({ kind: "rfi", hero: "CO" }, "98s")).toBe(true);
+    expect(isPreflopCellSuspect({ kind: "rfi", hero: "UTG" }, "T9s")).toBe(true);
+    expect(isPreflopCellSuspect({ kind: "rfi", hero: "BTN" }, "72o")).toBe(false);
+    expect(isPreflopCellSuspect({ kind: "rfi", hero: "BTN" }, "AA")).toBe(false);
+    expect(isPreflopCellSuspect({ kind: "vs-rfi", hero: "BB", opener: "BTN" }, "76s")).toBe(false);
   });
 });

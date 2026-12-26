@@ -1,0 +1,127 @@
+{
+  "meta": {
+    "status": "approximate-reference-not-a-solve",
+    "game": "6max-cash-100bb-norake",
+    "metric": "open = P(raise + call) = 1 - P(fold); omitted hand classes default to 0",
+    "basis": "Consensus of widely published mainstream 100bb 6-max low/no-rake (ChipEV) GTO RFI charts (GTO Wizard / Upswing Poker / RangeConverter / Simple Preflop Holdem style).",
+    "disclaimer": "This file is a coarse approximate reference rounded to 0.25 increments for cross-checking Leakproof Preflop Ranges v1.0.0. It is NOT a solver output and should NOT be used to generate strategies.",
+    "notes": [
+      "No-rake (ChipEV) 100bb 6-max opens suited connectors, low suited gappers, and low pocket pairs noticeably wider than high-rake NL500 charts.",
+      "SB in full no-rake 6-max trees commonly mixes raise and limp against BB; Leakproof rfi-SB uses a 3bb raise-only tree, so SB is compared on total VPIP (open = 1 - fold) against a raise-only-equivalent ~43% baseline.",
+      "UTG/HJ/CO/BTN raise-size differences (2bb vs 2.5bb) can shift borderline cells by 0.25-0.50; the crosscheck threshold is strictly |diff| > 0.50 to focus on major structural disagreements."
+    ]
+  },
+  "positions": {
+    "UTG": {
+      "targetVpipRangePct": [16, 20],
+      "raiseSizeNote": "Mainstream 2bb-2.5bb RFI, no rake",
+      "open": {
+        "AA": 1, "KK": 1, "QQ": 1, "JJ": 1, "TT": 1, "99": 1, "88": 1, "77": 1, "66": 1,
+        "55": 0.75, "44": 0.5, "33": 0.25, "22": 0.25,
+        "AKs": 1, "AQs": 1, "AJs": 1, "ATs": 1, "A9s": 1, "A8s": 1, "A7s": 1, "A6s": 1, "A5s": 1, "A4s": 1, "A3s": 1, "A2s": 1,
+        "KQs": 1, "KJs": 1, "KTs": 1, "K9s": 1, "K8s": 1, "K7s": 0.5, "K6s": 0.5, "K5s": 0.25,
+        "QJs": 1, "QTs": 1, "Q9s": 1, "Q8s": 0.25,
+        "JTs": 1, "J9s": 1,
+        "T9s": 1,
+        "98s": 0.5,
+        "87s": 0.25,
+        "76s": 0.25,
+        "AKo": 1, "AQo": 1, "AJo": 1, "ATo": 1,
+        "KQo": 1, "KJo": 1, "KTo": 0.5,
+        "QJo": 0.5
+      }
+    },
+    "HJ": {
+      "targetVpipRangePct": [21, 25],
+      "raiseSizeNote": "Mainstream 2bb-2.5bb RFI, no rake",
+      "open": {
+        "AA": 1, "KK": 1, "QQ": 1, "JJ": 1, "TT": 1, "99": 1, "88": 1, "77": 1, "66": 1, "55": 1,
+        "44": 0.75, "33": 0.5, "22": 0.5,
+        "AKs": 1, "AQs": 1, "AJs": 1, "ATs": 1, "A9s": 1, "A8s": 1, "A7s": 1, "A6s": 1, "A5s": 1, "A4s": 1, "A3s": 1, "A2s": 1,
+        "KQs": 1, "KJs": 1, "KTs": 1, "K9s": 1, "K8s": 1, "K7s": 1, "K6s": 1, "K5s": 1, "K4s": 0.5, "K3s": 0.25,
+        "QJs": 1, "QTs": 1, "Q9s": 1, "Q8s": 1, "Q7s": 0.25,
+        "JTs": 1, "J9s": 1, "J8s": 0.25,
+        "T9s": 1, "T8s": 0.5,
+        "98s": 1,
+        "87s": 0.75,
+        "76s": 0.5,
+        "65s": 0.5,
+        "54s": 0.5,
+        "AKo": 1, "AQo": 1, "AJo": 1, "ATo": 1, "A9o": 0.25,
+        "KQo": 1, "KJo": 1, "KTo": 1,
+        "QJo": 1, "QTo": 0.5
+      }
+    },
+    "CO": {
+      "targetVpipRangePct": [28, 33],
+      "raiseSizeNote": "Mainstream 2.3bb-2.5bb RFI, no rake",
+      "open": {
+        "AA": 1, "KK": 1, "QQ": 1, "JJ": 1, "TT": 1, "99": 1, "88": 1, "77": 1, "66": 1, "55": 1, "44": 1, "33": 1, "22": 0.75,
+        "AKs": 1, "AQs": 1, "AJs": 1, "ATs": 1, "A9s": 1, "A8s": 1, "A7s": 1, "A6s": 1, "A5s": 1, "A4s": 1, "A3s": 1, "A2s": 1,
+        "KQs": 1, "KJs": 1, "KTs": 1, "K9s": 1, "K8s": 1, "K7s": 1, "K6s": 1, "K5s": 1, "K4s": 1, "K3s": 1, "K2s": 1,
+        "QJs": 1, "QTs": 1, "Q9s": 1, "Q8s": 1, "Q7s": 1, "Q6s": 1, "Q5s": 0.5, "Q4s": 0.5, "Q3s": 0.25, "Q2s": 0.25,
+        "JTs": 1, "J9s": 1, "J8s": 1, "J7s": 1, "J6s": 0.25,
+        "T9s": 1, "T8s": 1, "T7s": 0.5,
+        "98s": 1, "97s": 0.5,
+        "87s": 1, "86s": 0.25,
+        "76s": 1,
+        "65s": 0.75,
+        "54s": 0.75,
+        "43s": 0.25,
+        "AKo": 1, "AQo": 1, "AJo": 1, "ATo": 1, "A9o": 1, "A8o": 1, "A5o": 0.5, "A4o": 0.25,
+        "KQo": 1, "KJo": 1, "KTo": 1, "K9o": 0.75,
+        "QJo": 1, "QTo": 1,
+        "JTo": 1
+      }
+    },
+    "BTN": {
+      "targetVpipRangePct": [43, 50],
+      "raiseSizeNote": "Mainstream 2.5bb RFI, no rake",
+      "open": {
+        "AA": 1, "KK": 1, "QQ": 1, "JJ": 1, "TT": 1, "99": 1, "88": 1, "77": 1, "66": 1, "55": 1, "44": 1, "33": 1, "22": 1,
+        "AKs": 1, "AQs": 1, "AJs": 1, "ATs": 1, "A9s": 1, "A8s": 1, "A7s": 1, "A6s": 1, "A5s": 1, "A4s": 1, "A3s": 1, "A2s": 1,
+        "KQs": 1, "KJs": 1, "KTs": 1, "K9s": 1, "K8s": 1, "K7s": 1, "K6s": 1, "K5s": 1, "K4s": 1, "K3s": 1, "K2s": 1,
+        "QJs": 1, "QTs": 1, "Q9s": 1, "Q8s": 1, "Q7s": 1, "Q6s": 1, "Q5s": 1, "Q4s": 1, "Q3s": 1, "Q2s": 1,
+        "JTs": 1, "J9s": 1, "J8s": 1, "J7s": 1, "J6s": 1, "J5s": 1, "J4s": 1, "J3s": 1, "J2s": 0.75,
+        "T9s": 1, "T8s": 1, "T7s": 1, "T6s": 1, "T5s": 0.75, "T4s": 0.5,
+        "98s": 1, "97s": 1, "96s": 1, "95s": 0.75,
+        "87s": 1, "86s": 1, "85s": 1, "84s": 0.25,
+        "76s": 1, "75s": 1, "74s": 0.75,
+        "65s": 1, "64s": 1, "63s": 0.25,
+        "54s": 1, "53s": 0.75,
+        "43s": 0.5,
+        "AKo": 1, "AQo": 1, "AJo": 1, "ATo": 1, "A9o": 1, "A8o": 1, "A7o": 1, "A6o": 1, "A5o": 1, "A4o": 1, "A3o": 1, "A2o": 1,
+        "KQo": 1, "KJo": 1, "KTo": 1, "K9o": 1, "K8o": 1, "K7o": 0.75, "K6o": 0.5, "K5o": 0.25,
+        "QJo": 1, "QTo": 1, "Q9o": 1, "Q8o": 0.75, "Q7o": 0.25,
+        "JTo": 1, "J9o": 1, "J8o": 0.75,
+        "T9o": 1, "T8o": 0.75,
+        "98o": 0.5,
+        "87o": 0.25
+      }
+    },
+    "SB": {
+      "targetVpipRangePct": [40, 46],
+      "raiseSizeNote": "Raise-only-equivalent baseline vs Leakproof 3bb raise-only SB; full no-rake GTO SB mixes raise and limp",
+      "open": {
+        "AA": 1, "KK": 1, "QQ": 1, "JJ": 1, "TT": 1, "99": 1, "88": 1, "77": 1, "66": 1, "55": 1, "44": 1, "33": 1, "22": 1,
+        "AKs": 1, "AQs": 1, "AJs": 1, "ATs": 1, "A9s": 1, "A8s": 1, "A7s": 1, "A6s": 1, "A5s": 1, "A4s": 1, "A3s": 1, "A2s": 1,
+        "KQs": 1, "KJs": 1, "KTs": 1, "K9s": 1, "K8s": 1, "K7s": 1, "K6s": 1, "K5s": 1, "K4s": 1, "K3s": 1, "K2s": 1,
+        "QJs": 1, "QTs": 1, "Q9s": 1, "Q8s": 1, "Q7s": 1, "Q6s": 1, "Q5s": 1, "Q4s": 1, "Q3s": 1, "Q2s": 1,
+        "JTs": 1, "J9s": 1, "J8s": 1, "J7s": 1, "J6s": 1, "J5s": 1, "J4s": 1, "J3s": 1, "J2s": 0.25,
+        "T9s": 1, "T8s": 1, "T7s": 1, "T6s": 1, "T5s": 0.25,
+        "98s": 1, "97s": 1, "96s": 1, "95s": 0.25,
+        "87s": 1, "86s": 1, "85s": 0.75,
+        "76s": 1, "75s": 1, "74s": 0.25,
+        "65s": 1, "64s": 0.75,
+        "54s": 1, "53s": 0.5,
+        "43s": 0.25,
+        "AKo": 1, "AQo": 1, "AJo": 1, "ATo": 1, "A9o": 1, "A8o": 1, "A7o": 1, "A6o": 1, "A5o": 1, "A4o": 1, "A3o": 1, "A2o": 1,
+        "KQo": 1, "KJo": 1, "KTo": 1, "K9o": 1, "K8o": 1, "K7o": 1, "K6o": 0.75, "K5o": 0.25,
+        "QJo": 1, "QTo": 1, "Q9o": 1, "Q8o": 0.75,
+        "JTo": 1, "J9o": 1, "J8o": 0.5,
+        "T9o": 1, "T8o": 0.25,
+        "98o": 0.25
+      }
+    }
+  }
+}
