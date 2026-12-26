@@ -12,6 +12,8 @@ export {
   positionOf,
   classifyPreflopSpot,
   isSyntheticPreflopTable,
+  preflopTableStem,
+  isPreflopCellSuspect,
   VS_4BET_ALLIN_MIN_EFFECTIVE_RATIO,
 } from "./preflop/query";
 export * from "./formulas";

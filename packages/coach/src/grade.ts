@@ -3,6 +3,7 @@
 // - 混合策略：频率 ≥ 混合阈值（默认 10%）的动作都算「最佳」。
 // - 阈值写在 data/coach/grading.yaml，代码读配置（本文件只负责消费 GradingConfig）。
 // - L1 局面没有 EV：按频率评级（规则见 GradingConfig.l1 与下方注释）。
+import { tr } from "@pp/i18n";
 import { abstractSizesOf, mapBetSize } from "./sizemap";
 import type {
   ActionStat,
@@ -171,15 +172,25 @@ export function grade(spot: SpotStrategy, playerAction: PlayerAction, cfg: Gradi
   );
   if (bestStat) params.best = actionLabel(bestStat.action);
 
-  const finish = (g: Grade, reasonKey: string): GradeResult => ({
-    evLossPotPct: null,
-    evLossBb: null,
-    grade: g,
-    mixed,
-    reasonKey,
-    params,
-    notes,
-  });
+  const finalize = (res: GradeResult): GradeResult => {
+    if (!spot.disputed) return res;
+    const capped: Grade =
+      res.grade === "mistake" || res.grade === "blunder" ? "ok" : res.grade;
+    const note = tr("Table data disputed", "翻前表数据有争议");
+    const nextNotes = res.notes.includes(note) ? res.notes : [...res.notes, note];
+    return { ...res, grade: capped, disputed: true, notes: nextNotes };
+  };
+
+  const finish = (g: Grade, reasonKey: string): GradeResult =>
+    finalize({
+      evLossPotPct: null,
+      evLossBb: null,
+      grade: g,
+      mixed,
+      reasonKey,
+      params,
+      notes,
+    });
 
   // —— 无 EV：按频率评级 ——
   if (l1Mode) {
@@ -208,7 +219,7 @@ export function grade(spot: SpotStrategy, playerAction: PlayerAction, cfg: Gradi
   // 混合策略：玩家动作精确落在混合里（单匹配、频率 ≥ 阈值、该点本身是混合）→ best。
   // 伪谐波映射出来的双动作不走这条：玩家选的是两个尺度之间的值，EV 损失按混合 EV 如实评。
   if (mixed && match.stats.length === 1 && freq >= cfg.mixedMinFreq) {
-    return { evLossPotPct, evLossBb, grade: "best", mixed, reasonKey: "grade.mixed", params, notes };
+    return finalize({ evLossPotPct, evLossBb, grade: "best", mixed, reasonKey: "grade.mixed", params, notes });
   }
 
   let g: Grade;
@@ -226,5 +237,5 @@ export function grade(spot: SpotStrategy, playerAction: PlayerAction, cfg: Gradi
     g = "blunder";
     key = "grade.blunder";
   }
-  return { evLossPotPct, evLossBb, grade: g, mixed, reasonKey: key, params, notes };
+  return finalize({ evLossPotPct, evLossBb, grade: g, mixed, reasonKey: key, params, notes });
 }

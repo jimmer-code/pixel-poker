@@ -1,5 +1,6 @@
 // EV 损失与评级（PLAN 7.4 / 6.1B）：阈值、混合策略、L1 频率规则、尺度映射混合 EV。
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setLocale } from "@pp/i18n";
 import {
   grade,
   spotFromActions,
@@ -158,5 +159,55 @@ describe("grade：L1 翻前表（无 EV 按频率评级）", () => {
     const r = grade(s, { kind: "call" }, CFG);
     expect(r.grade).toBe("ok");
     expect(r.reasonKey).toBe("l1.freq.low");
+  });
+
+  describe("争议格（suspect.json）", () => {
+    afterEach(() => {
+      setLocale("zh");
+    });
+
+    it("BTN RFI 76s（争议格）：偏离动作从 mistake 封顶到 ok，并标 disputed", () => {
+      const s = spotFromPreflop({ kind: "rfi", hero: "BTN" }, "76s", pctx)!;
+      expect(s.disputed).toBe(true);
+      const r = grade(s, { kind: "raise", to: 25 }, CFG);
+      expect(r.grade).toBe("ok");
+      expect(r.disputed).toBe(true);
+      expect(r.reasonKey).toBe("l1.freq.zero");
+      expect(r.notes).toContain("翻前表数据有争议");
+    });
+
+    it("英文 locale 下争议格 note 输出 Table data disputed", () => {
+      setLocale("en");
+      const s = spotFromPreflop({ kind: "rfi", hero: "BTN" }, "76s", pctx)!;
+      const r = grade(s, { kind: "allin", to: 1000 }, CFG);
+      expect(r.grade).toBe("ok");
+      expect(r.disputed).toBe(true);
+      expect(r.notes).toContain("Table data disputed");
+    });
+
+    it("争议格里选 best 动作仍保持 best（只封顶 mistake/blunder）", () => {
+      const s = spotFromPreflop({ kind: "rfi", hero: "BTN" }, "76s", pctx)!;
+      const r = grade(s, { kind: "fold" }, CFG);
+      expect(r.grade).toBe("best");
+      expect(r.disputed).toBe(true);
+      expect(r.notes).toContain("翻前表数据有争议");
+    });
+
+    it("带 EV 且标 disputed 的局面：blunder 同样封顶到 ok", () => {
+      const s: SpotStrategy = { ...evSpot(), disputed: true };
+      const r = grade(s, { kind: "check" }, CFG);
+      expect(r.grade).toBe("ok");
+      expect(r.disputed).toBe(true);
+      expect(r.notes).toContain("翻前表数据有争议");
+    });
+
+    it("非争议格（BTN RFI 72o）：保持 mistake 且不标 disputed", () => {
+      const s = spotFromPreflop({ kind: "rfi", hero: "BTN" }, "72o", pctx)!;
+      expect(s.disputed).toBeUndefined();
+      const r = grade(s, { kind: "raise", to: 25 }, CFG);
+      expect(r.grade).toBe("mistake");
+      expect(r.disputed).toBeUndefined();
+      expect(r.notes).toEqual([]);
+    });
   });
 });

@@ -2,6 +2,7 @@
 import { combosOf, type HandClass, type WeightedCombo } from "@pp/evaluator";
 import type { Observation, SeatIndex } from "@pp/engine";
 import { PREFLOP_TABLES, PREFLOP_TABLES_ALL } from "./tables";
+import suspectData from "../../../../data/preflop/crosscheck/suspect.json";
 import type {
   ActionFrequencies,
   Position6,
@@ -64,6 +65,34 @@ for (const [key, t] of SYNTH_VS4BET_ALLIN) TABLE_INDEX.set(key, t);
 /** 该表是否是查询层合成的兜底表（上游没有这条 line，用近似规则生成）。 */
 export function isSyntheticPreflopTable(t: PreflopTable): boolean {
   return t.synthetic === true;
+}
+
+const SUSPECT_CELLS = new Map<string, ReadonlySet<string>>(
+  Object.entries(suspectData as Record<string, string[]>).map(([stem, hands]) => [
+    stem,
+    new Set(hands),
+  ]),
+);
+
+/** PreflopSpot 对应的 data/preflop/6max-100bb/<stem>.json 文件名主干。 */
+export function preflopTableStem(spot: PreflopSpot): string {
+  switch (spot.kind) {
+    case "rfi":
+      return `rfi-${spot.hero}`;
+    case "vs-rfi":
+      return `vs-rfi-${spot.hero}-vs-${spot.opener}`;
+    case "vs-3bet":
+      return `vs-3bet-${spot.hero}-vs-${spot.threeBettor}`;
+    case "vs-4bet":
+      return `${spot.facing === "allin" ? "vs-4bet-allin" : "vs-4bet"}-${spot.hero}-vs-${spot.fourBettor}`;
+    case "vs-5bet":
+      return `vs-5bet-${spot.hero}-vs-${spot.fiveBettor}`;
+  }
+}
+
+/** 该局面下某手牌是否被交叉校验标为争议格（data/preflop/crosscheck/suspect.json）。 */
+export function isPreflopCellSuspect(spot: PreflopSpot, hc: HandClass): boolean {
+  return SUSPECT_CELLS.get(preflopTableStem(spot))?.has(hc) ?? false;
 }
 
 /**

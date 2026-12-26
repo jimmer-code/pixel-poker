@@ -49,6 +49,8 @@ export interface SpotStrategy {
   pot: number;
   /** 大盲注（整数筹码）；evLossBb 换算用。 */
   bigBlind: number;
+  /** 翻前表该格与主流解冲突（suspect.json）；评级时上限为 "ok" 并透传到 GradeResult.disputed。 */
+  disputed?: boolean;
 }
 
 /** 玩家实际采取的动作（engine Action 的宽松版：kind + to）。 */
