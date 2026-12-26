@@ -1,0 +1,35 @@
+# One-line reason templates (English twin of reasons.zh.yaml; PLAN 6.1B).
+# Same keys and {placeholders} as reasons.zh.yaml.
+templates:
+  # —— Grading (with EV) ——
+  grade.best: "This is the right play — EV loss is about {lossPct}% of the pot ({lossBb}bb), effectively zero."
+  grade.mixed: "GTO mixes here, with {action} at {freq}%: any mixed option grades best, just keep mixing instead of locking into one line."
+  grade.ok: "EV loss is about {lossPct}% of the pot ({lossBb}bb) — acceptable; GTO prefers {best} more often."
+  grade.mistake: "EV loss is about {lossPct}% of the pot ({lossBb}bb): the better play here is {best}."
+  grade.blunder: "EV loss is {lossPct}% of the pot ({lossBb}bb): {action} is a blunder here — you should {best}."
+  grade.offTree: "This all-in size is far larger than the biggest bet in the solver tree, so it cannot be graded accurately by approximation."
+  # —— Grading (L1 preflop chart, no EV — by frequency) ——
+  l1.freq.best: "In the preflop chart, {action} is the standard play ({freq}% frequency)."
+  l1.freq.mixed: "This hand mixes in the preflop chart ({action} at {freq}%), so this play is fine."
+  l1.freq.low: "In the preflop chart, {action} is only {freq}%: a low-frequency option; {best} is more standard."
+  l1.freq.zero: "The preflop range never chooses {action} (0% frequency); the standard play is {best}."
+  # —— Size mapping ——
+  size.mapped: "Your bet size isn't in the abstract tree, so it was approximated with {sizes}."
+  # —— Concepts / reasoning chain ——
+  range.advantage: "Your overall range is stronger than your opponent's on this board (range advantage), so GTO leans toward frequent small bets."
+  nut.advantage: "You hold the nut advantage on this board (more of the strongest hands), so GTO leans toward larger bet sizes."
+  mdf.call: "Facing this bet, your MDF is about {mdf}%: over-folding gets exploited by relentless bluffs, so continue defending."
+  potodds.enough: "Calling {call} to win a {pot} pot needs {need}% equity; you have about {equity}%, so the call is profitable."
+  potodds.short: "You need {need}% equity to call, but you only have about {equity}% — fold."
+  multiway.bluff-down: "In a multiway pot someone is far more likely to have a hand, so cut back sharply on bluffs."
+  multiway.value-up: "The value-betting bar rises in multiway pots: you get called more often, so only bet strong hands for value."
+  spr.low: "SPR is only {spr}: one-pair hands want to get it in or fold rather than slowplay."
+  river.bluffcatch: "Your hand only beats bluffs; to call, decide whether your opponent bluffs here often enough."
+  texture.dry: "Dry, disconnected board: c-bet frequently for a small size."
+  texture.wet: "Wet board full of draws: bet less often, and use a larger size when you do."
+  monotone.caution: "Monotone board: without a flush you can easily be drawing thin or dead, so bet more cautiously."
+  thin.value: "Strong enough on the river to bet for value, though not the nuts — go for a medium thin-value bet."
+  value.raise: "With about {equity}% equity you're very strong: mix in raises alongside calls to maximize value."
+  giveup.weak: "Too weak with poor odds — give up in a multiway pot and save your bluffs for better spots."
+  heuristic.l4: "Multiway pots have no exact GTO solve; the advice above is a heuristic estimate (labeled L4)."
+  l4.fallback: "This spot isn't in the solver library — ungraded with no EV calculated, shown as a rule of thumb only."

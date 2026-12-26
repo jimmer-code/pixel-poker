@@ -1,6 +1,7 @@
 # L4 启发式规则表（PLAN 7.5）：多人底池 / 解库未覆盖局面的建议规则。
 # 每条规则：id / 命中条件 when / 效果 effect（阈值偏移 → 频率调整 → suggest + reason）。
-# 频率键："fold"|"check"|"call"|"raise"|"allin"|"bet:<底池比例>"。reason 对应 reasons.zh.yaml。
+# 频率键："fold"|"check"|"call"|"raise"|"allin"|"bet:<底池比例>"。reason 对应 reasons.zh.yaml / reasons.en.yaml。
+# i18n 约定：本表没有直接输出给用户的文本字段（reason 是模板键）；每条规则的 `note`（中文注释）配对 `noteEn`（英文），由 parseHeuristicsYaml 按 locale 选择。
 # 顺序敏感：阈值偏移统一在基准频率生成前应用；setFreq/addFreq/multiplyFreq 按表内
 # 顺序叠加，后面的规则覆盖前面（兜底/紧急规则放最后）。
 defaults:
@@ -115,6 +116,7 @@ rules:
   # 1. 干燥面（单挑）：高频小注 c-bet
   - id: dry-cbet-frequent
     note: 干燥单挑面高频小注
+    noteEn: "Frequent small c-bet on dry heads-up boards"
     when: { facing: none, texture: dry, villainsAtMost: 1 }
     effect:
       setFreq: { "bet:0.33": 0.7, check: 0.3 }
@@ -123,6 +125,7 @@ rules:
   # 2. 湿润面：下注频率降、更常过牌
   - id: wet-check-more
     note: 湿润面听牌多，降低下注频率
+    noteEn: "Bet less frequently on wet draw-heavy boards"
     when: { facing: none, texture: wet, equityBelow: 0.7 }
     effect:
       multiplyFreq: { "bet:0.33": 0.6, "bet:0.75": 0.6, "bet:0.5": 0.6 }
@@ -131,6 +134,7 @@ rules:
   # 3. 单色面：没有坚果优势时下注更谨慎
   - id: monotone-caution
     note: 单色面容易被反超，降下注频率
+    noteEn: "Bet more cautiously on monotone boards"
     when: { facing: none, texture: monotone, equityBelow: 0.8 }
     effect:
       multiplyFreq: { "bet:0.33": 0.5, "bet:0.75": 0.5, "bet:0.5": 0.5 }
@@ -139,6 +143,7 @@ rules:
   # 4. 河牌：薄价值（权益 65–85%、无人下注）中等尺度
   - id: river-thin-value
     note: 河牌权益够高但非坚果，中注拿薄价值
+    noteEn: "Medium bet for thin value on the river with strong non-nut hands"
     when: { street: river, facing: none, equityAtLeast: 0.65, equityBelow: 0.85 }
     effect:
       setFreq: { "bet:0.5": 0.6, check: 0.4 }
@@ -147,6 +152,7 @@ rules:
   # 5. 面对下注：胜率够就跟注（底池赔率）
   - id: facing-bet-call
     note: equity ≥ 所需胜率就以跟注为主（T-31 校准：解库防守比拍的 +0.3 更宽）
+    noteEn: "Call frequently when equity meets pot odds (T-31 calibrated)"
     when: { facing: bet, potOddsOK: true }
     effect:
       addFreq: { call: 0.4 }
@@ -155,6 +161,7 @@ rules:
   # 6. MDF 边缘：胜率在所需线下方 10% 以内，单挑底池多跟一点
   - id: mdf-marginal-call
     note: 边缘赔率单挑底池，MDF 要求多防守（T-31 校准：窗口放宽到 -10%）
+    noteEn: "Defend slightly wider heads-up on marginal pot odds for MDF (T-31 calibrated: -10% window)"
     when: { facing: bet, potOddsMarginAtLeast: -0.10, potOddsMarginBelow: 0, villainsAtMost: 1, equityAtLeast: 0.15 }
     effect:
       addFreq: { call: 0.1 }
@@ -162,6 +169,7 @@ rules:
   # 7. 面对下注：胜率明显不够（差 10% 以上）就弃牌
   - id: facing-bet-fold
     note: equity 比所需胜率低 10% 以上才重弃（T-31 校准：解库在 -10%~0 区间仍按 MDF 混跟）
+    noteEn: "Fold heavily only when equity trails pot odds by more than 10% (T-31 calibrated)"
     when: { facing: bet, potOddsMarginBelow: -0.10 }
     effect:
       setFreq: { fold: 0.9, call: 0.1 }
@@ -170,6 +178,7 @@ rules:
   # 8. 面对下注：强牌（权益 ≥70%）以加注为主
   - id: facing-bet-raise-strong
     note: 强牌面对下注以加注为主（T-31 校准：解库 eq≳0.7 组合加注频率普遍 0.5+，拍值 0.3 太保守）
+    noteEn: "Raise strong hands facing a bet (T-31 calibrated: eq >= 0.7)"
     when: { facing: bet, equityAtLeast: 0.7 }
     effect:
       addFreq: { raise: 0.8 }
@@ -177,6 +186,7 @@ rules:
   # 9. 多人底池：价值下注门槛提高（阈值偏移，在基准频率前生效）
   - id: multiway-value-up
     note: 多人底池更可能被跟住，价值门槛 +8%
+    noteEn: "Raise value-bet threshold by +8% in multiway pots"
     when: { facing: none, villainsAtLeast: 2 }
     effect:
       valueThresholdDelta: 0.08
@@ -184,6 +194,7 @@ rules:
   # 10. 多人底池：诈唬频率显著降低
   - id: multiway-bluff-down
     note: 多人底池有人有牌概率大，下注频率 ×0.35
+    noteEn: "Scale bluff betting frequency by 0.35 in multiway pots"
     when: { facing: none, villainsAtLeast: 2, equityBelow: 0.5 }
     effect:
       multiplyFreq: { "bet:0.33": 0.35, "bet:0.5": 0.35, "bet:0.75": 0.35 }
@@ -191,6 +202,7 @@ rules:
   # 11. 无人下注 + 牌太弱：多人底池直接放弃
   - id: weak-give-up
     note: 弱牌多人底池不诈唬，过牌放弃
+    noteEn: "Check and give up weak hands in multiway pots"
     when: { facing: none, equityBelow: 0.25, villainsAtLeast: 2 }
     effect:
       setFreq: { check: 0.85, "bet:0.33": 0.15 }
@@ -199,6 +211,7 @@ rules:
   # 12. 低 SPR：顶对级别（权益过半）直接全下
   - id: spr-low-jam
     note: 低 SPR 强牌别慢打，直接全下（无人下注：偶尔过牌）
+    noteEn: "Jam strong hands at low SPR when unchecked (occasionally check)"
     when: { facing: none, sprBelow: 1.5, equityAtLeast: 0.55 }
     effect:
       reset: true
@@ -207,6 +220,7 @@ rules:
       reason: spr.low
   - id: spr-low-jam-facing
     note: 低 SPR 强牌面对下注：以全下为主，偶尔跟注（不能过牌）
+    noteEn: "Jam strong hands at low SPR facing a bet (occasionally call)"
     when: { facing: bet, sprBelow: 1.5, equityAtLeast: 0.55 }
     effect:
       reset: true
@@ -216,6 +230,7 @@ rules:
   # 13. 低 SPR：弱牌面对下注直接弃牌
   - id: spr-low-fold
     note: 低 SPR 弱牌面对下注直接弃牌
+    noteEn: "Fold weak hands facing a bet at low SPR"
     when: { facing: bet, sprBelow: 1.5, equityBelow: 0.35 }
     effect:
       reset: true
@@ -226,6 +241,7 @@ rules:
   # 14. 翻前兜底：未覆盖局面以弃牌为主；无人下注过牌
   - id: pf-base-fold
     note: 翻前兜底：面对下注以弃牌为主（不写 reason：避免与后续规则的理由互相矛盾）
+    noteEn: "Preflop fallback: mostly fold facing a bet"
     when: { street: preflop, facing: bet }
     effect:
       reset: true
@@ -233,6 +249,7 @@ rules:
       suggest: fold
   - id: pf-base-check
     note: 翻前兜底：无人下注过牌
+    noteEn: "Preflop fallback: check when unchecked"
     when: { street: preflop, facing: none }
     effect:
       reset: true
@@ -241,6 +258,7 @@ rules:
   # 15. 面对 3bet（典型是冷面对：hero 未投入过）：只有顶端继续集
   - id: pf-vs3bet-call
     note: 面对 3bet：继续集·跟注侧平跟
+    noteEn: "Facing a 3-bet: call with the calling continuation range"
     when: { street: preflop, raisesAtLeast: 2, raisesAtMost: 2, continueCall: true }
     effect:
       reset: true
@@ -249,6 +267,7 @@ rules:
       reason: potodds.enough
   - id: pf-vs3bet-aggro
     note: 面对 3bet：继续集·加注侧小部分 4bet、其余跟注
+    noteEn: "Facing a 3-bet: mix 4-bet and call with the aggressive continuation range"
     when: { street: preflop, raisesAtLeast: 2, raisesAtMost: 2, continueAggro: true }
     effect:
       reset: true
@@ -257,6 +276,7 @@ rules:
       reason: value.raise
   - id: pf-vs3bet-fold
     note: 面对 3bet：继续集外全弃
+    noteEn: "Facing a 3-bet: fold everything outside the continuation range"
     when: { street: preflop, raisesAtLeast: 2, raisesAtMost: 2, inContinue: false }
     effect:
       reset: true
@@ -266,6 +286,7 @@ rules:
   # 16. 面对 4bet（含多人加注战）：顶端继续集外全弃
   - id: pf-vs4bet-call
     note: 面对 4bet：跟注侧顶端牌平跟
+    noteEn: "Facing a 4-bet: call with the top calling continuation range"
     when: { street: preflop, raisesAtLeast: 3, raisesAtMost: 3, continueCall: true }
     effect:
       reset: true
@@ -274,6 +295,7 @@ rules:
       reason: potodds.enough
   - id: pf-vs4bet-aggro
     note: 面对 4bet：加注侧顶端牌直接全下
+    noteEn: "Facing a 4-bet: jam the top aggressive continuation range"
     when: { street: preflop, raisesAtLeast: 3, raisesAtMost: 3, continueAggro: true }
     effect:
       reset: true
@@ -282,6 +304,7 @@ rules:
       reason: value.raise
   - id: pf-vs4bet-fold
     note: 面对 4bet：继续集外全弃
+    noteEn: "Facing a 4-bet: fold everything outside the continuation range"
     when: { street: preflop, raisesAtLeast: 3, raisesAtMost: 3, inContinue: false }
     effect:
       reset: true
@@ -291,6 +314,7 @@ rules:
   # 17. 面对 5bet+：只允许 AA/KK（全下）
   - id: pf-vs5bet-top
     note: 面对 5bet+：AA/KK 全下
+    noteEn: "Facing a 5-bet+: jam AA/KK"
     when: { street: preflop, raisesAtLeast: 4, inContinue: true }
     effect:
       reset: true
@@ -299,6 +323,7 @@ rules:
       reason: value.raise
   - id: pf-vs5bet-fold
     note: 面对 5bet+：AA/KK 以外全弃
+    noteEn: "Facing a 5-bet+: fold everything except AA/KK"
     when: { street: preflop, raisesAtLeast: 4, inContinue: false }
     effect:
       reset: true

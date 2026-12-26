@@ -77,6 +77,8 @@ export interface HeuristicRule {
   id: string;
   /** 规则的中文注释（设计用，不进输出）。 */
   note?: string;
+  /** 规则的英文注释（data/coach/heuristics.yaml 的 noteEn 字段）。 */
+  noteEn?: string;
   when: HeuristicCondition;
   effect: HeuristicEffect;
 }

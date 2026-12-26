@@ -2,6 +2,7 @@
 // （应用自行托管 data/coach/ 目录）；也可以用 registerCoachData 预注册文本
 // （Web Worker / 打包进 bundle 时用）。与 @pp/solver 的 bet-tree 加载同款模式。
 import { parse as parseYaml } from "yaml";
+import { getLocale, tr, type Lang } from "@pp/i18n";
 import type { ConceptNode } from "./concepts";
 import type { GradingConfig } from "./grade";
 import type { HeuristicsConfig } from "./heuristics";
@@ -18,12 +19,30 @@ export interface CoachData {
   heuristics: HeuristicsConfig;
 }
 
-const FILE_OF: Record<CoachDataKind, string> = {
+const FILE_OF: Record<Exclude<CoachDataKind, "reasons">, string> = {
   grading: "grading.yaml",
   concepts: "concepts.yaml",
-  reasons: "reasons.zh.yaml",
   heuristics: "heuristics.yaml",
 };
+
+function fileOf(kind: CoachDataKind, locale: Lang): string {
+  if (kind === "reasons") return locale === "en" ? "reasons.en.yaml" : "reasons.zh.yaml";
+  return FILE_OF[kind];
+}
+
+function withLocalizedField<T extends object>(
+  obj: T,
+  key: keyof T,
+  zh: string,
+  en: string | undefined,
+): void {
+  if (en === undefined) return;
+  Object.defineProperty(obj, key, {
+    enumerable: true,
+    configurable: true,
+    get: () => tr(en, zh),
+  });
+}
 
 const isNode = typeof process !== "undefined" && !!process.versions?.node;
 
@@ -51,11 +70,15 @@ export function parseConceptsYaml(text: string): ConceptNode[] {
     if (typeof n.id !== "string" || typeof n.name !== "string") {
       throw new Error("concepts.yaml: each node needs id and name");
     }
+    if (n.nameEn !== undefined && typeof n.nameEn !== "string") {
+      throw new Error(`concepts.yaml: ${n.id} nameEn must be a string`);
+    }
     if (seen.has(n.id)) throw new Error(`concepts.yaml: duplicate id ${n.id}`);
     seen.add(n.id);
     if (!Number.isInteger(n.chapter) || n.chapter < 0 || n.chapter > 10) {
       throw new Error(`concepts.yaml: ${n.id} chapter must be 0-10`);
     }
+    withLocalizedField(n, "name", n.name, n.nameEn);
   }
   for (const n of nodes) {
     if (n.parent !== null && n.parent !== undefined && !seen.has(n.parent)) {
@@ -66,11 +89,11 @@ export function parseConceptsYaml(text: string): ConceptNode[] {
   return nodes;
 }
 
-/** reasons.zh.yaml → ReasonTable（key → 模板）。 */
+/** reasons.{zh,en}.yaml → ReasonTable（key → 模板）。 */
 export function parseReasonsYaml(text: string): ReasonTable {
   const doc = parseYaml(text) as { templates?: ReasonTable };
   if (!doc.templates || typeof doc.templates !== "object") {
-    throw new Error("reasons.zh.yaml: missing templates map");
+    throw new Error("reasons yaml: missing templates map");
   }
   return doc.templates;
 }
@@ -92,8 +115,14 @@ export function parseHeuristicsYaml(text: string): HeuristicsConfig {
     if (typeof r.id !== "string" || !r.when || !r.effect) {
       throw new Error("heuristics.yaml: each rule needs id/when/effect");
     }
+    if (r.noteEn !== undefined && typeof r.noteEn !== "string") {
+      throw new Error(`heuristics.yaml: ${r.id} noteEn must be a string`);
+    }
     if (seen.has(r.id)) throw new Error(`heuristics.yaml: duplicate rule id ${r.id}`);
     seen.add(r.id);
+    if (typeof r.note === "string") {
+      withLocalizedField(r, "note", r.note, r.noteEn);
+    }
   }
   return cfg;
 }
@@ -107,19 +136,33 @@ const PARSERS = {
 
 // ── 加载（缓存 + 预注册）────────────────────────────────────
 
-const cache = new Map<CoachDataKind, string>();
-let loaded: Promise<CoachData> | null = null;
+const registeredShared = new Map<Exclude<CoachDataKind, "reasons">, string>();
+const registeredReasons = new Map<Lang, string>();
+const readCache = new Map<string, string>();
+const loaded = new Map<Lang, Promise<CoachData>>();
 
-/** 预注册一份数据文件内容（浏览器 Worker / 测试 / 打包时用）。 */
-export function registerCoachData(kind: CoachDataKind, yamlText: string): void {
-  cache.set(kind, yamlText);
-  loaded = null;
+/**
+ * 预注册一份数据文件内容（浏览器 Worker / 测试 / 打包时用）。
+ * 对 reasons，省略 locale 时默认注册到当前 getLocale()。
+ */
+export function registerCoachData(kind: CoachDataKind, yamlText: string, locale?: Lang): void {
+  if (kind === "reasons") {
+    const loc = locale ?? getLocale();
+    registeredReasons.set(loc, yamlText);
+    loaded.delete(loc);
+  } else {
+    registeredShared.set(kind, yamlText);
+    loaded.clear();
+  }
 }
 
-async function readKind(kind: CoachDataKind): Promise<string> {
-  const hit = cache.get(kind);
+async function readKind(kind: CoachDataKind, locale: Lang): Promise<string> {
+  const reg = kind === "reasons" ? registeredReasons.get(locale) : registeredShared.get(kind);
+  if (reg !== undefined) return reg;
+  const file = fileOf(kind, locale);
+  const hit = readCache.get(file);
   if (hit !== undefined) return hit;
-  const url = new URL(`../../../data/coach/${FILE_OF[kind]}`, import.meta.url);
+  const url = new URL(`../../../data/coach/${file}`, import.meta.url);
   let text: string;
   if (isNode) {
     const [{ readFile }, { fileURLToPath }] = await Promise.all([
@@ -129,30 +172,41 @@ async function readKind(kind: CoachDataKind): Promise<string> {
     text = await readFile(fileURLToPath(url), "utf8");
   } else {
     const res = await fetch(url);
-    if (!res.ok) throw new Error(`fetch coach data ${kind} 失败: HTTP ${res.status}`);
+    if (!res.ok) {
+      throw new Error(
+        tr(
+          `failed to fetch coach data ${kind} (${locale}): HTTP ${res.status}`,
+          `fetch coach data ${kind} (${locale}) 失败: HTTP ${res.status}`,
+        ),
+      );
+    }
     text = await res.text();
   }
-  cache.set(kind, text);
+  readCache.set(file, text);
   return text;
 }
 
-/** 加载全部点评数据（异步；Node 走 fs，浏览器走 fetch）。 */
-export async function loadCoachData(): Promise<CoachData> {
-  loaded ??= (async () => {
-    const [grading, concepts, reasons, heuristics] = await Promise.all([
-      readKind("grading"),
-      readKind("concepts"),
-      readKind("reasons"),
-      readKind("heuristics"),
-    ]);
-    return {
-      grading: parseGradingYaml(grading),
-      concepts: parseConceptsYaml(concepts),
-      reasons: parseReasonsYaml(reasons),
-      heuristics: parseHeuristicsYaml(heuristics),
-    };
-  })();
-  return loaded;
+/** 加载全部点评数据（异步；Node 走 fs，浏览器走 fetch；默认按 getLocale() 选择语言）。 */
+export async function loadCoachData(locale: Lang = getLocale()): Promise<CoachData> {
+  let pending = loaded.get(locale);
+  if (!pending) {
+    pending = (async () => {
+      const [grading, concepts, reasons, heuristics] = await Promise.all([
+        readKind("grading", locale),
+        readKind("concepts", locale),
+        readKind("reasons", locale),
+        readKind("heuristics", locale),
+      ]);
+      return {
+        grading: parseGradingYaml(grading),
+        concepts: parseConceptsYaml(concepts),
+        reasons: parseReasonsYaml(reasons),
+        heuristics: parseHeuristicsYaml(heuristics),
+      };
+    })();
+    loaded.set(locale, pending);
+  }
+  return pending;
 }
 
 /** 解析已注册的或传入的 YAML 文本（测试里直接喂字符串时用）。 */
