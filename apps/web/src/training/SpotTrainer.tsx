@@ -12,7 +12,7 @@ import { explainForHud, reviewForHud } from "../hud/explain";
 import { browserGtoAdvisor } from "../game/gto";
 import { GRADE_TEXT, PokerTable } from "../table/PokerTable";
 import { ActionPad } from "../table/ActionPad";
-import { adviceChoices, betContextOf, type Choice } from "../table/choices";
+import { betContextOf, buildChoices, type Choice } from "../table/choices";
 import { framesFromObservation, frameFromObservation } from "../table/frame";
 import { useReplay } from "../table/useReplay";
 import { Coach } from "../coach/Coach";
@@ -180,7 +180,10 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
   }, [advisor, advice, index, spots]);
 
   const ctx = spot ? betContextOf(spot.obs) : null;
-  const choices = useMemo(() => (advice && ctx ? adviceChoices(advice, ctx) : []), [advice, ctx?.legal]); // eslint-disable-line react-hooks/exhaustive-deps
+  const choices = useMemo(
+    () => (ctx && spot ? buildChoices(ctx, spot.obs.street, advice) : []),
+    [advice, ctx?.legal, spot?.obs.street, spot?.obs.events], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   function choose(choice: Choice): void {
     if (!spot || !advice || review) return;
