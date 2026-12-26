@@ -1,6 +1,7 @@
 // 牌力评估适配层：@pokertools/evaluator 的所有调用只允许出现在本文件。
 // 以后换评估库只改这一个文件；其余模块一律通过这里的导出拿牌力。
 import * as pe from "@pokertools/evaluator";
+import { tr } from "@pp/i18n";
 import { isCard, rankIndex, RANKS, SUITS, type Card, type Suit } from "./cards";
 import type { HandCategory, HandEvaluation, HandValue } from "./api";
 
@@ -87,6 +88,14 @@ export function compareHands(a: readonly Card[], b: readonly Card[]): number {
 // ---------- describeHand：选最佳 5 张 + 中文描述 ----------
 
 const RANK_CHAR = RANKS; // rankIndex → "2".."A"
+const EN_RANK = [
+  "Two", "Three", "Four", "Five", "Six", "Seven", "Eight",
+  "Nine", "Ten", "Jack", "Queen", "King", "Ace",
+] as const;
+const EN_RANK_PLURAL = [
+  "Twos", "Threes", "Fours", "Fives", "Sixes", "Sevens", "Eights",
+  "Nines", "Tens", "Jacks", "Queens", "Kings", "Aces",
+] as const;
 
 interface FiveAnalysis {
   category: HandCategory;
@@ -128,6 +137,8 @@ function analyze5(cards: readonly Card[]): FiveAnalysis {
   }
   groups.sort((a, b) => b.count - a.count || b.rank - a.rank);
   const rn = (i: number) => RANK_CHAR[i]!;
+  const enr = (i: number) => EN_RANK[i]!;
+  const enrp = (i: number) => EN_RANK_PLURAL[i]!;
   const g = groups;
   const maxRank = Math.max(...ranks);
 
@@ -135,32 +146,36 @@ function analyze5(cards: readonly Card[]): FiveAnalysis {
   let label: string;
   if (flush && straightHigh >= 0) {
     category = "straight-flush";
-    label = straightHigh === 12 ? "皇家同花顺" : `同花顺，${rn(straightHigh)} 高`;
+    label = straightHigh === 12
+      ? tr("Royal flush", "皇家同花顺")
+      : tr(`Straight flush, ${enr(straightHigh)} high`, `同花顺，${rn(straightHigh)} 高`);
   } else if (g[0]!.count === 4) {
     category = "quads";
-    label = `四条，${rn(g[0]!.rank)}`;
+    label = tr(`Four of a kind, ${enrp(g[0]!.rank)}`, `四条，${rn(g[0]!.rank)}`);
   } else if (g[0]!.count === 3 && g[1]!.count === 2) {
     category = "full-house";
-    label = `葫芦，${rn(g[0]!.rank)} 满 ${rn(g[1]!.rank)}`;
+    label = tr(`Full house, ${enrp(g[0]!.rank)} full of ${enrp(g[1]!.rank)}`, `葫芦，${rn(g[0]!.rank)} 满 ${rn(g[1]!.rank)}`);
   } else if (flush) {
     category = "flush";
-    label = `同花，${rn(maxRank)} 高`;
+    label = tr(`Flush, ${enr(maxRank)} high`, `同花，${rn(maxRank)} 高`);
   } else if (straightHigh >= 0) {
     category = "straight";
     // 轮子（straightHigh=3 即 5 高）低牌是 A
-    label = straightHigh === 3 ? "顺子，A 到 5" : `顺子，${rn(straightHigh - 4)} 到 ${rn(straightHigh)}`;
+    label = straightHigh === 3
+      ? tr("Straight, Ace to Five", "顺子，A 到 5")
+      : tr(`Straight, ${enr(straightHigh - 4)} to ${enr(straightHigh)}`, `顺子，${rn(straightHigh - 4)} 到 ${rn(straightHigh)}`);
   } else if (g[0]!.count === 3) {
     category = "trips";
-    label = `三条，${rn(g[0]!.rank)}`;
+    label = tr(`Three of a kind, ${enrp(g[0]!.rank)}`, `三条，${rn(g[0]!.rank)}`);
   } else if (g[0]!.count === 2 && g[1]!.count === 2) {
     category = "two-pair";
-    label = `两对，${rn(g[0]!.rank)} 和 ${rn(g[1]!.rank)}`;
+    label = tr(`Two pair, ${enrp(g[0]!.rank)} and ${enrp(g[1]!.rank)}`, `两对，${rn(g[0]!.rank)} 和 ${rn(g[1]!.rank)}`);
   } else if (g[0]!.count === 2) {
     category = "pair";
-    label = `一对，${rn(g[0]!.rank)}`;
+    label = tr(`Pair of ${enrp(g[0]!.rank)}`, `一对，${rn(g[0]!.rank)}`);
   } else {
     category = "high-card";
-    label = `高牌，${rn(maxRank)} 高`;
+    label = tr(`${enr(maxRank)} high`, `高牌，${rn(maxRank)} 高`);
   }
   return { category, label };
 }

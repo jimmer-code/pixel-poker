@@ -7,6 +7,7 @@
 //   ["As","Ah","Kd"] → "AaAbKc"          ["As","Ah","Ad"] → "AaAbAc"（三条面）
 // 直接引叶子模块（相对路径 + .ts）：data 生成脚本要用 Node 原生 type-stripping 跑本文件，
 // 而 @pp/evaluator 入口 index.ts 内部是无扩展名 import，Node 无法解析；语义与包入口一致。
+import { tr } from "@pp/i18n";
 import { isCard, rankIndex, SUITS, type Card, type Suit } from "../../evaluator/src/cards.ts";
 
 const SUIT_TIE: readonly Suit[] = ["s", "h", "d", "c"];
@@ -227,7 +228,7 @@ export async function loadFlopIndex(): Promise<FlopIndex> {
     idx = JSON.parse(await readFile(fileURLToPath(url), "utf8")) as FlopIndex;
   } else {
     const res = await fetch(url);
-    if (!res.ok) throw new Error(`fetch flop index 失败: HTTP ${res.status}`);
+    if (!res.ok) throw new Error(tr(`fetch flop index failed: HTTP ${res.status}`, `fetch flop index 失败: HTTP ${res.status}`));
     idx = (await res.json()) as FlopIndex;
   }
   flopIndex = idx;
@@ -240,10 +241,19 @@ export async function loadFlopIndex(): Promise<FlopIndex> {
  * false 表示映射到距离最近的代表（界面上要标「近似翻牌」）。
  */
 export function representativeOf(flop: readonly Card[]): { flop: Card[]; exact: boolean } {
-  if (!flopIndex) throw new Error("representativeOf: 先 loadFlopIndex() 或 registerFlopIndex()");
+  if (!flopIndex) {
+    throw new Error(
+      tr(
+        "representativeOf: call loadFlopIndex() or registerFlopIndex() first",
+        "representativeOf: 先 loadFlopIndex() 或 registerFlopIndex()",
+      ),
+    );
+  }
   const key = canonicalFlop(flop);
   const ri = flopIndex.map[key];
-  if (ri === undefined) throw new Error(`representativeOf: 未知翻牌 key ${key}`);
+  if (ri === undefined) {
+    throw new Error(tr(`representativeOf: unknown flop key ${key}`, `representativeOf: 未知翻牌 key ${key}`));
+  }
   const rep = flopIndex.reps[ri]!;
   return { flop: rep.flop, exact: rep.key === key };
 }
