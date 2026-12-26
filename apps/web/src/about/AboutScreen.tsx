@@ -68,14 +68,14 @@ export function AboutScreen({ onExit }: Props) {
                 <a href={PREFLOP_DATA.licenseUrl} target="_blank" rel="noreferrer noopener">
                   {PREFLOP_DATA.license}
                 </a>
-                。{PREFLOP_DATA.changes}
+                {tr(". ", "。")}{PREFLOP_DATA.changes}
               </p>
             </article>
 
             <article className="about-item">
               <h3>{tr("Solver", "求解器")}</h3>
               <p>
-                <b>{SOLVER.name}</b>（{SOLVER.license}）·{" "}
+                <b>{SOLVER.name}</b>{tr(` (${SOLVER.license})`, `（${SOLVER.license}）`)} ·{" "}
                 <a href={SOLVER.repoUrl} target="_blank" rel="noreferrer noopener">
                   github.com/b-inary/postflop-solver
                 </a>
