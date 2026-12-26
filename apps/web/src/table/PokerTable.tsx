@@ -284,7 +284,7 @@ function Seat({ seat, isHero, mini, style, acting, bigBlind, showLabel, onClick,
         ) : (
           <>
             {act ? <span className={`pt-act a-${act}`}>{ACT_TEXT[act]}</span> : null}
-            <span className="pt-ava" style={{ background: isHero ? "var(--brass-grad)" : seatColor(styleTag ?? seat.name) }}>{isHero ? tr("You", "你") : seatInitial(seat.name)}</span>
+            <span className="pt-ava" style={{ background: isHero ? "var(--brass-grad) var(--brass)" : seatColor(styleTag ?? seat.name) }}>{isHero ? tr("You", "你") : seatInitial(seat.name)}</span>
             <span className="pt-who">
               {showName ? <span className="pt-namerow"><span className="pt-name">{seat.name}</span></span> : null}
               <span className="pt-stkrow">

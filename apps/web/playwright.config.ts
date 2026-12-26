@@ -20,6 +20,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${devPort}`,
     headless: true,
+    // 早期用例按中文文案断言；浏览器语言固定为中文，英文用 ?lang=en 显式切（i18n-en.spec.ts）。
+    locale: "zh-CN",
     channel: "chromium",
     launchOptions: { args: ["--enable-unsafe-swiftshader"] },
   },

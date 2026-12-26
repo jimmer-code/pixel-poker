@@ -262,7 +262,7 @@ small {
 }
 
 .btn-primary {
-  background: var(--brass-grad);
+  background: var(--brass-grad) var(--brass);
   border-color: transparent;
   color: #17120a;
   font-weight: 650;

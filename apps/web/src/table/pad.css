@@ -42,7 +42,7 @@
 .ap-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 36px; }
 .ap-chip { font-size: 13px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--ivory-2); min-height: 36px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: border-color var(--duration-fast) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .ap-chip:hover:not(:disabled) { border-color: var(--brass-soft); } }
-.ap-chip.is-on { background: var(--brass-grad); border-color: transparent; color: #17120a; font-weight: 650; }
+.ap-chip.is-on { background: var(--brass-grad) var(--brass); border-color: transparent; color: #17120a; font-weight: 650; }
 .ap-chip.is-sel { border-color: var(--brass); color: var(--brass); }
 .ap-chip.ap-skip { border-color: var(--brass-soft); color: var(--brass); font-weight: 600; }
 .ap-mini { padding: 5px 10px; font-size: 12.5px; }

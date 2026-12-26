@@ -23,7 +23,7 @@
 .pro-plans { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .pro-plan { position: relative; text-align: left; border: 1px solid var(--line-2); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 6px; color: var(--ivory); background: rgba(6, 10, 9, 0.6); min-height: 120px; transition: border-color 0.12s, box-shadow 0.12s; }
 .pro-plan.is-on { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass) inset, 0 10px 30px rgba(198, 166, 107, 0.12); }
-.pro-plan-tag { position: absolute; top: 12px; right: 12px; font: 600 11px/1 var(--font-num); letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; background: var(--brass-grad); color: #17120a; }
+.pro-plan-tag { position: absolute; top: 12px; right: 12px; font: 600 11px/1 var(--font-num); letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; background: var(--brass-grad) var(--brass); color: #17120a; }
 .pro-plan-name { font-size: 14px; color: var(--ivory-2); font-weight: 600; }
 .pro-plan-price { font: 600 38px/1 var(--font-num); font-variant-numeric: tabular-nums; }
 .pro-plan-price small { font: 500 13px/1 var(--font-ui); color: var(--ivory-3); margin-left: 6px; }
@@ -34,7 +34,7 @@
 .pro-field input, .pro-license-row input { min-height: 48px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-0); color: var(--ivory); padding: 0 14px; font-size: 16px; font-family: inherit; }
 .pro-license-row input { font-family: var(--font-num); letter-spacing: 0.06em; flex: 1; min-width: 0; }
 .pro-field input:focus-visible, .pro-license-row input:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
-.pro-cta { min-height: 52px; padding: 0 24px; border-radius: 999px; background: var(--brass-grad); color: #17120a; font-weight: 700; font-size: 16px; box-shadow: 0 8px 22px rgba(198, 166, 107, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.pro-cta { min-height: 52px; padding: 0 24px; border-radius: 999px; background: var(--brass-grad) var(--brass); color: #17120a; font-weight: 700; font-size: 16px; box-shadow: 0 8px 22px rgba(198, 166, 107, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 
 /* 信任条 */
 .pro-trust { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
