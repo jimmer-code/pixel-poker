@@ -253,6 +253,7 @@ export function buildOnlineGameView(
     heroStack: hero?.stack ?? 0,
     needsRebuy,
     done: false,
+    events,
     tableLabel: "联机桌",
   };
 }

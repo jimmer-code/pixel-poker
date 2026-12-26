@@ -38,6 +38,8 @@ export interface TableFrame {
   seats: SeatFrame[];
   button: SeatIndex | null;
   heroSeat: SeatIndex;
+  /** 本手发牌时冻结的座位位置名（BTN/SB/BB…）；hand-start 之前为空对象。 */
+  positionBySeat: Readonly<Record<SeatIndex, string>>;
   board: Card[];
   /** 已收进中间的底池（不含各家本街面前的下注）。 */
   pot: number;
@@ -94,6 +96,29 @@ export function positionNames(seats: readonly SeatIndex[], button: SeatIndex | n
   return out;
 }
 
+/** 位置名记录（可序列化，存进 TableFrame）。 */
+export function positionRecord(seats: readonly SeatIndex[], button: SeatIndex | null): Record<SeatIndex, string> {
+  return Object.fromEntries(positionNames(seats, button));
+}
+
+/** 优先从最近的 hand-start 冻结位置；没有 hand-start 时按在局或已弃牌的发牌座位兜底。 */
+function positionsFromEvents(
+  events: readonly PublicEvent[],
+  fallbackSeats: readonly { seat: SeatIndex; inHand: boolean; folded: boolean }[],
+  fallbackButton: SeatIndex | null,
+): Record<SeatIndex, string> {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i]!;
+    if (event.type === "hand-start") {
+      return positionRecord(event.seats.map((s) => s.seat), event.button);
+    }
+  }
+  return positionRecord(
+    fallbackSeats.filter((s) => s.inHand || s.folded).map((s) => s.seat),
+    fallbackButton,
+  );
+}
+
 function actOf(event: Extract<PublicEvent, { type: "action" }>): SeatAct {
   if (event.allIn && event.action.type !== "fold" && event.action.type !== "check") return "allin";
   return event.action.type;
@@ -126,6 +151,7 @@ export function framesFromEvents(input: EventsInput): TableFrame[] {
     seats,
     button: input.button ?? null,
     heroSeat,
+    positionBySeat: {},
     board: [],
     pot: 0,
     bigBlind,
@@ -158,6 +184,7 @@ export function framesFromEvents(input: EventsInput): TableFrame[] {
     switch (event.type) {
       case "hand-start": {
         frame.button = event.button;
+        frame.positionBySeat = positionRecord(event.seats.map((s) => s.seat), event.button);
         frame.board = [];
         frame.pot = 0;
         frame.finished = false;
@@ -234,7 +261,12 @@ export function framesFromEvents(input: EventsInput): TableFrame[] {
 }
 
 function clone(frame: TableFrame): TableFrame {
-  return { ...frame, board: [...frame.board], seats: frame.seats.map((s) => ({ ...s })) };
+  return {
+    ...frame,
+    positionBySeat: { ...frame.positionBySeat },
+    board: [...frame.board],
+    seats: frame.seats.map((s) => ({ ...s })),
+  };
 }
 
 /** 行动前一刻（hero 视角）的观测 → 逐步回放的帧；最后一帧和观测完全一致并标出该谁行动。 */
@@ -277,6 +309,7 @@ export function frameFromObservation(obs: Observation): TableFrame {
     })),
     button: obs.button,
     heroSeat: obs.seat,
+    positionBySeat: positionsFromEvents(obs.events, obs.seats, obs.button),
     board: [...obs.board],
     pot: Math.max(0, obs.pot - bets),
     bigBlind: obs.bigBlind,
@@ -311,6 +344,7 @@ export function frameFromGameView(view: GameView): TableFrame {
     })),
     button: view.button,
     heroSeat: view.heroSeat,
+    positionBySeat: positionsFromEvents(view.events ?? [], view.seats, view.button),
     board: [...view.board],
     pot: Math.max(0, view.pot - bets),
     bigBlind: view.bigBlind,

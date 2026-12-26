@@ -2,7 +2,7 @@
 // hero 的决策步停在行动之前（按钮上画 GTO 频率、标出你点了哪个），其余步停在事件之后。
 import type { PublicEvent, SeatIndex, Street } from "@pp/engine";
 import { describeHand } from "@pp/evaluator";
-import { framesFromEvents, type TableFrame } from "../table/frame";
+import { framesFromEvents, positionRecord, type TableFrame } from "../table/frame";
 import type { HandRecord } from "./record";
 
 export interface ReplayStep {
@@ -43,7 +43,7 @@ export function handSteps(record: HandRecord): HandSteps {
   const names = record.decisions[0]?.obs.seats.map((s) => ({ seat: s.seat, name: s.name }));
   const start = h.events.find((e): e is Extract<PublicEvent, { type: "hand-start" }> => e.type === "hand-start");
   const seats = names ?? start?.seats.map((s) => ({ seat: s.seat, name: s.playerId })) ?? Object.keys(h.startingStacks).map((k) => ({ seat: Number(k), name: `座位 ${Number(k) + 1}` }));
-  const frames = framesFromEvents({
+  const rawFrames = framesFromEvents({
     events: h.events,
     heroSeat: record.heroSeat,
     heroCards: h.holeCards[record.heroSeat] ?? null,
@@ -52,6 +52,10 @@ export function handSteps(record: HandRecord): HandSteps {
     startingStacks: h.startingStacks,
     button: h.button,
   });
+  const fallbackPositions = start ? null : positionRecord(seats.map((s) => s.seat), h.button);
+  const frames = fallbackPositions
+    ? rawFrames.map((f) => ({ ...f, positionBySeat: fallbackPositions }))
+    : rawFrames;
   const byEvent = new Map<number, number>();
   decisionEvents(record).forEach((e, k) => {
     if (e >= 0 && !byEvent.has(e)) byEvent.set(e, k);

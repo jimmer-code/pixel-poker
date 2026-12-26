@@ -14,7 +14,7 @@ import {
 } from "../game/roster";
 import { PokerTable } from "../table/PokerTable";
 import { seatColor, type SeatStyle } from "../table/seatStyle";
-import type { TableFrame } from "../table/frame";
+import { positionRecord, type TableFrame } from "../table/frame";
 import { useLayoutMode } from "./useLayoutMode";
 import "./picker.css";
 import { tr } from "../i18n";
@@ -55,10 +55,12 @@ function rosterFrame(roster: TableRoster): TableFrame {
     won: 0,
     thinking: false,
   });
+  const seats = [seat(0, tr("You", "你")), ...names.map((n, i) => seat(i + 1, n, styles[i]))];
   return {
-    seats: [seat(0, tr("You", "你")), ...names.map((n, i) => seat(i + 1, n, styles[i]))],
+    seats,
     button: 0,
     heroSeat: 0,
+    positionBySeat: positionRecord(seats.map((s) => s.seat), 0),
     board: [],
     pot: 0,
     bigBlind: 2,

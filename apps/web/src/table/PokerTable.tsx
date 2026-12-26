@@ -5,7 +5,7 @@ import type { Grade } from "@pp/coach";
 import type { SeatIndex } from "@pp/engine";
 import { Card } from "./Card";
 import { fmtBb } from "./format";
-import { positionNames, type SeatAct, type SeatFrame, type TableFrame } from "./frame";
+import { positionRecord, type SeatAct, type SeatFrame, type TableFrame } from "./frame";
 import {
   SEAT_STYLE_MARK,
   effectiveSeatStyle,
@@ -164,7 +164,8 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
   const n = Math.max(seats.length, 2);
   const anchors = anchorsFor(shape, n);
   const heroIdx = Math.max(0, seats.findIndex((s) => s.seat === frame.heroSeat));
-  const positions = positionNames(seats.filter((s) => s.inHand).map((s) => s.seat), frame.button);
+  const positions = frame.positionBySeat
+    ?? positionRecord(seats.filter((s) => s.inHand || s.folded).map((s) => s.seat), frame.button);
   const at = (s: SeatFrame): readonly [number, number] => {
     const idx = seats.indexOf(s);
     return anchors[(idx - heroIdx + n) % n]!;
@@ -176,7 +177,7 @@ export function PokerTable({ frame, shape, mini = false, grade, dealt = 0, handL
   for (const s of seats) {
     const a = at(s);
     const isHero = s.seat === frame.heroSeat;
-    const posName = positions.get(s.seat);
+    const posName = positions[s.seat];
     // 印在台呢上的位置名：座位收成空位也保留，hero 靠它判断位置
     if (!mini && posName) {
       const [px, py] = isHero ? [a[0] - (shape === "wide" ? 10 : 22), a[1] - (shape === "wide" ? 13 : 9)] : toward(a, 0.33);
