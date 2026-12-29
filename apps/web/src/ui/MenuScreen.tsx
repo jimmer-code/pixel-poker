@@ -6,6 +6,7 @@ import { loadResetStacksEachHand, loadTableRoster, saveResetStacksEachHand, save
 import type { TableRoster } from "../game/roster";
 import { OpponentPicker } from "./OpponentPicker";
 import { dueSpots, listDecisionLogs } from "../training/store";
+import { LeakRadar } from "../training/LeakRadar";
 import { LeakReport } from "../training/LeakReport";
 import type { DecisionLog } from "../training/types";
 import { readDailyProgress, type DailyStep } from "../training/DailyScreen";
@@ -38,6 +39,7 @@ interface Props {
   onDaily: () => void;
   onSettings: () => void;
   onLearn: () => void;
+  onReplayMistakes: () => void;
   onPractice: (focusConceptIds?: string[]) => void;
   onWrongbook: () => void;
   /** 打开某一手的复盘（listHandRecords 的下标，最新 = 0）。 */
@@ -153,7 +155,7 @@ function usd(plan: Plan): string {
   return `$${plan.priceUsd % 1 === 0 ? plan.priceUsd.toFixed(0) : plan.priceUsd.toFixed(2)}`;
 }
 
-export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, onWrongbook, onReviewHand, onHandbook, onOnline, onAbout, onUpgrade, onReview, onlineUnavailable = false }: Props) {
+export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, onReplayMistakes, onWrongbook, onReviewHand, onHandbook, onOnline, onAbout, onUpgrade, onReview, onlineUnavailable = false }: Props) {
   const [roster, setRoster] = useState<TableRoster>(() => loadTableRoster());
   const [resetStacksEachHand, setResetStacksEachHand] = useState(loadResetStacksEachHand);
   const [picking, setPicking] = useState(false);
@@ -387,6 +389,7 @@ export function MenuScreen({ onStart, onDaily, onSettings, onLearn, onPractice, 
           </nav>
         </section>
 
+        <LeakRadar onReplay={onReplayMistakes} />
         {hasActivity ? (
           <div className="hm-dash">
             {logs && logs.length > 0 ? <Trend logs={logs} /> : null}

@@ -13,6 +13,8 @@ import {
   RANGE_PRESETS,
   requiredEquity,
 } from "./compute";
+import { calculatorRunout } from "../training/runout";
+import { RunoutMatrix } from "../training/RunoutMatrix";
 import { tr } from "../i18n";
 import {
   buildSlotOrder,
@@ -136,6 +138,9 @@ export function Calculator() {
     // rngRef.current 是稳定引用；输入一变 useMemo 就重算
   }, [ready, villainC, heroC, boardC, range, betMode, p, b]);
 
+  const runout = ready && heroC && boardC && (boardN === 3 || boardN === 4)
+    ? calculatorRunout(heroC, boardC, villainC, range, p)
+    : null;
   const missing: string[] = [];
   if (!heroC) missing.push(tr("your two hole cards", "你的两张手牌"));
   if (!boardC) missing.push(tr(`board cards (${boardN} selected, some slots empty)`, `公共牌（选了 ${boardN} 张还有空位）`));
@@ -317,6 +322,7 @@ export function Calculator() {
       {ready && result && (
         <section className="calc-section" data-testid="calc-out">
           <h3>{tr("Results", "结果")}</h3>
+          {runout && <RunoutMatrix input={runout} calculator />}
 
           <div className="out-row" data-testid="out-equity">
             <div className="out-head">

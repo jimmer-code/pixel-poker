@@ -512,8 +512,10 @@ function lateSpot(origin: keyof typeof topics, topic: LateTopic, rng: Rng, conce
   const scenario = FLOP_SCENARIOS.find((s) => s.id === "3bet-bb-vs-btn")!;
   const deal = deals[topic];
   const hole = pick(rng, deal.holes);
-  const board = [...deal.flop, pick(rng, deal.fourth)];
-  if (deal.fifth) board.push(pick(rng, deal.fifth));
+  const board = [...deal.flop];
+  const draw = (cards: Card[]) => pick(rng, cards.filter((card) => !hole.includes(card) && !board.includes(card)));
+  board.push(draw(deal.fourth));
+  if (deal.fifth) board.push(draw(deal.fifth));
   const heroSeat = origin === "turn" ? SEAT_OF.BB : SEAT_OF.BTN;
   // advisor 按 handId 淘汰上一手的求解树，避免连续快练一直保留全部 WASM 快照。
   let state = scenarioPreflopLine(initialState(heroSeat, hole, board, index), scenario);

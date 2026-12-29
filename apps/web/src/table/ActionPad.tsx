@@ -1,6 +1,7 @@
 // 动作按钮（PLAN 10.1）：GTO 的答案直接长在按钮上——按钮按频率填色，最常选的标 ★，
 // 下面一行写这个动作比最佳少赚多少。实战、快练、联机共用。
-import { useEffect, useState, type ReactNode } from "react";
+import { choiceForKey, shortcutKey } from "./shortcuts";
+import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { NEED_SEP, type Choice } from "./choices";
 import { tr } from "../i18n";
 import "./pad.css";
@@ -53,7 +54,7 @@ export interface ActionPadProps {
   pickedKey?: string | null;
   disabled?: boolean;
   /** 按键 F / C / R / A / 1–9。 */
-  keyboard?: boolean;
+  keyboard?: boolean | "drill";
   /** 全下要再点一次确认（手机防误触）。 */
   confirmAllIn?: boolean;
   /** 自定义尺度（实战用）；不传就不显示「自定义」。 */
@@ -104,21 +105,15 @@ export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disable
     onChoose(choice);
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!keyboard || disabled) return;
     const handler = (event: KeyboardEvent): void => {
-      const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      const key = event.key.toLowerCase();
-      let found: Choice | undefined;
-      if (key === "f") found = choices.find((c) => c.kind === "fold");
-      else if (key === "c") found = choices.find((c) => c.kind === "check" || c.kind === "call");
-      else if (key === "r") found = choices.find((c) => c.kind === "bet" || c.kind === "raise");
-      else if (key === "a") found = choices.find((c) => c.kind === "allin");
-      else if (/^[1-9]$/.test(key)) found = choices[Number(key) - 1];
+      const key = shortcutKey(event);
+      if (!key || (keyboard === "drill" && document.querySelector('dialog[open], [aria-modal="true"]'))) return;
+      const found = choiceForKey(choices, key, keyboard === "drill");
       if (found) {
         event.preventDefault();
+        if (keyboard === "drill" && event.target instanceof HTMLButtonElement) event.target.blur();
         choose(found);
       }
     };
@@ -130,7 +125,7 @@ export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disable
     <div className={`ap${reveal ? " is-reveal" : ""}${solving && !reveal ? " is-solving" : ""}`} data-testid={testId} data-reveal={reveal}>
       {solving && !reveal ? <span className="ap-solving" data-testid="ap-solving" role="status">{tr("Solving…", "求解中…")}</span> : null}
       <div className="ap-row" style={{ ["--n" as string]: String(Math.max(1, choices.length)) }}>
-        {choices.map((choice) => {
+        {choices.map((choice, index) => {
           const freq = choice.freq ?? 0;
           const isTop = reveal && choice.freq !== null && freq > 0 && freq === top;
           const isArmed = armed === choice.key;
@@ -142,13 +137,14 @@ export function ActionPad({ choices, onChoose, reveal, pickedKey = null, disable
               style={{ ["--c" as string]: COLOR[choice.kind] }}
               data-testid={testIdOf(choice, choices)}
               data-kind={choice.kind}
+              aria-keyshortcuts={keyboard === "drill" && !disabled ? String(index + 1) : undefined}
               data-freq={choice.freq ?? undefined}
               disabled={disabled}
               onClick={() => choose(choice)}
             >
               <span className="ap-fill" style={{ width: reveal && choice.freq !== null ? `${Math.round(freq * 100)}%` : "0%" }} />
               <span className="ap-label">{isArmed ? tr("Confirm all-in", "确认全下") : choice.label}</span>
-              {reveal && choice.freq !== null ? <span className="ap-freq">{Math.round(freq * 100)}%</span> : solving ? <span className="ap-freq ap-skel" aria-hidden="true" /> : <span className="ap-key" aria-hidden="true">{KEY_HINT[choice.kind]}</span>}
+              {reveal && choice.freq !== null ? <span className="ap-freq">{Math.round(freq * 100)}%</span> : solving ? <span className="ap-freq ap-skel" aria-hidden="true" /> : <span className="ap-key" aria-hidden="true">{keyboard === "drill" ? index + 1 : KEY_HINT[choice.kind]}</span>}
               <span className="ap-detail">{detailParts(choice)}</span>
               {reveal && choice.freq !== null && choice.lossBb !== null ? (
                 <span className={`ap-ev${choice.lossBb < 0.005 ? " is-best" : ""}`}>{choice.lossBb < 0.005 ? tr("Top EV", "EV 最高") : `${tr("−", "少赚 ")}${choice.lossBb < 0.1 ? choice.lossBb.toFixed(2) : choice.lossBb.toFixed(1)}bb`}</span>

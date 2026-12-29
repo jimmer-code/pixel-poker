@@ -45,13 +45,14 @@ export interface CoachProps {
   guess?: { onReveal: () => void } | null;
   mode: CoachMode;
   onMode?: (mode: CoachMode) => void;
+  runout?: ReactNode;
   onOpenRange?: (() => void) | null;
   /** 空闲时的提示（还没轮到你）。 */
   idleHint?: string;
   testId?: string;
 }
 
-export function Coach({ explanation, review, pending, error, hidden, guess, mode, onMode, onOpenRange, idleHint, testId = "hud" }: CoachProps) {
+export function Coach({ explanation, review, pending, error, hidden, guess, mode, onMode, onOpenRange, runout, idleHint, testId = "hud" }: CoachProps) {
   const [whyOpen, setWhyOpen] = useState(mode === "pro");
   const [number, setNumber] = useState<NumberRef | null>(null);
   const [term, setTerm] = useState<string | null>(null);
@@ -65,6 +66,7 @@ export function Coach({ explanation, review, pending, error, hidden, guess, mode
     <section className="cz" data-testid={testId} data-mode={mode}>
       {review ? <ReviewLine review={review} onNumber={setNumber} onTerm={setTerm} /> : null}
 
+      {runout}
       {hidden && !review ? (
         guess ? (
           <GuessBox onReveal={guess.onReveal} />
@@ -126,7 +128,7 @@ function ProNudge({ review }: { review: DecisionReview }) {
   if (pro || review.mixed || (review.grade !== "mistake" && review.grade !== "blunder") || lossBb < 1) return null;
   return (
     <div className="cz-nudge" data-testid="pro-nudge">
-      <span>{tr("Pro saves this hand to your Mistake Notebook and brings it back in 7 days.", "Pro 会把这手放进错题本，7 天后提醒你重练。")}</span>
+      <span>{tr("Pro schedules spaced reviews for missed spots.", "Pro 可为错题安排间隔复习。")}</span>
       <button type="button" className="cz-chip" onClick={openUpgrade}>{tr("See Pro", "看看 Pro")}</button>
     </div>
   );

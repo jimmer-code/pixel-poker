@@ -18,11 +18,17 @@ import { saveProgressState, loadProgressState, resetProgressStateForTests } from
 import { makeContext } from "../learn/curriculum";
 import { tr } from "../i18n";
 import type { DecisionLog, TrainingSpot } from "./types";
+import {
+  applyDecision, applyProfile, leakRadar, migrateMistakes, restoreMistakes,
+  type MistakeState, type RadarRow,
+} from "./mistakes";
 
 const DB_NAME = "pixel-poker-training";
 const STORE = "kv";
 const DB_VERSION = 1;
 const DATA_KEY = "training-data";
+const MISTAKES_KEY = "pixel-poker-mistakes";
+let mistakes: MistakeState | null = null;
 const MAX_LOGS = 5000;
 const MAX_SPOTS = 500;
 
@@ -145,6 +151,60 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
     (window as Window & { __PP_TRAINING_FLUSH__?: Promise<void> }).__PP_TRAINING_FLUSH__ = writeQueue;
   }
   return next;
+}
+
+async function saveMistakes(state: MistakeState): Promise<void> {
+  state.revision++;
+  mistakes = state;
+  try {
+    localStorage.setItem(MISTAKES_KEY, JSON.stringify(state));
+  } catch {}
+  if (!memoryFallback) {
+    await idbPut(MISTAKES_KEY, state).catch(() => undefined);
+  }
+}
+
+async function readMistakes(data: StoredData): Promise<MistakeState> {
+  if (mistakes) return mistakes;
+  const now = Date.now();
+  let local = null;
+  try {
+    local = restoreMistakes(JSON.parse(localStorage.getItem(MISTAKES_KEY) ?? "null"), now);
+  } catch {}
+  const backup = memoryFallback ? null : restoreMistakes(await idbGet(MISTAKES_KEY).catch(() => null), now);
+  mistakes = backup && (!local || backup.revision > local.revision) ? backup : local;
+  if (!mistakes) {
+    mistakes = migrateMistakes(data.spots, data.logs);
+    if (Object.keys(data.spots).length > 0) await saveMistakes(mistakes);
+  }
+  return mistakes;
+}
+
+export function listMistakes(): Promise<{ spot: TrainingSpot; streak: number }[]> {
+  return enqueue(async () => structuredClone((await readMistakes(await readData())).items));
+}
+
+export function clearMistakes(): Promise<void> {
+  return enqueue(async () => {
+    const state = await readMistakes(await readData());
+    state.items = [];
+    await saveMistakes(state);
+  });
+}
+
+export function recordProfileDecision(spot: TrainingSpot, lossBb: number): Promise<void> {
+  return enqueue(async () => {
+    const state = await readMistakes(await readData());
+    if (applyProfile(state, spot, lossBb, Date.now())) await saveMistakes(state);
+  });
+}
+
+export function loadLeakRadar(): Promise<{ streets: RadarRow[]; opponents: RadarRow[] }> {
+  return enqueue(async () => {
+    const data = await readData();
+    const state = await readMistakes(data);
+    return leakRadar(data.logs, state.profiles, Date.now());
+  });
 }
 
 function actionForCoach(action: Action, obs: Observation): PlayerAction {
@@ -287,6 +347,10 @@ export async function recordDecision(input: {
     const evicted = spotIds.length > MAX_SPOTS ? spotIds.slice(0, spotIds.length - MAX_SPOTS) : [];
     for (const id of evicted) delete nextSpots[id];
     state = removeSpotRefs(state, evicted);
+    if (isTrusted(log.source)) {
+      const queue = await readMistakes(currentData);
+      if (applyDecision(queue, spot, log)) await saveMistakes(queue);
+    }
     await writeProgress(state);
     await writeData({ logs: nextLogs, spots: nextSpots });
     return log;
@@ -375,6 +439,7 @@ export function trainingRecordStats(): { lateAdviceDrops: number; failedAdviceDr
 
 /** 测试 / 开发用：清空本模块内存与 IndexedDB 缓存句柄。 */
 export function resetTrainingStoreForTests(): void {
+  mistakes = null;
   memoryData = EMPTY_DATA();
   dbPromise = null;
   memoryFallback = typeof indexedDB === "undefined";

@@ -18,6 +18,7 @@ import { loadLearnMeta, loadProgressState, saveLearnMeta, saveProgressState } fr
 import { Arena } from "./drills/Arena";
 import { conceptsOfDrill } from "./drills/session";
 import type { LiveDrill, LearnMeta, LearnTab, Mode } from "./types";
+import { LeakRadar } from "../training/LeakRadar";
 import { Wrongbook, type ReviewOutcome } from "./Wrongbook";
 import { Handbook } from "./handbook/Handbook";
 import { openHandbook, type HandbookLocation } from "./handbook/data";
@@ -33,6 +34,7 @@ import "./learn.css";
 export interface LearnScreenProps {
   onExit: () => void;
   initialTab?: LearnTab;
+  onReplayMistakes: () => void;
   onPracticeSpots?: (spotIds: string[]) => void;
 }
 
@@ -58,7 +60,7 @@ const TABS: { id: LearnTab; label: string; icon: string }[] = [
   { id: "ability", label: tr("My Skills", "我的能力"), icon: "◉" },
 ];
 
-export function LearnScreen({ onExit, initialTab = "arena", onPracticeSpots }: LearnScreenProps): ReactNode {
+export function LearnScreen({ onExit, initialTab = "arena", onReplayMistakes, onPracticeSpots }: LearnScreenProps): ReactNode {
   const layout = useLayout();
   const { pro } = useLicense();
   const [state, setState] = useState<ProgressState | null>(null);
@@ -329,6 +331,7 @@ export function LearnScreen({ onExit, initialTab = "arena", onPracticeSpots }: L
           </nav>
 
           <main className="learn-main">
+            {tab === "wrongbook" || tab === "ability" ? <LeakRadar onReplay={onReplayMistakes} /> : null}
             {tab === "arena" ? (
               <Arena state={state} ctx={ctx} mode={meta.mode} rng={rngRef.current} e2e={E2E && seed !== null} onResult={handleResult} />
             ) : null}
@@ -338,7 +341,7 @@ export function LearnScreen({ onExit, initialTab = "arena", onPracticeSpots }: L
             {tab === "wrongbook" && !pro ? (
               <ProLock
                 testId="wrongbook-lock"
-                title={tr("Re-drilling mistakes is part of Pro", "错题重练是 Pro 功能")}
+                title={tr("Spaced review is part of Pro", "Pro 支持间隔复习")}
                 detail={tr(
                   `Every spot you miss is saved here${due > 0 ? ` (${due} due now)` : ""}. Pro schedules spaced reviews so each mistake comes back until you get it right.`,
                   `你做错的局面都保存在这里${due > 0 ? `（现在有 ${due} 题到期）` : ""}。Pro 按间隔复习安排重练，直到你做对为止。`,

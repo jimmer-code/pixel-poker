@@ -247,7 +247,7 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots: practic
       <header className="wb-head">
         <div className="wb-count">
           <b data-testid="wrong-due">{due.length + tableDue}</b>
-          <span>{tr("due for review", "题待复习")}</span>
+          <span>{tr("due for spaced review", "题待间隔复习")}</span>
         </div>
         <span className="bar-sp" />
         {tableWrong.length > 0 && onPracticeSpots ? (
@@ -265,7 +265,7 @@ export function Wrongbook({ state, mode, e2e, onReview, onPracticeSpots: practic
       {items.length === 0 && tableWrong.length === 0 ? (
         <div className="wb-empty" data-testid="wrongbook-empty">
           <span className="hm-thumb-felt" aria-hidden="true" />
-          <p>{tr("No mistakes yet. Missed spots land here automatically and come back tomorrow, then in 6 days, then later.", "还没有错题。做错的题会自动进来，按「明天 → 6 天后 → 更久」安排复习。")}</p>
+          <p>{tr("No spaced reviews yet. Missed GTO spots and arena drills return at increasing intervals.", "暂无间隔复习。GTO 错题和训练场错题会按间隔安排复习。")}</p>
           {onPracticeSpots ? <button type="button" className="ap-chip is-on" data-testid="wrongbook-empty-go" onClick={() => onPracticeSpots([])}>{tr("Do a drill set", "去做一组快练")}</button> : null}
         </div>
       ) : null}

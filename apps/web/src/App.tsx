@@ -14,6 +14,7 @@ import { OnlineScreen } from "./online/OnlineScreen";
 import { AboutScreen } from "./about/AboutScreen";
 import { ReviewScreen } from "./review/ReviewScreen";
 import { DailyScreen } from "./training/DailyScreen";
+import { MistakeReplay } from "./training/MistakeReplay";
 import { PracticeScreen } from "./training/PracticeScreen";
 import { OPEN_REVIEW_EVENT } from "./ui/ResultPanel";
 import { UpgradeScreen } from "./pro/UpgradeScreen";
@@ -40,7 +41,7 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [controller, setController] = useState<GameController | null>(null);
   const [checkoutSuccess] = useState(takeCheckoutReturn);
-  const [screen, setScreen] = useState<"menu" | "daily" | "practice" | "learn" | "online" | "about" | "review" | "upgrade">(() =>
+  const [screen, setScreen] = useState<"menu" | "daily" | "mistakes" | "practice" | "learn" | "online" | "about" | "review" | "upgrade">(() =>
     // 邀请链接 /?room=<id> 直接进联机流程（T-15）；支付回跳进 Pro 页；其余仍是主菜单。
     checkoutSuccess ? "upgrade" : new URLSearchParams(window.location.search).has("room") ? "online" : "menu",
   );
@@ -139,6 +140,7 @@ export function App() {
       ) : screen === "learn" ? (
         <LearnScreen
           initialTab={learnTab}
+          onReplayMistakes={() => setScreen("mistakes")}
           onExit={() => setScreen("menu")}
           onPracticeSpots={(spotIds) => {
             setPracticeSpotIds(spotIds);
@@ -148,6 +150,8 @@ export function App() {
         />
       ) : screen === "daily" ? (
         <DailyScreen onExit={() => setScreen("menu")} onOpenSettings={() => setSettingsOpen(true)} />
+      ) : screen === "mistakes" ? (
+        <MistakeReplay onExit={() => setScreen("menu")} />
       ) : screen === "practice" ? (
         <PracticeScreen focusConceptIds={practiceFocusIds} spotIds={practiceSpotIds} onExit={() => setScreen("menu")} onDaily={() => setScreen("daily")} />
       ) : screen === "online" ? (
@@ -178,6 +182,7 @@ export function App() {
             setPracticeSpotIds([]);
             setScreen("practice");
           }}
+          onReplayMistakes={() => setScreen("mistakes")}
           onWrongbook={() => {
             setLearnTab("wrongbook");
             setScreen("learn");

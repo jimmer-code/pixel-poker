@@ -1,7 +1,8 @@
 // 局面快练（PLAN 6.7 + 10.1）：每道题都是一张真实的牌桌。
 // 进题先快放这一手的行动，停在轮到你；选完以后 GTO 频率直接画在按钮上，评级显示在牌桌上，
 // 教练只讲为什么。进度是一排筹码，答完一题染成评级颜色。
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { shortcutKey } from "../table/shortcuts";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Advice, Advisor } from "@pp/advisor";
 import type { Action } from "@pp/engine";
 import type { Grade, PlayerAction } from "@pp/coach";
@@ -20,6 +21,10 @@ import { useLayoutMode } from "../ui/useLayoutMode";
 import { compareProfile, isProfile, profiles } from "./exploit";
 import { ExploitCoach, ProfileHud } from "./ExploitCoach";
 import { LATE_BET_SIZES } from "./spots";
+import { RunoutMatrix } from "./RunoutMatrix";
+import { drillRunout } from "./runout";
+import { recordProfileDecision } from "./store";
+import { PROFILE_TOLERANCE_BB } from "./mistakes";
 import { lateExplanation } from "./lateCoach";
 import type { TrainingSpot } from "./types";
 import { tr } from "../i18n";
@@ -62,6 +67,7 @@ export interface SpotTrainerProps {
   /** 顶栏右侧附加内容（每日训练的步骤）。 */
   barExtra?: ReactNode;
   filters?: ReactNode;
+  replayQueue?: boolean;
 }
 
 export const GRADE_COLOR: Record<Grade, string> = {
@@ -123,7 +129,7 @@ export function ChipProgress({ total, results, current }: { total: number; resul
   );
 }
 
-export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFinish, title = tr("Spot Trainer", "快练"), onExit, barExtra, filters }: SpotTrainerProps): ReactNode {
+export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFinish, title = tr("Spot Trainer", "快练"), onExit, barExtra, filters, replayQueue }: SpotTrainerProps): ReactNode {
   const advisor = useMemo(() => suppliedAdvisor ?? browserGtoAdvisor(), [suppliedAdvisor]);
   const mode = useLayoutMode();
   const [index, setIndex] = useState(0);
@@ -243,6 +249,9 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
   const comparison = useMemo(() => profile && spot && advice
     ? compareProfile(profile, spot.obs, advice, choices) : null, [profile, spot, advice, choices]);
   const revealed = review !== null || picked !== null;
+  const runout = useMemo(() => review && spot && advice && (advice.layer === "L2" || advice.layer === "L3") &&
+    (spot.obs.street === "flop" || spot.obs.street === "turn") ? drillRunout(spot.obs, advice) : null,
+    [spot, advice, review]);
   const dealing = !!spot?.topic && play.playing;
 
   function choose(choice: Choice): void {
@@ -251,7 +260,9 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
     play.skip();
     setPicked(choice);
     if (comparison) {
-      setModelResults((prev) => [...prev, comparison.bestEv - comparison.evs.get(choice.key)! < 0.005]);
+      const lossBb = comparison.bestEv - comparison.evs.get(choice.key)!;
+      setModelResults((prev) => [...prev, lossBb < PROFILE_TOLERANCE_BB]);
+      void recordProfileDecision(spot, lossBb);
     } else {
       const next = reviewForHud(advice, spot.obs, choice.action, "simple");
       setReview(next);
@@ -284,11 +295,12 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
   }
 
   // Enter / 空格 = 下一题
-  useEffect(() => {
-    if (!revealed) return;
+  useLayoutEffect(() => {
+    if (!revealed || finished || rangeOpen) return;
     const handler = (e: KeyboardEvent): void => {
-      if (e.target instanceof HTMLElement && e.target.closest("button:not(:disabled), summary, input")) return;
-      if (e.key === "Enter" || e.key === " ") {
+      const key = shortcutKey(e);
+      if (e.target instanceof HTMLElement && e.target.closest('button:enabled, a, summary, dialog, [aria-modal="true"]')) return;
+      if (key === "enter" || key === " ") {
         e.preventDefault();
         next();
       }
@@ -309,6 +321,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
   ) : null;
 
   if (finished) {
+    if (replayQueue) return <div className="scr">{bar}</div>;
     const summary = summaryFrom(spots, results, skipped);
     return (
       <div className="scr" data-testid="spot-summary">
@@ -354,12 +367,13 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
       hidden={!review}
       mode="simple"
       onOpenRange={review && advice ? () => setRangeOpen(true) : null}
+      runout={runout && !rangeOpen ? <RunoutMatrix input={runout} /> : null}
       testId="spot-coach"
     />
   );
 
   let pad: ReactNode;
-  if (loadError || (profile && advice && !loading && !comparison)) {
+  if (loadError || (profile && advice && !loading && !comparison) || (replayQueue && advice?.layer === "L4")) {
     pad = (
       <div className="result-strip" data-testid="spot-skip">
         <span className="muted">{loadError ?? tr("Heuristic only. Skip this spot without scoring.", "仅有启发式参考，请跳过，不计分。")}</span>
@@ -377,10 +391,14 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
         reveal={revealed}
         pickedKey={picked?.key ?? null}
         disabled={revealed || dealing}
+        keyboard="drill"
         testId="spot-actions"
         footer={revealed ? (
           <>
-            <button type="button" className="ap-chip is-on" data-testid="spot-next" onClick={next}>{replayId.current || index + 1 >= spots.length ? tr("See results", "看这组结果") : tr("Next spot →", "下一题 →")}</button>
+            <button type="button" className="ap-chip is-on" data-testid="spot-next" onClick={next} aria-keyshortcuts="Enter Space">
+              {!replayQueue && (replayId.current || index + 1 >= spots.length) ? tr("See results", "看这组结果") : tr("Next spot →", "下一题 →")}
+              <kbd className="drill-key" aria-hidden="true">Enter / Space</kbd>
+            </button>
             {!side ? <button type="button" className="ap-chip" data-testid="spot-why" aria-expanded={sheetOpen} onClick={() => setSheetOpen(!sheetOpen)}>{sheetOpen ? tr("Close", "收起") : tr("Why ▴", "为什么 ▴")}</button> : null}
           </>
         ) : null}
@@ -395,7 +413,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
       <div className={`play${side ? " has-side" : ""}`}>
         <div className="play-main has-top">
           <div className="play-top">
-            <ChipProgress total={spots.length} results={grades} current={index} />
+            {!replayQueue && <ChipProgress total={spots.length} results={grades} current={index} />}
             {profile ? <ProfileHud profile={profile} /> : null}
           </div>
           <div className="pt-stage play-stage">
