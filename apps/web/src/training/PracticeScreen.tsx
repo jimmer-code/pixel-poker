@@ -17,8 +17,29 @@ export interface PracticeScreenProps {
   onDaily?: () => void;
 }
 
+const empty: string[] = [];
+type PracticeMode = "early" | "turn" | "river" | "exploit";
+
+export function PracticeScreen(props: PracticeScreenProps): ReactNode {
+  const focus = props.focusConceptIds ?? empty;
+  const initialMode = focus.some((id) => id.startsWith("river")) ? "river" : focus.includes("turn") ? "turn" : "early";
+  const [mode, setMode] = useState<PracticeMode>(initialMode);
+  const labels = { early: tr("Pre / Flop", "翻前与翻牌"), turn: tr("Turn", "转牌"), river: tr("River", "河牌"), exploit: tr("Exploit", "剥削练习") };
+  const filters = props.spotIds?.length ? null : (
+    <div className="seg2 st-modes" role="group" aria-label={tr("Practice focus", "快练主题")}>
+      {(["early", "turn", "river", "exploit"] as const).map((value) => (
+        <button key={value} type="button" aria-pressed={mode === value} data-testid={`practice-${value}`}
+          onClick={() => setMode(value)}>
+          {labels[value]}
+        </button>
+      ))}
+    </div>
+  );
+  return <PracticeSet key={mode} {...props} focusConceptIds={mode === initialMode ? focus : empty} mode={mode} filters={filters} />;
+}
+
 /** 首页快练与错题重练共用的出题外壳。免费版每天（UTC）限 FREE_SPOTS_PER_DAY 题。 */
-export function PracticeScreen({ focusConceptIds = [], spotIds = [], onExit, onDaily }: PracticeScreenProps): ReactNode {
+function PracticeSet({ focusConceptIds = empty, spotIds = empty, onExit, onDaily, mode, filters }: PracticeScreenProps & { mode: PracticeMode; filters: ReactNode }): ReactNode {
   const [spots, setSpots] = useState<TrainingSpot[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const license = useLicense();
@@ -36,14 +57,14 @@ export function PracticeScreen({ focusConceptIds = [], spotIds = [], onExit, onD
           : [];
         const generated = saved.length > 0
           ? saved
-          : await generateSpots({ count: allowance, rng: cryptoRng(), focusConceptIds, origins: ["preflop", "flop"] });
+          : await generateSpots({ count: allowance, rng: cryptoRng(), focusConceptIds, origins: mode === "early" ? ["preflop", "flop"] : [mode] });
         if (alive) setSpots(generated.slice(0, allowance));
       } catch (err) {
         if (alive) setError(err instanceof Error ? err.message : String(err));
       }
     })();
     return () => { alive = false; };
-  }, [allowance, focusConceptIds, spotIds]);
+  }, [allowance, focusConceptIds, spotIds, mode]);
 
   const title = spotIds.length > 0 ? tr("Mistake re-drill", "错题重练") : tr("Spot Trainer", "快练");
 
@@ -84,6 +105,7 @@ export function PracticeScreen({ focusConceptIds = [], spotIds = [], onExit, onD
           <span className="bar-sp" />
           <ThemeToggle />
         </header>
+        {filters}
         {error ? <div className="center-note" data-testid="practice-error">{tr("Couldn't build spots right now: ", "暂时出不了题：")}{error}</div> : <div className="center-note" data-testid="practice-loading">{tr("Dealing…", "正在发牌…")}</div>}
       </div>
     );
@@ -93,10 +115,12 @@ export function PracticeScreen({ focusConceptIds = [], spotIds = [], onExit, onD
       <SpotTrainer
         spots={spots}
         title={title}
+        filters={filters}
         onExit={onExit}
         barExtra={license.pro ? null : <span className="bar-chip" data-testid="free-spots-left">{tr(`${left} free left today`, `今天剩 ${left} 题`)}</span>}
         onDecision={(spot, advice, action) => {
           countFreeSpot();
+          if (spot.origin === "exploit") return;
           void recordDecision({ kind: "drill", spot, advice, action });
         }}
         onFinish={() => undefined}

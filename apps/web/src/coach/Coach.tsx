@@ -79,12 +79,12 @@ export function Coach({ explanation, review, pending, error, hidden, guess, mode
 
       {showExplanation ? (
         <div className="cz-body">
-          <div className="cz-sechead"><span className="eyebrow">{explanation.fallback ? tr("Rule of thumb", "经验参考") : tr("GTO strategy", "GTO 策略")}</span><SourceTag explanation={explanation} /></div>
+          <div className="cz-sechead"><span className="eyebrow">{explanation.fallback || explanation.source === "L4" ? tr("Rule of thumb", "经验参考") : tr("GTO strategy", "GTO 策略")}</span><SourceTag explanation={explanation} /></div>
           <div className="cz-head">
             <b className={`cz-verdict${explanation.fallback ? " is-rule" : ""}`} data-testid="hud-headline">{explanation.headline}</b>
             <span className="cz-reason" data-testid="hud-reason">{explanation.reason}</span>
           </div>
-          {!explanation.fallback ? <FreqBar explanation={explanation} picked={review?.heroAction.kind} mode={mode} /> : null}
+          {!explanation.fallback && explanation.source !== "L4" ? <FreqBar explanation={explanation} picked={review?.heroAction.kind} mode={mode} /> : null}
           {explanation.mantra ? <p className="cz-mantra" data-testid="hud-mantra"><span className="cz-mantra-k">{tr("Key idea", "口诀")}</span>{explanation.mantra.text}</p> : null}
           <div className="cz-why">
             <button type="button" className="cz-link" data-testid="why-toggle" aria-expanded={whyOpen} onClick={() => setWhyOpen((v) => !v)}>

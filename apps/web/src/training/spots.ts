@@ -46,7 +46,7 @@ import {
   type ConceptNode,
 } from "@pp/coach";
 import { tr } from "../i18n";
-import type { TrainingSpot } from "./types";
+import type { LateTopic, TrainingSpot } from "./types";
 import flopIndex from "../../../../data/flops/index.json";
 
 registerFlopIndex(flopIndex as FlopIndex);
@@ -55,7 +55,7 @@ export interface GenerateSpotsOptions {
   count: number;
   rng: Rng;
   focusConceptIds?: string[];
-  origins?: ("preflop" | "flop")[];
+  origins?: Exclude<TrainingSpot["origin"], "hand">[];
 }
 
 export type PreflopSpotBucket = "rfi" | "bb-defense" | "vs-rfi" | "vs-3bet" | "vs-4bet";
@@ -233,14 +233,14 @@ function holeSlots(seat: number): [number, number] {
   return [first, 6 + first];
 }
 
-function initialState(heroSeat: number, hero: [Card, Card], board: readonly Card[] = []): TableState {
+function initialState(heroSeat: number, hero: [Card, Card], board: readonly Card[] = [], previousHands = 0): TableState {
   let table = createTable({ maxSeats: 6, smallBlind: 50, bigBlind: 100 });
   for (let seat = 0; seat < 6; seat++) {
     table = sitDown(table, seat, { playerId: `p${seat}`, name: positionOfSeat(seat), stack: 10_000 });
   }
   const slots = holeSlots(heroSeat);
   const deck = deckWithAssignments(new Map([[slots[0], hero[0]], [slots[1], hero[1]]]), board);
-  return startHand(table, { next: () => 0.5 }, { deck });
+  return startHand({ ...table, handId: previousHands }, { next: () => 0.5 }, { deck });
 }
 
 function actorOf(state: TableState): number {
@@ -455,6 +455,94 @@ async function makeFlopCandidate(
   };
 }
 
+// 3-bet BB vs BTN，翻前底池 2850，翻牌持续下注取 default 树的 33%。
+// 题型只约束发牌和公开行动。每道题在 SpotTrainer 开放按钮前由 advisor 实时求解。
+interface LateDeal {
+  flop: [Card, Card, Card];
+  fourth: Card[];
+  fifth?: Card[];
+  holes: [Card, Card][];
+}
+
+export const LATE_BET_SIZES = [0.5, 1] as const;
+
+const dry: [Card, Card, Card] = ["Kh", "9d", "5c"];
+const wet: [Card, Card, Card] = ["Kc", "9d", "5c"];
+const blanks: Card[] = ["2s", "3s", "4s", "2h", "3h", "4h"];
+const river: Card[] = ["6d", "7h", "8s", "6s", "7d", "8h"];
+const topPairs: [Card, Card][] = [["Ks", "Qs"], ["Kd", "Qd"], ["Ks", "Js"], ["Kd", "Jd"]];
+const middlePairs: [Card, Card][] = [["Qs", "Qd"], ["Js", "Jh"], ["Th", "Ts"], ["As", "9s"]];
+const missed: [Card, Card][] = [["Qc", "Jc"], ["Jc", "Tc"], ["Qc", "Tc"]];
+const deals: Record<LateTopic, LateDeal> = {
+  flush: {
+    flop: ["Jc", "8d", "4c"], fourth: ["2c", "3c", "5c", "6c", "7c", "9c"],
+    holes: [["Ac", "Qc"], ["Ac", "Kc"], ["Kc", "Qc"], ["Qc", "Tc"]],
+  },
+  brick: {
+    flop: ["Kh", "Qd", "2c"], fourth: ["3s", "4s", "5s", "6s", "6h", "7h"],
+    holes: [["As", "Ks"], ["Kd", "Jd"], ["As", "Qs"], ["Ad", "Jd"]],
+  },
+  paired: {
+    flop: ["Qh", "9d", "4c"], fourth: ["9s", "9h", "9c", "4s", "4d", "4h"],
+    holes: [["As", "Qs"], ["Ks", "Qs"], ["Ad", "Kd"], ["Js", "Jd"]],
+  },
+  barrel: { flop: wet, fourth: ["Th", "Jd", "Qh", "8d", "7s", "6h"], holes: [["Ac", "Qc"], ["Ac", "Jc"], ...topPairs] },
+  delayed: {
+    flop: ["Jh", "8d", "4c"], fourth: ["As", "Ah", "Ac", "Ad", "Th", "Td"],
+    holes: [["Ks", "Qs"], ["Kd", "Jd"], ["Qs", "Js"], ["9s", "9h"]],
+  },
+  thin: {
+    flop: ["Qh", "9d", "4c"], fourth: ["2s", "3s", "5s", "2h", "3h", "5h"], fifth: river,
+    holes: [["Qs", "Js"], ["Qd", "Td"], ["Js", "Jh"], ["Ks", "Qs"]],
+  },
+  catch: { flop: dry, fourth: blanks, fifth: river, holes: middlePairs },
+  blocker: { flop: wet, fourth: blanks, fifth: ["6c", "7c", "8c", "Tc", "Jc"], holes: [["Ac", "Qh"], ["Ac", "Js"], ["Ac", "Ts"]] },
+  station: { flop: dry, fourth: blanks, fifth: river, holes: topPairs },
+  nit: { flop: wet, fourth: blanks, fifth: ["6d", "7h", "6s", "7d"], holes: missed },
+  maniac: { flop: dry, fourth: blanks, fifth: river, holes: middlePairs },
+};
+
+const topics = {
+  turn: ["flush", "brick", "paired", "barrel", "delayed"],
+  river: ["thin", "catch", "blocker"],
+  exploit: ["station", "nit", "maniac"],
+} as const;
+
+function lateSpot(origin: keyof typeof topics, topic: LateTopic, rng: Rng, concepts: readonly ConceptNode[], index: number): TrainingSpot {
+  const scenario = FLOP_SCENARIOS.find((s) => s.id === "3bet-bb-vs-btn")!;
+  const deal = deals[topic];
+  const hole = pick(rng, deal.holes);
+  const board = [...deal.flop, pick(rng, deal.fourth)];
+  if (deal.fifth) board.push(pick(rng, deal.fifth));
+  const heroSeat = origin === "turn" ? SEAT_OF.BB : SEAT_OF.BTN;
+  // advisor 按 handId 淘汰上一手的求解树，避免连续快练一直保留全部 WASM 快照。
+  let state = scenarioPreflopLine(initialState(heroSeat, hole, board, index), scenario);
+  const play = (action: Action) => { state = applyAction(state, actorOf(state), action); };
+  const check = { type: "check" } as const;
+  if (topic === "delayed") {
+    play(check);
+    play(check);
+  } else {
+    play({ type: "bet", to: Math.round(scenario.pot * 0.33) });
+    play({ type: "call" });
+  }
+  if (deal.fifth) {
+    play(check);
+    play(check);
+    if (topic === "catch" || topic === "maniac") {
+      const range = observe(state, SEAT_OF.BB).legal?.betRange;
+      if (!range) throw new Error("Missing river bet");
+      play({ type: "bet", to: range.max });
+    } else play(check);
+  }
+  const obs = observe(state, heroSeat);
+  if (!obs.legal || obs.toAct !== heroSeat) throw new Error("Missing decision point");
+  const conceptIds = tagDecision(obs, null, concepts);
+  const id = `gen:${origin}:${topic}:${board.join("")}:${hole.join("")}`;
+  const label = origin === "turn" ? tr("Turn decision", "转牌决策") : tr("River decision", "河牌决策");
+  return { id, origin, topic, heroSeat, obs, conceptIds, label };
+}
+
 /**
  * 生成一组可直接交给 SpotTrainer 的局面。
  * focusConceptIds 会优先保留命中标签的题；候选不足时才用相近题补足。
@@ -462,7 +550,7 @@ async function makeFlopCandidate(
 export async function generateSpots(opts: GenerateSpotsOptions): Promise<TrainingSpot[]> {
   const count = Math.max(0, Math.floor(opts.count));
   if (count === 0) return [];
-  const origins = opts.origins?.length ? [...new Set(opts.origins)] : ["preflop", "flop"];
+  const origins: NonNullable<GenerateSpotsOptions["origins"]> = opts.origins?.length ? [...new Set(opts.origins)] : ["preflop", "flop"];
   const focus = new Set(opts.focusConceptIds ?? []);
   const concepts = await conceptsOf();
   const out: TrainingSpot[] = [];
@@ -483,7 +571,7 @@ export async function generateSpots(opts: GenerateSpotsOptions): Promise<Trainin
       (id === "preflop"),
     );
   });
-  const forcePreflopFocus = focusedPreflopTables.length > 0 && origins.includes("preflop");
+  const forcePreflopFocus = focusedPreflopTables.length > 0 && origins.includes("preflop") && !origins.some((o) => o === "turn" || o === "river");
   const originSchedule = forcePreflopFocus
     ? []
     : origins.length === 1
@@ -500,6 +588,19 @@ export async function generateSpots(opts: GenerateSpotsOptions): Promise<Trainin
     ["oop", "ip-check", "ip-cbet"].map((value) => ({ value: value as "oop" | "ip-check" | "ip-cbet", weight: 1 })),
     opts.rng,
   );
+  const lateSchedule = new Map<number, LateTopic>();
+  const riverFocus = topics.river.filter((topic) => {
+    if (topic === "catch") return focus.has("river.bluffcatch");
+    return focus.has("river") || (topic === "blocker" && focus.has("river.blocker"));
+  });
+  for (const origin of ["turn", "river", "exploit"] as const) {
+    const indices = originSchedule.flatMap((value, i) => value === origin ? [i] : []);
+    if (!indices.length) continue;
+    const pool: readonly LateTopic[] = origin === "river" && riverFocus.length ? riverFocus : topics[origin];
+    const round = pool.map((value) => ({ value, weight: 1 }));
+    const scheduled = scheduleOf<LateTopic>(Math.max(indices.length, pool.length), round, opts.rng);
+    indices.forEach((index, i) => lateSchedule.set(index, scheduled[i]!));
+  }
   let originCursor = 0;
   let preflopCursor = 0;
   let flopCursor = 0;
@@ -510,10 +611,18 @@ export async function generateSpots(opts: GenerateSpotsOptions): Promise<Trainin
     const origin = forcePreflopFocus
       ? "preflop"
       : originSchedule[originCursor] ?? origins[0]!;
+    if (origin === "turn" || origin === "river" || origin === "exploit") {
+      const spot = lateSpot(origin, lateSchedule.get(originCursor)!, opts.rng, concepts, originCursor);
+      if (accepted.has(spot.id)) continue;
+      accepted.add(spot.id);
+      out.push(spot);
+      originCursor++;
+      continue;
+    }
     let candidate: { spot: TrainingSpot; advice: Advice } | null = null;
     if (origin === "preflop") {
       const bucket = forcePreflopFocus ? null : preflopSchedule[preflopCursor];
-      const tables = forcePreflopFocus
+      const tables = focusedPreflopTables.length > 0
         ? focusedPreflopTables
         : allPreflopTables.filter((table) => !bucket || preflopBucketOf(table) === bucket);
       candidate = await makePreflopCandidate(pick(opts.rng, tables), opts.rng, concepts);

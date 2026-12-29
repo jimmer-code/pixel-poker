@@ -144,7 +144,7 @@
   gap: calc(var(--seatw) * 0.05);
   padding: calc(var(--seatw) * 0.035) calc(var(--seatw) * 0.06) calc(var(--seatw) * 0.06) calc(var(--seatw) * 0.045);
   border-radius: calc(var(--seatw) * 0.1);
-  background: linear-gradient(180deg, rgba(28, 36, 32, 0.96), rgba(9, 13, 11, 0.96));
+  background: linear-gradient(180deg, rgba(28, 36, 32, 0.96), rgba(9, 13, 11, 0.96)), var(--bg-1);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 calc(var(--seatw) * 0.04) calc(var(--seatw) * 0.12) rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   color: var(--ivory);
@@ -260,7 +260,7 @@
   min-width: 0;
   padding: calc(var(--seatw) * 0.035) calc(var(--seatw) * 0.06);
   border-radius: 999px;
-  background: rgba(10, 14, 12, 0.5);
+  background: var(--bg-2);
   border-color: rgba(255, 255, 255, 0.06);
   box-shadow: none;
   gap: calc(var(--seatw) * 0.04);
@@ -333,7 +333,7 @@
   font-weight: 600;
   font-size: calc(var(--cw) * 0.34);
   color: #f6e7bf;
-  background: rgba(0, 0, 0, 0.38);
+  background: var(--bg-2);
   padding: 0 calc(var(--cw) * 0.1);
   border-radius: 4px;
   font-variant-numeric: tabular-nums;
@@ -346,7 +346,7 @@
   font-size: max(12px, calc(var(--cw) * 0.3));
   letter-spacing: 0.02em;
   color: var(--ivory-2);
-  background: rgba(4, 10, 8, 0.45);
+  background: var(--bg-2);
   padding: 0 0.5em;
   border-radius: 999px;
   white-space: nowrap;

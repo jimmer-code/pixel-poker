@@ -162,7 +162,7 @@ html[lang="en"] .hm-h1 { font-size: clamp(2.15rem, 3.45vw, 3.1rem); letter-spaci
   gap: 6px;
   font-family: var(--font-num);
   font-weight: 600;
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--brass);
@@ -179,7 +179,7 @@ html[lang="en"] .hm-h1 { font-size: clamp(2.15rem, 3.45vw, 3.1rem); letter-spaci
 .hm-mixlegend > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .hm-mixlegend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; flex: none; }
 .hm-mixlegend b { font-family: var(--font-num); font-weight: 700; font-size: 15px; color: var(--ivory); }
-.hm-mixlegend .hm-mixnote { color: var(--ivory-3); font-size: 11.5px; white-space: normal; }
+.hm-mixlegend .hm-mixnote { color: var(--ivory-3); font-size: 12px; white-space: normal; }
 
 /* Pro 条：价格透明、一个明确入口 */
 .hm-pro {
@@ -199,7 +199,7 @@ html[lang="en"] .hm-h1 { font-size: clamp(2.15rem, 3.45vw, 3.1rem); letter-spaci
   flex: none;
   font-family: var(--font-num);
   font-weight: 700;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
   letter-spacing: 0.12em;
   padding: 4px 7px;
@@ -277,7 +277,7 @@ html[lang="en"] .hm-h1 { font-size: clamp(2.15rem, 3.45vw, 3.1rem); letter-spaci
   font-style: normal;
   font-family: var(--font-num);
   font-weight: 700;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
   letter-spacing: 0.08em;
   padding: 3px 5px;
@@ -417,13 +417,13 @@ html[lang="en"] .hm-h1 { font-size: clamp(2.15rem, 3.45vw, 3.1rem); letter-spaci
   .hm-proof > div:first-child { padding-left: 0; }
   .hm-proof > div:last-child { padding-right: 0; }
   .hm-proof dt { font-size: 20px; }
-  .hm-proof dd { font-size: 11.5px; }
   .hm-pro { padding: 12px 14px; gap: 8px; }
   .hm-pro-copy { font-size: 12px; }
   .hm-price b { font-size: 23px; }
   .hm-price + .hm-price { padding-left: 10px; }
-  .hm-demo-head { font-size: 11.5px; }
   .hm-demo-table { height: 196px; }
+  .hm-demo-table .pt-card :is(.pt-rank, .pt-suit),
+  .hm-demo-table .pt-stk { font-size: 12px; }
   .hm-solver { padding-top: 10px; gap: 7px; }
   .hm-spot { font-size: 13px; }
   .hm-sec-head > span { display: none; }

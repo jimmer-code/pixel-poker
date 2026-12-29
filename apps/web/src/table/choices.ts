@@ -188,6 +188,7 @@ export function buildChoices(
   ctx: BetContext,
   street: Street = ctx.street ?? (ctx.legal.betRange?.kind === "bet" ? "flop" : "preflop"),
   advice?: Advice | null,
+  postflopSizes?: readonly number[],
 ): Choice[] {
   const { legal } = ctx;
   // 固定兜底（advice.fallback）没有真实频率：按无建议处理，不在按钮上显示百分比。
@@ -214,7 +215,7 @@ export function buildChoices(
   else if (legal.callAmount > 0) push("call", { type: "call" });
   const range = legal.betRange;
   if (range) {
-    const sizes = sizePresets(ctx, street);
+    const sizes = sizePresets(ctx, street, postflopSizes);
     for (const s of sizes) {
       const to = Math.max(range.min, Math.min(range.max, s.to));
       if (to >= range.max) continue;
@@ -319,7 +320,7 @@ export function legalChoices(ctx: BetContext, street: Street): Choice[] {
  *   3-bet（面对 1 次加注）= 3x；4-bet+（面对 ≥2 次加注）= 2.2x。
  * - 翻后：33% 与 75% 跟注后底池。
  */
-export function sizePresets(ctx: BetContext, street: string): { to: number; potPct?: number }[] {
+export function sizePresets(ctx: BetContext, street: string, postflopSizes: readonly number[] = [0.33, 0.75]): { to: number; potPct?: number }[] {
   const { legal, bigBlind, committed } = ctx;
   if (street === "preflop") {
     const facing = committed + legal.callAmount;
@@ -331,7 +332,7 @@ export function sizePresets(ctx: BetContext, street: string): { to: number; potP
     return [{ to: Math.round(facing * 3) }];
   }
   const potAfterCall = Math.max(1, ctx.pot + legal.callAmount);
-  return [0.33, 0.75].map((f) => ({ to: committed + legal.callAmount + Math.round(potAfterCall * f), potPct: f }));
+  return postflopSizes.map((f) => ({ to: committed + legal.callAmount + Math.round(potAfterCall * f), potPct: f }));
 }
 
 /** 某个具体金额的下注/加注（自定义尺度）。 */

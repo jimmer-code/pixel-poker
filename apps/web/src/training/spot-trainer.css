@@ -16,3 +16,93 @@
 .st-worst-line b { color: var(--ivory); font-weight: 600; }
 .st-worst-go { margin-left: auto; color: var(--brass); font-weight: 600; }
 .st-sum-big b { color: var(--brass); }
+
+.st-modes {
+  flex: none;
+  align-self: center;
+  margin: 10px 10px 0;
+  background: var(--bg-1);
+}
+.seg2.st-modes button {
+  min-height: 44px;
+  padding-inline: clamp(10px, 3vw, 26px);
+  color: var(--ivory-2);
+  font-size: 14px;
+  touch-action: manipulation;
+}
+.seg2.st-modes button[aria-pressed="true"] {
+  background: var(--brass-grad) var(--brass-fill);
+  color: var(--brass-ink);
+  font-weight: 650;
+}
+.st-profile {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--ivory-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.st-profile strong { color: var(--brass); font-size: 15px; }
+.st-profile small { color: var(--ivory-3); font-size: 12px; }
+[data-origin="exploit"] .play-top { flex-wrap: wrap; justify-content: space-between; }
+.st-exploit { gap: 12px; }
+.st-exploit p { margin: 0; text-wrap: pretty; }
+.st-exploit strong { font: 700 26px var(--font-num); color: var(--brass); }
+.st-exploit table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+.st-exploit th, .st-exploit td { padding-block: 9px; border-bottom: 1px solid var(--line); }
+.st-exploit th { font-weight: 600; white-space: nowrap; }
+.st-exploit thead { color: var(--ivory-3); }
+.st-exploit td:nth-child(2) { color: var(--ivory-2); }
+.st-exploit tr > :nth-child(2) { padding-inline: 10px; }
+.st-exploit tr > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.st-exploit td:last-child { font: 600 17px var(--font-num); }
+.st-exploit tbody tr:nth-child(2) th { color: var(--brass); }
+.st-exploit summary { cursor: pointer; color: var(--brass); min-height: 44px; padding-block: 10px; }
+.st-exploit details p + p { margin-top: 8px; }
+[data-topic] .ap-chip, [data-topic] .stage-btn { min-height: 44px; }
+[data-topic] .sheet-body { overscroll-behavior: contain; }
+/* 抽屉展开后，按剩余高度调整桌型。保留整张桌面的宽度，以便评级和底牌并排。 */
+@container (max-width: 640px) {
+  [data-topic] .pt-table.pt-tall {
+    --tw: min(100cqw, 440px);
+    --cw: min(10cqw, 12cqh);
+    --seatw: min(23cqw, 28cqh);
+    height: min(100cqh, 640px);
+  }
+  [data-topic] .pt-table .pt-seat.is-collapsed .pt-plate { min-width: 0; }
+  [data-topic] .pt-tall .pt-pot { top: 26% !important; }
+  [data-topic] .pt-tall .pt-grade { white-space: normal; text-align: center; max-width: 31cqw; padding-inline: 7px; }
+  [data-topic] .pt-tall[data-street="river"] .pt-chips:not(.pt-pot) { top: 32% !important; left: 32% !important; }
+}
+@container (max-height: 395px) {
+  [data-topic] .pt-tall .pt-seat.is-hero { top: 82% !important; }
+  [data-topic] .pt-tall .pt-board { top: 50% !important; }
+  [data-topic] .pt-tall .pt-seat.is-collapsed { display: none; }
+  [data-topic] .pt-tall .pt-pot { top: 21% !important; }
+  [data-topic] .pt-tall:is([data-street="turn"], [data-street="river"]) .pt-seat:not(.is-hero) { top: 25% !important; }
+  [data-topic] .pt-tall[data-street="river"] .pt-chips:not(.pt-pot) { top: 30% !important; }
+}
+@media (max-width: 640px) {
+  .st-modes { margin-top: 6px; }
+  .seg2.st-modes button { font-size: 13px; padding-inline: clamp(8px, 2.7vw, 15px); }
+  .st-profile { gap: 3px 10px; font-size: 12px; }
+  .st-profile small { order: -1; }
+  [data-topic] .sheet.is-open { max-height: min(36%, max(140px, 100% - 540px)); }
+  [data-topic] .sheet-grab { margin-block-end: -16px; }
+  [data-topic] .cz { padding: 8px 14px 16px; gap: 10px; }
+  [data-topic] .st-exploit th, [data-topic] .st-exploit td { padding-block: 5px; }
+  [data-topic] .ap-btn { min-height: 54px; }
+  [data-topic] .ap-freq { font-size: 16px; }
+  [data-topic] .ap-row { gap: 5px; }
+  [data-topic] .ap { gap: 6px; }
+}
+@media (max-width: 374px) {
+  [data-topic] .ap-btn { padding-inline: 7px 4px; column-gap: 1px; }
+  [data-topic] :is(.ap-label, .ap-freq) { font-size: 14px; }
+  [data-topic] .ap-detail { font-size: 12px; }
+}
+@media (max-width: 430px) {
+  [data-testid="practice-screen"] .bar-title:has(+ .bar-chip) { display: none; }
+}

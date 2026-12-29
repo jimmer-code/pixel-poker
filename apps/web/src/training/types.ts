@@ -6,6 +6,11 @@
 import type { Observation, SeatIndex } from "@pp/engine";
 import type { Grade, StrategySource } from "@pp/coach";
 
+export type TurnTopic = "flush" | "brick" | "paired" | "barrel" | "delayed";
+export type RiverTopic = "thin" | "catch" | "blocker";
+export type Profile = "station" | "nit" | "maniac";
+export type LateTopic = TurnTopic | RiverTopic | Profile;
+
 /**
  * 一个可以原样重练的决策点：hero 视角的观测（不含对手底牌和牌堆）。
  * 答案不存，重练时用同一个 advisor 对 obs 重新 advise，保证和实战口径一致。
@@ -16,7 +21,8 @@ export interface TrainingSpot {
   obs: Observation;
   heroSeat: SeatIndex;
   /** hand = 实战里的决策；preflop = 翻前表出题；flop = 翻牌解库出题。 */
-  origin: "hand" | "preflop" | "flop";
+  origin: "hand" | "preflop" | "flop" | "turn" | "river" | "exploit";
+  topic?: LateTopic;
   /** 概念 id（data/coach/concepts.yaml），用 @pp/coach 的 tagDecision 得到。 */
   conceptIds: string[];
   /** 一行中文描述，如 "BTN 开池 vs BB 跟注 · 翻牌 K72r · 你在 BB"。 */

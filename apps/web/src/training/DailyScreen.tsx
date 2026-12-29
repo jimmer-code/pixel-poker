@@ -122,7 +122,12 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
         if (!alive) return;
         const leaks = leakReport(logs, { top: 3 });
         const focusConceptIds = [...new Set(leaks.flatMap((row) => row.conceptIds ?? [row.conceptId]))];
-        const spots = await generateSpots({ count: 20, rng: cryptoRng(), focusConceptIds, origins: ["preflop", "flop"] });
+        const origins = leaks.map(({ conceptId }) => {
+          if (conceptId.startsWith("river")) return "river";
+          if (conceptId === "turn") return "turn";
+          return conceptId.startsWith("flop") ? "flop" : "preflop";
+        });
+        const spots = await generateSpots({ count: 20, rng: cryptoRng(), focusConceptIds, origins });
         if (!alive) return;
         setStepSpots(spots);
         if (leaks.length === 0) setStepMessage(tr("No leak data yet, so this is a baseline set.", "还没有漏洞数据，先做一组摸底题。"));

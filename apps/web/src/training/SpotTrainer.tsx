@@ -17,6 +17,10 @@ import { framesFromObservation, frameFromObservation } from "../table/frame";
 import { useReplay } from "../table/useReplay";
 import { Coach } from "../coach/Coach";
 import { useLayoutMode } from "../ui/useLayoutMode";
+import { compareProfile, isProfile, profiles } from "./exploit";
+import { ExploitCoach, ProfileHud } from "./ExploitCoach";
+import { LATE_BET_SIZES } from "./spots";
+import { lateExplanation } from "./lateCoach";
 import type { TrainingSpot } from "./types";
 import { tr } from "../i18n";
 import { ThemeToggle } from "../ui/ThemeToggle";
@@ -57,6 +61,7 @@ export interface SpotTrainerProps {
   onExit?: () => void;
   /** 顶栏右侧附加内容（每日训练的步骤）。 */
   barExtra?: ReactNode;
+  filters?: ReactNode;
 }
 
 export const GRADE_COLOR: Record<Grade, string> = {
@@ -118,11 +123,11 @@ export function ChipProgress({ total, results, current }: { total: number; resul
   );
 }
 
-export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFinish, title = tr("Spot Trainer", "快练"), onExit, barExtra }: SpotTrainerProps): ReactNode {
+export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFinish, title = tr("Spot Trainer", "快练"), onExit, barExtra, filters }: SpotTrainerProps): ReactNode {
   const advisor = useMemo(() => suppliedAdvisor ?? browserGtoAdvisor(), [suppliedAdvisor]);
   const mode = useLayoutMode();
   const [index, setIndex] = useState(0);
-  const [advice, setAdvice] = useState<Advice | null>(null);
+  const [solved, setSolved] = useState<{ spot: TrainingSpot; advice: Advice } | null>(null);
   const [loading, setLoading] = useState(true);
   const [picked, setPicked] = useState<Choice | null>(null);
   const [review, setReview] = useState<DecisionReview | null>(null);
@@ -132,13 +137,27 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
   const { pro } = useLicense();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [results, setResults] = useState<{ spot: TrainingSpot; review: DecisionReview }[]>([]);
+  const [modelResults, setModelResults] = useState<boolean[]>([]);
   const [skipped, setSkipped] = useState(0);
   const [finished, setFinished] = useState(false);
   const cache = useRef(new Map<number, Advice>());
   const replayId = useRef<string | null>(null);
 
   const spot = spots[index] ?? null;
-  const frames = useMemo(() => (spot ? framesFromObservation(spot.obs) : []), [spot]);
+  const advice = solved?.spot === spot ? solved.advice : null;
+  const profile = isProfile(spot?.topic) ? spot.topic : null;
+  const frames = useMemo(() => {
+    if (!spot) return [];
+    const frames = framesFromObservation(spot.obs);
+    if (profile) {
+      const villain = spot.obs.seats.find((s) => s.inHand && !s.folded && s.seat !== spot.heroSeat);
+      for (const frame of frames) {
+        const seat = frame.seats.find((s) => s.seat === villain?.seat);
+        if (seat) seat.style = profiles[profile].style;
+      }
+    }
+    return frames;
+  }, [spot, profile]);
   const play = useReplay(frames, spot?.obs.events ?? [], spot && !finished ? `${index}:${spot.id}` : null);
 
   useEffect(() => {
@@ -153,18 +172,18 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
     setLoadError(null);
     setRangeOpen(false);
     setSheetOpen(false);
-    if (!spot) {
+    if (!spot || finished) {
       setLoading(false);
       return;
     }
     const previous = results.find((item) => item.spot.id === spot.id);
     const replaying = replayId.current === spot.id && previous !== undefined;
     const settle = (next: Advice): void => {
-      setAdvice(next);
+      setSolved({ spot, advice: next });
       setLoading(false);
       if (replaying) {
         setReview(previous.review);
-        void explainForHud(next, spot.obs, "simple").then((e) => !cancelled && setExplanation(e)).catch(() => {});
+        play.skip();
       }
     };
     const cached = cache.current.get(index);
@@ -172,7 +191,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
       settle(cached);
       return;
     }
-    setAdvice(null);
+    setSolved(null);
     setLoading(true);
     const timeout = spot.origin === "hand" ? window.setTimeout(() => {
       setLoadError(tr("This spot timed out while solving. Skipped, not scored.", "这道实战题计算超时，已跳过，不计入成绩。"));
@@ -194,35 +213,60 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
       if (timeout !== null) window.clearTimeout(timeout);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [advisor, index, spot]);
+  }, [advisor, index, spot, finished]);
+
+  useEffect(() => {
+    if (!spot || !advice || !review || profile) return;
+    let active = true;
+    void explainForHud(advice, spot.obs, "simple").then((value) => {
+      if (active) setExplanation(lateExplanation(spot, value));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [spot, advice, review, profile]);
 
   // 预取下一题
   useEffect(() => {
-    if (!advice || index + 1 >= spots.length || cache.current.has(index + 1)) return;
+    if (finished || !advice || index + 1 >= spots.length || cache.current.has(index + 1)) return;
     const next = spots[index + 1]!;
     void advisor.advise(next.obs, next.heroSeat).then((a) => cache.current.set(index + 1, a)).catch(() => {});
-  }, [advisor, advice, index, spots]);
+  }, [advisor, advice, index, spots, finished]);
 
-  const ctx = spot ? betContextOf(spot.obs) : null;
-  const choices = useMemo(
-    () => (ctx && spot ? buildChoices(ctx, spot.obs.street, advice) : []),
-    [advice, ctx?.legal, spot?.obs.street, spot?.obs.events], // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  const choices = useMemo(() => {
+    const ctx = spot && betContextOf(spot.obs);
+    if (!ctx || !spot) return [];
+    const options = buildChoices(ctx, spot.obs.street, advice?.layer === "L4" ? null : advice,
+      spot.topic ? LATE_BET_SIZES : undefined);
+    // 画像题的 EV 在对比表中按同一模型结算，按钮只展示基准频率。
+    return profile ? options.map((c) => ({ ...c, lossBb: null })) : options;
+  }, [advice, spot, profile]);
+
+  const comparison = useMemo(() => profile && spot && advice
+    ? compareProfile(profile, spot.obs, advice, choices) : null, [profile, spot, advice, choices]);
+  const revealed = review !== null || picked !== null;
+  const dealing = !!spot?.topic && play.playing;
 
   function choose(choice: Choice): void {
-    if (!spot || !advice || review) return;
+    if (!spot || !advice || revealed || dealing) return;
     replayId.current = null;
     play.skip();
     setPicked(choice);
-    const next = reviewForHud(advice, spot.obs, choice.action, "simple");
-    setReview(next);
-    void explainForHud(advice, spot.obs, "simple").then(setExplanation).catch(() => {});
-    setResults((prev) => [...prev, { spot, review: next }]);
+    if (comparison) {
+      setModelResults((prev) => [...prev, comparison.bestEv - comparison.evs.get(choice.key)! < 0.005]);
+    } else {
+      const next = reviewForHud(advice, spot.obs, choice.action, "simple");
+      setReview(next);
+      setResults((prev) => [...prev, { spot, review: next }]);
+    }
+    if (spot.topic && mode !== "pc") setSheetOpen(true);
     void onDecision?.(spot, advice, choice.action);
   }
 
   function next(): void {
-    if (!review) return;
+    if (!revealed) return;
+    if (replayId.current) {
+      setFinished(true);
+      return;
+    }
     if (index + 1 >= spots.length) {
       setFinished(true);
       onFinish(summaryFrom(spots, [...results], skipped));
@@ -241,8 +285,9 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
 
   // Enter / 空格 = 下一题
   useEffect(() => {
-    if (!review) return;
+    if (!revealed) return;
     const handler = (e: KeyboardEvent): void => {
+      if (e.target instanceof HTMLElement && e.target.closest("button:not(:disabled), summary, input")) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         next();
@@ -252,7 +297,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
     return () => window.removeEventListener("keydown", handler);
   });
 
-  const grades = results.map((r) => r.review.grade);
+  const grades: Grade[] = profile ? modelResults.map((hit) => hit ? "best" : "mistake") : results.map((r) => r.review.grade);
   const bar = onExit ? (
     <header className="bar">
       <button type="button" className="bar-back" data-testid="practice-exit" onClick={onExit}>← {tr("Home", "首页")}</button>
@@ -268,7 +313,17 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
     return (
       <div className="scr" data-testid="spot-summary">
         {bar}
-        <SummaryView
+        {filters}
+        {profile ? (
+          <div className="st-sum">
+            <div className="st-sum-head">
+              <h2>{tr("Best exploit chosen", "命中模型最优动作")}</h2>
+              <div className="st-sum-big"><b>{modelResults.filter(Boolean).length}</b><span>/ {modelResults.length}</span></div>
+              <ChipProgress total={spots.length} results={grades} current={-1} />
+              {skipped > 0 ? <p>{tr(`${skipped} skipped`, `跳过 ${skipped} 题`)}</p> : null}
+            </div>
+          </div>
+        ) : <SummaryView
           summary={summary}
           grades={grades}
           onReplay={(id) => {
@@ -279,7 +334,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
               setIndex(i);
             }
           }}
-        />
+        />}
       </div>
     );
   }
@@ -289,7 +344,9 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
   const side = mode === "pc";
   const frame = play.frame ?? frameFromObservation(spot.obs);
   const grade = review ? { grade: review.grade, ungradedReason: review.ungradedReason, lossBb: evLossBbOf(review), mixed: review.mixed } : null;
-  const coach = (
+  const coach = profile ? (
+    <ExploitCoach profile={profile} comparison={comparison} picked={picked} advice={advice} choices={choices} />
+  ) : (
     <Coach
       explanation={review ? explanation : null}
       review={review}
@@ -302,10 +359,10 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
   );
 
   let pad: ReactNode;
-  if (loadError) {
+  if (loadError || (profile && advice && !loading && !comparison)) {
     pad = (
       <div className="result-strip" data-testid="spot-skip">
-        <span className="muted">{loadError}</span>
+        <span className="muted">{loadError ?? tr("Heuristic only. Skip this spot without scoring.", "仅有启发式参考，请跳过，不计分。")}</span>
         <span className="bar-sp" />
         <button type="button" className="ap-chip is-on" onClick={skipCurrent}>{tr("Skip →", "跳过 →")}</button>
       </div>
@@ -317,14 +374,14 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
       <ActionPad
         choices={choices}
         onChoose={choose}
-        reveal={review !== null}
+        reveal={revealed}
         pickedKey={picked?.key ?? null}
-        disabled={review !== null}
+        disabled={revealed || dealing}
         testId="spot-actions"
-        footer={review ? (
+        footer={revealed ? (
           <>
-            <button type="button" className="ap-chip is-on" data-testid="spot-next" onClick={next}>{index + 1 >= spots.length ? tr("See results", "看这组结果") : tr("Next spot →", "下一题 →")}</button>
-            {!side ? <button type="button" className="ap-chip" data-testid="spot-why" onClick={() => setSheetOpen(true)}>{tr("Why ▴", "为什么 ▴")}</button> : null}
+            <button type="button" className="ap-chip is-on" data-testid="spot-next" onClick={next}>{replayId.current || index + 1 >= spots.length ? tr("See results", "看这组结果") : tr("Next spot →", "下一题 →")}</button>
+            {!side ? <button type="button" className="ap-chip" data-testid="spot-why" aria-expanded={sheetOpen} onClick={() => setSheetOpen(!sheetOpen)}>{sheetOpen ? tr("Close", "收起") : tr("Why ▴", "为什么 ▴")}</button> : null}
           </>
         ) : null}
       />
@@ -332,27 +389,34 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
   }
 
   return (
-    <div className="scr" data-testid="spot-trainer" data-origin={spot.origin} data-index={index} data-concepts={spot.conceptIds.join(",")} data-layer={advice?.layer ?? ""}>
+    <div className="scr" data-testid="spot-trainer" data-origin={spot.origin} data-topic={spot.topic} data-index={index} data-concepts={spot.conceptIds.join(",")} data-layer={advice?.layer ?? ""}>
       {bar}
+      {filters}
       <div className={`play${side ? " has-side" : ""}`}>
         <div className="play-main has-top">
-          <div className="play-top"><ChipProgress total={spots.length} results={grades} current={index} /></div>
+          <div className="play-top">
+            <ChipProgress total={spots.length} results={grades} current={index} />
+            {profile ? <ProfileHud profile={profile} /> : null}
+          </div>
           <div className="pt-stage play-stage">
             <PokerTable frame={frame} shape={mode === "mobile" ? "tall" : "wide"} grade={grade} dealt={play.dealt} testId="spot-table" collapseFolded />
-            <button type="button" className="stage-btn" data-testid="replay" onClick={play.replay} disabled={play.playing}>↺ {tr("Replay", "重看")}</button>
+            <button type="button" className={spot.topic && spot.obs.street === "river" ? "stage-btn right" : "stage-btn"}
+              data-testid="replay" onClick={dealing ? play.skip : play.replay} disabled={play.playing && !dealing}>
+              {dealing ? tr("Skip replay", "跳过回放") : tr("↺ Replay", "↺ 重看")}
+            </button>
           </div>
-          <div className="play-pad" data-testid="spot-reveal-pad" data-revealed={review !== null}>
+          <div className="play-pad" data-testid="spot-reveal-pad" data-revealed={revealed}>
             {review ? <span hidden data-testid="spot-reveal" data-grade={review.grade} /> : null}
             {pad}
           </div>
         </div>
-        {side ? <aside className="play-side">{coach}</aside> : null}
+        {side ? <aside className="play-side" key={index}>{coach}</aside> : null}
       </div>
       {!side ? (
         <>
           <div className={`sheet${sheetOpen ? " is-open" : ""}`} data-expanded={sheetOpen}>
             <button type="button" className="sheet-grab" aria-label={tr("Close", "收起")} onClick={() => setSheetOpen(false)} />
-            <div className="sheet-body">{coach}</div>
+            <div className="sheet-body" key={index}>{coach}</div>
           </div>
         </>
       ) : null}
@@ -371,6 +435,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
 function SummaryView({ summary, grades, onReplay }: { summary: SpotSummary; grades: Grade[]; onReplay: (spotId: string) => void }) {
   const right = summary.best + summary.acceptable;
   const mistakeCount = summary.mistakes + summary.blunders;
+  const graded = right + mistakeCount;
   const mistakeLabel = tr(
     `${mistakeCount} ${mistakeCount === 1 ? "mistake" : "mistakes"}`,
     `${mistakeCount} 次失误`,
@@ -380,8 +445,9 @@ function SummaryView({ summary, grades, onReplay }: { summary: SpotSummary; grad
       <div className="st-sum-head">
         <div className="st-sum-big">
           <b>{right}</b>
-          <span>/ {summary.answered}</span>
+          <span>/ {graded}</span>
         </div>
+        {summary.answered > graded ? <span>{tr(`${summary.answered - graded} ungraded`, `${summary.answered - graded} 题未评分`)}</span> : null}
         <ChipProgress total={summary.total} results={grades} current={-1} />
         <p className="st-sum-loss" data-testid="spot-summary-loss">
           {summary.evKnown ? (
@@ -419,7 +485,7 @@ function SummaryView({ summary, grades, onReplay }: { summary: SpotSummary; grad
           </div>
         </div>
       ) : (
-        <p className="center-note">{tr("No mistakes in this set.", "这组没有失误。")}</p>
+        graded > 0 ? <p className="center-note">{tr("No mistakes in this set.", "这组没有失误。")}</p> : null
       )}
     </div>
   );
