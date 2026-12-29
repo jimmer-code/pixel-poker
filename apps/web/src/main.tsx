@@ -2,7 +2,9 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
 import { applyDocumentLang } from "./i18n";
+import { initTheme } from "./theme";
 
+initTheme();
 applyDocumentLang();
 
 async function boot(): Promise<void> {

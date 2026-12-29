@@ -2,13 +2,19 @@
 .dl-steps { display: flex; align-items: center; gap: 4px; list-style: none; margin: 0 0 0 6px; padding: 0; }
 .dl-steps li { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ivory-3); padding: 4px 9px 4px 4px; border-radius: 999px; white-space: nowrap; }
 .dl-steps li i { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 600 12px var(--font-num); font-style: normal; border: 1px solid var(--line); }
-.dl-steps li.is-done i { background: var(--g-best); border-color: var(--g-best); color: #fff; }
-.dl-steps li.is-on { background: rgba(240, 233, 218, 0.08); color: var(--ivory); }
-.dl-steps li.is-on i { background: var(--brass); border-color: var(--brass); color: var(--bg-0); }
+.dl-steps li.is-done i { background: var(--g-best-fill); border-color: var(--g-best-fill); color: #fff; }
+.dl-steps li.is-on { background: var(--hover-tint); color: var(--ivory); }
+.dl-steps li.is-on i { background: var(--brass-fill); border-color: var(--brass-fill); color: var(--brass-ink); }
 @media (max-width: 760px) {
   .dl-steps li:not(.is-on) span { display: none; }
   .dl-steps li { padding-right: 4px; }
   .dl-steps li.is-on { padding-right: 9px; }
+}
+/* 手机顶栏：步骤进度 + 主题按钮优先，标题让位（和牌桌顶栏一致） */
+@media (max-width: 640px) {
+  [data-testid="daily-screen"] .bar-title { display: none; }
+  .dl-steps { gap: 2px; margin-left: 0; }
+  [data-testid="daily-screen"] .bar { gap: 4px; }
 }
 
 .dl-main { flex: 1; min-height: 0; overflow: auto; display: flex; padding: 24px max(16px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
@@ -16,21 +22,21 @@
 .dl-card h2 { margin: 0; font-size: 22px; font-weight: 600; }
 .dl-sub { margin: 0; color: var(--ivory-3); font-size: 14px; }
 .dl-actions { display: flex; gap: 10px; }
-.dl-go { min-width: 200px; min-height: 52px; padding: 0 28px; border-radius: 999px; background: var(--brass); color: var(--bg-0); font-weight: 700; font-size: 17px; }
+.dl-go { min-width: 200px; min-height: 52px; padding: 0 28px; border-radius: 999px; background: var(--brass-grad) var(--brass-fill); color: var(--brass-ink); font-weight: 700; font-size: 17px; }
 .dl-ring {
   --p: 0;
   width: 190px; height: 190px; border-radius: 50%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   background:
-    radial-gradient(closest-side, var(--bg-0) 82%, transparent 83%),
-    conic-gradient(var(--brass) calc(var(--p) * 360deg), rgba(240, 233, 218, 0.1) 0);
+    radial-gradient(closest-side, var(--bg-1) 82%, transparent 83%),
+    conic-gradient(var(--brass-fill) calc(var(--p) * 360deg), color-mix(in srgb, var(--ivory-3) 18%, transparent) 0);
 }
 .dl-ring b { font: 600 56px/1 var(--font-num); }
 .dl-ring span { color: var(--ivory-3); font-size: 14px; margin-top: 4px; }
 
 .dl-summary { width: min(560px, 100%); }
 .dl-grid { width: 100%; margin: 4px 0 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.dl-grid div { border: 1px solid var(--line); border-radius: 12px; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; background: rgba(0, 0, 0, 0.16); }
+.dl-grid div { border: 1px solid var(--line); border-radius: 12px; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; background: var(--sunken-2); }
 .dl-grid dt { color: var(--ivory-3); font-size: 12.5px; }
 .dl-grid dd { margin: 0; font: 600 24px/1.1 var(--font-num); font-variant-numeric: tabular-nums; }
 .dl-grid dd small { font-size: 12px; margin-left: 2px; color: var(--ivory-3); font-weight: 400; }

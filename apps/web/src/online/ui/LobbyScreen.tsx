@@ -8,6 +8,7 @@ import { ReconnectBanner } from "./ReconnectBanner";
 import { SeatGrid } from "./SeatGrid";
 import { useDisconnectSince, useNow } from "./useNow";
 import { tr } from "../../i18n";
+import { ThemeToggle } from "../../ui/ThemeToggle";
 
 interface Props {
   view: OnlineView;
@@ -49,6 +50,7 @@ export function LobbyScreen({ view, client, layout, onLeave }: Props) {
           <span className="online-net" data-status={view.status}>
             {view.status === "online" ? tr("Connected", "已连接") : tr("Reconnecting…", "重连中…")}
           </span>
+          <ThemeToggle />
         </div>
       </header>
 

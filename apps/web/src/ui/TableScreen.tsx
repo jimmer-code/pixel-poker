@@ -14,6 +14,7 @@ import { ProOverlay } from "../viz";
 import { OPEN_REVIEW_EVENT } from "./ResultPanel";
 import { loadCoachAssist, loadCoachMode, saveCoachAssist, saveCoachMode, type AssistLevel, type CoachMode, loadCoachAssistAuto, saveCoachAssistAuto } from "../settings";
 import { tr } from "../i18n";
+import { ThemeToggle } from "./ThemeToggle";
 import { useLicense } from "../pro/license";
 import { ProDialog } from "../pro/ProLock";
 
@@ -245,6 +246,7 @@ export function TableScreen({ controller, speed, onSpeedChange, onExit, onOpenSe
           </button>
         ) : null}
         <button type="button" className="bar-chip" onClick={onOpenSettings} aria-label={tr("Settings", "设置")}>⚙</button>
+        <ThemeToggle />
       </header>
 
       <div className={`play${side ? " has-side" : ""}`}>

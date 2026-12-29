@@ -2,6 +2,7 @@
 // 数据见 credits.ts（只从 THIRD_PARTY_LICENSES.md 和 data/preflop/README.md 抄）。
 import "./about.css";
 import { tr } from "../i18n";
+import { ThemeToggle } from "../ui/ThemeToggle";
 import {
   PREFLOP_DATA,
   RUNTIME_DEPENDENCIES,
@@ -22,7 +23,10 @@ export function AboutScreen({ onExit }: Props) {
             <button type="button" className="btn btn-ghost" data-testid="about-back" onClick={onExit}>
               ← {tr("Home", "首页")}
             </button>
-            <span className="about-kicker">PIXEL POKER · {tr("About", "关于")}</span>
+            <div className="about-head-right">
+              <span className="about-kicker">PIXEL POKER · {tr("About", "关于")}</span>
+              <ThemeToggle />
+            </div>
           </header>
 
           <section className="about-card">

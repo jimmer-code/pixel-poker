@@ -4,6 +4,9 @@ import { seededRng } from "@pp/evaluator";
 import { generateSpots } from "./spots";
 import { SpotTrainer } from "./SpotTrainer";
 import "../styles.css";
+import { initTheme } from "../theme";
+
+initTheme();
 
 function DevTrainer(): React.ReactElement {
   const [state, setState] = React.useState<{ spots: Awaited<ReturnType<typeof generateSpots>> | null; error: string | null }>({ spots: null, error: null });

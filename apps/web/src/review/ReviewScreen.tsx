@@ -10,6 +10,7 @@ import { ensureExplainData } from "../viz/explainData";
 import { explainForHud } from "../hud/explain";
 import { ACT_TEXT, gradeLabel, PokerTable } from "../table/PokerTable";
 import { tr } from "../i18n";
+import { ThemeToggle } from "../ui/ThemeToggle";
 import { ActionPad } from "../table/ActionPad";
 import { betContextOf, buildChoices, type Choice } from "../table/choices";
 import { fmtBb } from "../table/format";
@@ -77,6 +78,7 @@ export function ReviewScreen({
         <span className="bar-title">{tr("Hand Review", "复盘")}</span>
         <span className="bar-sp" />
         {records.length > 0 ? <span className="bar-chip">{tr(`${records.length} hands`, `${records.length} 手`)}</span> : null}
+        <ThemeToggle />
       </header>
       {records.length === 0 ? (
         <div className="rv-empty" data-testid="review-empty">
@@ -352,6 +354,7 @@ function ReplayView({ record, onBack, onExit }: { record: HandRecord; onBack: ()
         <span className="bar-title">{tr(`Hand ${record.history.id}`, `第 ${record.history.id} 手`)}</span>
         <span className={`bar-num${net > 0 ? " is-up" : net < 0 ? " is-down" : ""}`} data-testid="review-result">{signed(net, bb)}bb</span>
         <span className="bar-sp" />
+        <ThemeToggle />
       </header>
       <div className={`play${side ? " has-side" : ""}`}>
         <div className="play-main rv-main">

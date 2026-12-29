@@ -15,4 +15,4 @@
 .st-worst-line { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 12px 12px; font-size: 13px; color: var(--ivory-3); }
 .st-worst-line b { color: var(--ivory); font-weight: 600; }
 .st-worst-go { margin-left: auto; color: var(--brass); font-weight: 600; }
-.st-sum-big b { background: var(--brass-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.st-sum-big b { color: var(--brass); }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Speed } from "../game/controller";
 import { loadCoachAssist, loadCoachMode, saveCoachAssist, saveCoachMode, type AssistLevel, type CoachMode, loadCoachAssistAuto, saveCoachAssistAuto } from "../settings";
 import { tr } from "../i18n";
+import { IconClose } from "./Brand";
 
 const OPTIONS: { value: Speed; label: string; hint: string }[] = [
   { value: "slow", label: tr("Slow", "慢"), hint: tr("Bots think longer; more time to read the board", "思考久一点，看牌更从容") },
@@ -47,7 +48,7 @@ export function SettingsDialog({ speed, onChange, onClose }: Props) {
         <div className="dialog-head">
           <h2>{tr("Settings", "设置")}</h2>
           <button type="button" className="btn btn-ghost" onClick={onClose} aria-label={tr("Close", "关闭")}>
-            ✕
+            <IconClose size={18} />
           </button>
         </div>
         <h4>{tr("Animation speed", "动画速度")}</h4>

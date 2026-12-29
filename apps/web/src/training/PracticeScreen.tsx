@@ -5,6 +5,7 @@ import { SpotTrainer } from "./SpotTrainer";
 import { getSpot, recordDecision } from "./store";
 import type { TrainingSpot } from "./types";
 import { tr } from "../i18n";
+import { ThemeToggle } from "../ui/ThemeToggle";
 import { countFreeSpot, FREE_SPOTS_PER_DAY, spotsLeft, useLicense } from "../pro/license";
 import { ProLock } from "../pro/ProLock";
 
@@ -52,6 +53,8 @@ export function PracticeScreen({ focusConceptIds = [], spotIds = [], onExit, onD
         <header className="bar">
           <button type="button" className="bar-back" data-testid="practice-exit" onClick={onExit}>← {tr("Home", "首页")}</button>
           <span className="bar-title">{title}</span>
+          <span className="bar-sp" />
+          <ThemeToggle />
         </header>
         <div className="center-note" data-testid="practice-quota">
           {onDaily ? (
@@ -78,6 +81,8 @@ export function PracticeScreen({ focusConceptIds = [], spotIds = [], onExit, onD
         <header className="bar">
           <button type="button" className="bar-back" data-testid="practice-exit" onClick={onExit}>← {tr("Home", "首页")}</button>
           <span className="bar-title">{title}</span>
+          <span className="bar-sp" />
+          <ThemeToggle />
         </header>
         {error ? <div className="center-note" data-testid="practice-error">{tr("Couldn't build spots right now: ", "暂时出不了题：")}{error}</div> : <div className="center-note" data-testid="practice-loading">{tr("Dealing…", "正在发牌…")}</div>}
       </div>

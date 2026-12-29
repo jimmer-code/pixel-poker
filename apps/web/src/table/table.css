@@ -12,6 +12,35 @@
 }
 
 .pt-table {
+  /* The table stays a dark club-felt island in both themes, with AA-safe badge colors. */
+  --ivory: #f2eddf;
+  --ivory-2: #d2caba;
+  --ivory-3: #a49e91;
+  --ivory-4: #77756c;
+  --bg-0: #060a09;
+  --bg-1: #0b1210;
+  --bg-2: #131d19;
+  --line: #222f29;
+  --line-2: #33443b;
+  --brass: #c6a66b;
+  --brass-soft: #8d7447;
+  --brass-faint: rgba(198, 166, 107, 0.34);
+  --brass-grad: linear-gradient(180deg, #dcc08a, #b8955a);
+  --brass-fill: #c6a66b;
+  --brass-ink: #17120a;
+  --a-fold: #466688;
+  --a-call: #1f7a52;
+  --a-raise: #b33a30;
+  --a-raise-big: #8c241f;
+  --a-allin: #6b1a22;
+  --g-best: #1c714b;
+  --g-ok: #566614;
+  --g-mistake: #96540a;
+  --g-blunder: #a82b23;
+  --g-best-fill: #1c714b;
+  --g-ok-fill: #566614;
+  --g-mistake-fill: #96540a;
+  --g-blunder-fill: #a82b23;
   --u: calc(var(--tw) / 100);
   --cw: calc(var(--u) * 5.4);
   --seatw: calc(var(--u) * 13);
@@ -121,12 +150,13 @@
   color: var(--ivory);
 }
 .pt-ava {
-  width: calc(var(--seatw) * 0.26);
+  width: max(16px, calc(var(--seatw) * 0.26));
   aspect-ratio: 1;
   border-radius: 50%;
   flex: none;
   display: grid;
   place-items: center;
+  line-height: 1;
   color: #fff;
   font-weight: 700;
   font-size: calc(var(--seatw) * 0.13);
@@ -138,7 +168,7 @@
 /* 牌桌被压扁（手机教练抽屉展开）时座位太窄：风格角标是次要信息，先收起，动作标签回到正中。 */
 @container (max-height: 460px) {
   .play-stage .pt-table:not(.pt-mini) .pt-stylemark { display: none; }
-  .play-stage .pt-seat .pt-act.has-mark { left: 50%; right: auto; translate: -50% 78%; }
+  .play-stage .pt-seat .pt-act.has-mark { left: 50%; right: auto; translate: -50% 90%; }
 }
 .pt-who { display: flex; flex-direction: column; min-width: 0; line-height: 1.12; }
 .pt-namerow { display: flex; align-items: center; gap: calc(var(--seatw) * 0.04); min-width: 0; }
@@ -148,7 +178,7 @@
   position: absolute;
   left: calc(var(--seatw) * 0.03);
   bottom: 0;
-  translate: 0 55%;
+  translate: 0 90%;
   padding: 0 calc(var(--seatw) * 0.04);
   border-radius: 999px;
   color: #fff;
@@ -177,7 +207,7 @@
   position: absolute;
   bottom: 0;
   left: 50%;
-  translate: -50% 78%;
+  translate: -50% 90%;
   box-shadow: 0 0 0 1.5px var(--bg-0);
   padding: 0 calc(var(--seatw) * 0.05);
   border-radius: 999px;
@@ -190,7 +220,7 @@
   animation: pt-pop 180ms var(--ease-out) both;
 }
 /* 有风格角标（左下角）时，动作标签改贴右下角，两者互不遮挡（手机座位窄，12px 下限会撞在一起）。 */
-.pt-act.has-mark { left: auto; right: calc(var(--seatw) * 0.03); translate: 0 78%; }
+.pt-act.has-mark { left: auto; right: calc(var(--seatw) * 0.03); translate: 0 90%; }
 .pt-act.a-fold { background: var(--a-fold); }
 .pt-act.a-check, .pt-act.a-call { background: var(--a-call); }
 .pt-act.a-bet, .pt-act.a-raise { background: var(--a-raise); }
@@ -227,6 +257,7 @@
    只留一个小圆点（位置标签印在台呢上，庄家按钮照常贴在这个姓名牌上）。 */
 .pt-seat.is-collapsed .pt-plate {
   width: auto;
+  min-width: 0;
   padding: calc(var(--seatw) * 0.035) calc(var(--seatw) * 0.06);
   border-radius: 999px;
   background: rgba(10, 14, 12, 0.5);
@@ -262,8 +293,9 @@
 .pt-dealer {
   /* 贴在庄家姓名牌朝桌心一侧的边上（位置由 PokerTable 的内联 left/top/translate 给） */
   position: absolute;
-  width: calc(var(--cw) * 0.5);
+  width: max(16px, calc(var(--cw) * 0.5));
   aspect-ratio: 1;
+  line-height: 1;
   border-radius: 50%;
   background: #fbf8ef;
   color: #111;
@@ -332,10 +364,10 @@
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
   animation: pt-pop 220ms var(--ease-out) both;
 }
-.g-best { background: var(--g-best); }
-.g-ok { background: var(--g-ok); }
-.g-mistake { background: var(--g-mistake); }
-.g-blunder { background: var(--g-blunder); }
+.g-best { background: var(--g-best-fill); }
+.g-ok { background: var(--g-ok-fill); }
+.g-mistake { background: var(--g-mistake-fill); }
+.g-blunder { background: var(--g-blunder-fill); }
 .g-ungraded { background: rgba(10, 14, 12, 0.88); color: var(--ivory-2); box-shadow: inset 0 0 0 1px var(--line-2), 0 4px 14px rgba(0, 0, 0, 0.4); }
 
 /* 叠在牌桌角上的小按钮（重看、回放控制） */
@@ -352,6 +384,14 @@
 @media (hover: hover) and (pointer: fine) { .pt-seat.is-pickable:hover .pt-plate { box-shadow: 0 0 0 2px var(--brass-soft); } }
 .pt-seat.is-pickable:focus-visible { outline: none; }
 .pt-seat.is-pickable:focus-visible .pt-plate, .pt-seat.is-selected .pt-plate { box-shadow: 0 0 0 2px var(--brass), 0 0 18px rgba(198, 166, 107, 0.35); }
+
+/* 正常尺寸的牌桌：窄桌面（手机示例桌 / 手机实战）上姓名牌按内容撑开，徽章各归其位。 */
+.pt-table:not(.pt-mini) .pt-plate {
+  width: max-content;
+  min-width: max(var(--seatw), 4rem);
+  max-width: calc(var(--seatw) * 2.15);
+}
+.pt-table:not(.pt-mini) .pt-who { flex: 0 1 auto; }
 
 /* 可读字号下限：正常尺寸的牌桌上所有文字不小于 12px（迷你缩略图除外）。 */
 .pt-table:not(.pt-mini) .pt-name,

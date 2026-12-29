@@ -4,6 +4,7 @@ import { Calculator } from "./Calculator";
 import { CheatSheet } from "./CheatSheet";
 import { MentalDrill } from "./MentalDrill";
 import { tr } from "../i18n";
+import { ThemeToggle } from "../ui/ThemeToggle";
 
 type Tab = "calc" | "drill" | "sheet";
 
@@ -20,18 +21,22 @@ export function App() {
       <header className="calc-topbar">
         <b>{tr("Pixel Poker · Equity Calculator", "牌室 · 算牌器")}</b>
         <span>{tr("Post-session analysis + mental math practice", "赛后复盘 + 心算练习")}</span>
-        <a
-          href="/"
-          style={{
-            minHeight: "44px",
-            display: "inline-flex",
-            alignItems: "center",
-            color: "var(--ink-2)",
-            textDecoration: "none",
-          }}
-        >
-          ← {tr("Home", "回首页")}
-        </a>
+        <div className="calc-topbar-actions">
+          <a
+            href="/"
+            style={{
+              minHeight: "44px",
+              display: "inline-flex",
+              alignItems: "center",
+              color: "var(--ink-2)",
+              textDecoration: "none",
+              whiteSpace: "nowrap",
+            }}
+          >
+            ← {tr("Home", "回首页")}
+          </a>
+          <ThemeToggle />
+        </div>
       </header>
       <nav className="calc-tabs" data-testid="calc-tabs">
         {TABS.map((t) => (

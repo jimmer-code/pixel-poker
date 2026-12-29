@@ -12,6 +12,7 @@ import { ReconnectBanner } from "./ReconnectBanner";
 import { RoomPanel } from "./RoomPanel";
 import { useDisconnectSince, useNow } from "./useNow";
 import { tr } from "../../i18n";
+import { ThemeToggle } from "../../ui/ThemeToggle";
 
 interface Props {
   view: OnlineView;
@@ -96,6 +97,7 @@ export function OnlineTableScreen({ view, client, layout, onLeave }: Props) {
         <span className={`bar-chip online-net${view.status === "online" ? "" : " is-warn"}`} data-status={view.status}>{view.status === "online" ? tr("Connected", "已连接") : tr("Reconnecting…", "重连中…")}</span>
         <span className="bar-chip" data-testid="online-hand-count">{tr(`Hand #${hand?.handId ?? gameView.handId}`, `第 ${hand?.handId ?? gameView.handId} 手`)}</span>
         {!side ? <button type="button" className="bar-chip" data-testid="online-room" onClick={() => setPanelOpen(true)}>{tr("Room", "房间")}</button> : null}
+        <ThemeToggle />
       </header>
 
       <ReconnectBanner view={view} />

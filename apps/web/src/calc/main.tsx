@@ -3,7 +3,9 @@ import { App } from "./App";
 import "../styles.css";
 import "./calc.css";
 import { applyDocumentLang } from "../i18n";
+import { initTheme } from "../theme";
 
+initTheme();
 applyDocumentLang({ en: "Equity Calculator & Mental Math", zh: "算牌器 + 心算速练" });
 
 async function boot(): Promise<void> {

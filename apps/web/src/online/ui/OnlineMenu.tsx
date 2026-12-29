@@ -11,6 +11,7 @@ import {
 } from "../net/storage";
 import { InviteLink } from "./InviteLink";
 import { tr } from "../../i18n";
+import { ThemeToggle } from "../../ui/ThemeToggle";
 
 interface Props {
   layout: LayoutMode;
@@ -112,7 +113,10 @@ export function OnlineMenu({ layout, onEnter, onExit }: Props) {
             <button type="button" className="btn btn-ghost" data-testid="online-back" onClick={onExit}>
               {tr("← Main menu", "← 主菜单")}
             </button>
-            <span className="online-kicker">{tr("PIXEL POKER · Online Room", "PIXEL POKER · 联机牌室")}</span>
+            <div className="online-head-right">
+              <span className="online-kicker">{tr("PIXEL POKER · Online Room", "PIXEL POKER · 联机牌室")}</span>
+              <ThemeToggle />
+            </div>
           </header>
 
           {created ? (

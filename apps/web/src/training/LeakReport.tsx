@@ -55,7 +55,7 @@ export function LeakReport({ onPractice, logs: given, top = 3, title = tr("Leak 
       <div className="hm-sec-h"><h3>{title}</h3><span>{leaks.length ? tr("Tap a spot to drill it", "点开直接快练") : ""}</span></div>
       {leaks.length === 0 ? (
         <button type="button" className="hm-leak-empty" data-testid="leak-report" onClick={() => onPractice([])}>
-          <span>{tr("No data yet. Do a drill set and your costliest spots will rank here.", "还没有数据。先做一组快练，这里会排出最该练的局面。")}</span>
+          <span>{tr("No clear leak yet. Keep drilling and your costliest spots will rank here.", "暂时没有明显漏洞。继续练习，最该练的局面会排在这里。")}</span>
           <b>{tr("Start a drill set →", "做一组快练 →")}</b>
         </button>
       ) : (

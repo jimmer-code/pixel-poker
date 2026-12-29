@@ -358,7 +358,7 @@ export function Calculator() {
                 <div
                   className="out-sub"
                   data-testid="verdict"
-                  style={{ color: result.eq.equity >= result.need ? "var(--a-call)" : "var(--a-raise)" }}
+                  style={{ color: result.eq.equity >= result.need ? "var(--a-call-text)" : "var(--a-raise-text)" }}
                 >
                   {result.eq.equity >= result.need
                     ? tr(`Equity ${pct(result.eq.equity)} ≥ needed ${pct(result.need)} → call (on price alone)`, `胜率 ${pct(result.eq.equity)} ≥ 需要 ${pct(result.need)} → 跟注（单看价格）`)

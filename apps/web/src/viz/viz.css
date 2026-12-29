@@ -12,13 +12,13 @@
 }
 /* 下注/加注：尺度越大颜色越深 */
 .vz-f-bet-sm {
-  background: #e2896a;
+  background: #a8543a;
 }
 .vz-f-bet-md {
   background: var(--a-raise, #d0442b);
 }
 .vz-f-bet-lg {
-  background: #a3331c;
+  background: #8c241f;
 }
 .vz-f-allin {
   background: var(--a-allin, #7d1f12);
@@ -205,8 +205,8 @@
   align-items: flex-start;
   gap: 8px;
   padding: 8px 10px;
-  border: 2px solid var(--accent, #d95f2b);
-  background: rgba(217, 95, 43, 0.1);
+  border: 2px solid var(--brass);
+  background: var(--brass-tint);
   font-size: 12px;
   line-height: 1.7;
 }
@@ -241,6 +241,22 @@
 }
 
 .vz-grid13 {
+  /* Solver matrix stays a dark, high-contrast console in both themes. */
+  --surface: #131d19;
+  --surface-2: #0e1713;
+  --ink: #f2eddf;
+  --ink-2: #d2caba;
+  --ink-3: #a49e91;
+  --ink-4: #77756c;
+  --paper: #f7f1de;
+  --bg-0: #060a09;
+  --accent: #d9a441;
+  --brass: #c6a66b;
+  --brass-faint: rgba(198, 166, 107, 0.34);
+  --a-fold: #466688;
+  --a-call: #1f7a52;
+  --a-raise: #b33a30;
+  --a-allin: #6b1a22;
   display: grid;
   grid-template-columns: repeat(13, minmax(0, 1fr));
   gap: 1px;
@@ -677,7 +693,7 @@
 }
 
 .vz-equity-error {
-  color: var(--a-raise, #d0442b);
+  color: var(--a-raise-text, #d0442b);
   font-size: 12px;
 }
 

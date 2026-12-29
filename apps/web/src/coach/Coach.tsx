@@ -11,12 +11,12 @@ import { openUpgrade } from "../pro/ProLock";
 import "./coach.css";
 
 const KIND_COLOR: Record<ActionKind, string> = {
-  fold: "var(--a-fold)",
-  check: "var(--a-call)",
-  call: "var(--a-call)",
-  bet: "var(--a-raise)",
-  raise: "var(--a-raise)",
-  allin: "var(--a-allin)",
+  fold: "var(--a-fold-fill)",
+  check: "var(--a-call-fill)",
+  call: "var(--a-call-fill)",
+  bet: "var(--a-raise-fill)",
+  raise: "var(--a-raise-fill)",
+  allin: "var(--a-allin-fill)",
 };
 
 function sourceText(layer: string): string {

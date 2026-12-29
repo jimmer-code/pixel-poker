@@ -25,6 +25,7 @@ import { Ability } from "./Ability";
 import { HowProvider } from "./components/How";
 import { useLayout } from "./useLayout";
 import { tr } from "../i18n";
+import { ThemeToggle } from "../ui/ThemeToggle";
 import { useLicense } from "../pro/license";
 import { ProLock } from "../pro/ProLock";
 import "./learn.css";
@@ -293,6 +294,7 @@ export function LearnScreen({ onExit, initialTab = "arena", onPracticeSpots }: L
             <button type="button" className="learn-btn learn-btn-sm" data-testid="learn-exit" onClick={exit}>
               {tr("Back", "返回")}
             </button>
+            <ThemeToggle />
           </div>
         </header>
 

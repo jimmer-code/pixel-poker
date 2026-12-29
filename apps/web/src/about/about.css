@@ -1,5 +1,4 @@
-/* 关于 / 致谢页：和 menu / train 一样是整页滚动卡片，沿用 styles.css 的像素变量。 */
-
+/* 关于 / 致谢页：和首页同一套俱乐部绒布 tokens。 */
 .about-screen {
   position: relative;
   flex: 1;
@@ -12,14 +11,12 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
-  background-image:
-    repeating-linear-gradient(to right, rgba(36, 29, 18, 0.04) 0 1px, transparent 1px 32px),
-    repeating-linear-gradient(to bottom, rgba(36, 29, 18, 0.04) 0 1px, transparent 1px 32px);
+  overscroll-behavior: contain;
+  padding: 24px max(16px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
 }
 
 .about-wrap {
-  width: min(760px, 100%);
+  width: min(780px, 100%);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -31,103 +28,143 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-height: 44px;
+}
+
+.about-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .about-kicker {
-  font-size: 11px;
-  letter-spacing: 1.5px;
-  color: var(--ink-3);
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--brass);
+  white-space: nowrap;
+}
+
+.about-head .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px 0 6px;
+  font-size: 13.5px;
 }
 
 .about-card {
-  background: var(--surface);
-  border: 1px solid var(--brass-faint);
-  box-shadow: var(--shadow-sm);
-  padding: clamp(16px, 2.4vw, 26px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--panel-hi);
+  padding: clamp(18px, 2.6vw, 26px);
 }
 
 .about-title {
-  margin: 4px 0 10px;
-  font-size: 30px;
-  letter-spacing: 2px;
+  margin: 0 0 10px;
+  font-size: clamp(26px, 4vw, 34px);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 .about-lead {
-  margin: 0 0 12px;
-  font-size: 13px;
-  line-height: 1.9;
-  color: var(--ink-2);
+  margin: 0 0 14px;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: var(--ivory-2);
+  text-wrap: pretty;
 }
 
 .about-line {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.8;
-  color: var(--ink-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ivory-2);
 }
 
 .about-todo {
-  margin-left: 8px;
-  font-size: 10px;
-  color: var(--ink-3);
+  flex: 1 1 260px;
+  font-size: 12.5px;
+  color: var(--ivory-3);
 }
 
 .about-card h2 {
   margin: 0 0 12px;
-  font-size: 20px;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
 }
 
 .about-item + .about-item {
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px dashed var(--edge-soft);
+  border-top: 1px solid var(--line);
 }
 
 .about-item h3 {
   margin: 0 0 6px;
-  font-size: 14px;
+  font-size: 14.5px;
+  font-weight: 650;
+  color: var(--ivory);
 }
 
 .about-item p {
   margin: 3px 0;
-  font-size: 12px;
-  line-height: 1.85;
-  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ivory-2);
 }
 
 .about-screen a {
-  color: var(--accent);
+  color: var(--brass);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .about-screen code {
-  border: 1px solid var(--edge-soft);
-  background: var(--surface-2);
-  padding: 0 3px;
-  font-family: var(--font);
-  font-size: 11px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg-0);
+  padding: 0 4px;
+  font-family: var(--font-num);
+  font-size: 13px;
+  color: var(--ivory);
 }
 
 .about-details {
-  background: var(--surface);
-  border: 1px solid var(--brass-faint);
-  box-shadow: var(--shadow-sm);
-  padding: 10px 14px;
-  font-size: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--ivory-2);
 }
 
 .about-details summary {
   cursor: pointer;
-  font-size: 13px;
+  font-size: 13.5px;
+  font-weight: 550;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
 }
 
 .about-details ul {
   margin: 10px 0 2px;
   padding-left: 18px;
-  color: var(--ink-2);
-  font-size: 11px;
-  line-height: 2;
+  color: var(--ivory-3);
+  font-size: 12.5px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
 }
 
 .about-details li {
@@ -136,37 +173,13 @@
 
 .about-foot {
   margin: 0;
-  color: var(--ink-3);
-  font-size: 10px;
-  line-height: 1.9;
+  color: var(--ivory-3);
+  font-size: 12px;
+  line-height: 1.35;
 }
 
-@media (max-width: 560px) {
-  .about-scroll {
-    padding: 10px 12px calc(20px + env(safe-area-inset-bottom));
-  }
-
-  .about-card {
-    box-shadow: var(--shadow-sm);
-  }
-
-  .about-title {
-    font-size: 24px;
-  }
-
-  .about-lead {
-    font-size: 12px;
+@media (hover: hover) and (pointer: fine) {
+  .about-screen a:hover {
+    color: var(--ivory);
   }
 }
-
-/* Salon surface overrides */
-.about-screen { background: var(--bg-1); color: var(--ivory); }
-.about-card { background: var(--bg-2); border: 1px solid var(--brass-faint); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
-.about-kicker { color: var(--brass); font-family: var(--font-display); }
-
-/* Review6: salon surface — brass rules and soft shadows replace legacy hard offsets. */
-.about-screen { background:var(--bg-1); color:var(--ivory); }
-.about-card, .about-details { border:1px solid var(--brass-faint); border-radius:var(--radius-md); box-shadow:var(--shadow-sm); background:var(--bg-2); }
-.about-item + .about-item { border-top:1px dashed var(--brass-soft); }
-.about-screen code { border:1px solid var(--brass-faint); background:var(--bg-1); }
-.about-kicker { color:var(--brass); font-family:var(--font-display); }

@@ -114,7 +114,6 @@ interface DealerPlacement {
  * - hero（正下方）：自己的手牌挡住上边，按钮贴姓名牌左上侧。
  */
 function dealerPlacement(a: readonly [number, number], shape: TableShape, isHero: boolean): DealerPlacement {
-  const above = "calc(var(--seatw) * -0.02)";
   if (isHero) {
     // hero 的两张明牌比其它座位大、几乎铺满姓名牌（0.46–0.5 个 seatw 一张），
     // D 只让出 0.06 个 seatw 时会压到手牌左下角；让到 0.14 个 seatw，按钮仍贴边但完全让开手牌。
@@ -126,15 +125,14 @@ function dealerPlacement(a: readonly [number, number], shape: TableShape, isHero
   const aspect = shape === "tall" ? 1 / 0.66 : 1 / 1.6;
   const horizontal = Math.abs(ux) >= Math.abs(uy) * aspect;
   if (horizontal) {
-    // 左右两侧的座位：D 贴在朝桌心的那条竖边上。抬高量按座位朝向分两种——
-    // 桌子左侧的座位（D 在姓名牌右沿）上方紧贴台呢位置标签，压低一点才不会压到标签；
-    // 桌子右侧的座位（D 在姓名牌左沿）上方是姓名牌左端的头像，保持略高才不压头像。
+    // 左右两侧的座位：D 贴在朝桌心的那条竖边上，抬高到姓名牌上沿外侧，
+    // 窄桌上也不会压到头像、位置标签或左侧的牌（2026-12-29 390px 复核）。
     const atRight = ux > 0;
     return {
       cls: atRight ? "at-right" : "at-left",
       style: {
         left: atRight ? "100%" : "0",
-        top: atRight ? above : "calc(var(--seatw) * -0.06)",
+        top: "calc(var(--seatw) * -0.34)",
         translate: "-50% -50%",
       },
     };

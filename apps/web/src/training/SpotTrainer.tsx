@@ -19,6 +19,7 @@ import { Coach } from "../coach/Coach";
 import { useLayoutMode } from "../ui/useLayoutMode";
 import type { TrainingSpot } from "./types";
 import { tr } from "../i18n";
+import { ThemeToggle } from "../ui/ThemeToggle";
 import { useLicense } from "../pro/license";
 import { ProDialog } from "../pro/ProLock";
 import "./spot-trainer.css";
@@ -258,6 +259,7 @@ export function SpotTrainer({ spots, advisor: suppliedAdvisor, onDecision, onFin
       <span className="bar-title">{title}</span>
       {barExtra}
       <span className="bar-sp" />
+      <ThemeToggle />
     </header>
   ) : null;
 

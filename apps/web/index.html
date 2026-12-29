@@ -1,15 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#0b1513" />
+    <meta name="theme-color" content="#f5f0e5" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        var theme = "light";
+        try {
+          if (localStorage.getItem("pixel-poker.theme") === "dark") theme = "dark";
+        } catch (e) {}
+        document.documentElement.setAttribute("data-theme", theme);
+        if (theme === "dark") {
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", "#060a09");
+        }
+      })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/space-grotesk-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin />
     <title>Pixel Poker · GTO Study Trainer</title>
     <meta name="description" content="A mathematical game-theory study trainer for Texas Hold&#39;em decisions. Daily GTO challenge, spot drills, leak report and mistake notebook, solved 100% in your browser with WebAssembly." />
     <meta property="og:type" content="website" />

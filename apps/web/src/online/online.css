@@ -38,6 +38,11 @@
   gap: 10px;
 }
 
+.online-head-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.topbar { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 12px; border-bottom: 1px solid var(--line); background: var(--bar-bg); }
+.topbar-title { display: flex; align-items: baseline; gap: 10px; flex: 1; min-width: 0; font-weight: 650; }
+.topbar-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
 .online-card {
   background: var(--surface);
   border: 3px solid var(--ink);
@@ -180,15 +185,15 @@
   margin-top: 10px;
   padding: 7px 10px;
   border: 2px solid var(--a-raise);
-  background: #fbe7df;
-  color: var(--a-raise);
+  background: color-mix(in srgb, var(--a-raise) 10%, var(--bg-2));
+  color: var(--a-raise-text);
   font-size: 12px;
   line-height: 1.5;
 }
 
 .online-ok {
   margin-top: 6px;
-  color: var(--a-call);
+  color: var(--a-call-text);
   font-size: 11px;
 }
 

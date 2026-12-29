@@ -11,6 +11,7 @@ import { generateSpots } from "./spots";
 import { SpotTrainer } from "./SpotTrainer";
 import type { DecisionLog, TrainingSpot } from "./types";
 import { tr } from "../i18n";
+import { ThemeToggle } from "../ui/ThemeToggle";
 import "./daily.css";
 
 export type DailyStep = "wrongbook" | "leaks" | "hands" | "summary";
@@ -243,6 +244,7 @@ export function DailyScreen({ onExit, onOpenSettings }: DailyScreenProps): React
         <span className="bar-title">{tr("Daily GTO Challenge", "今日训练")}</span>
         {steps}
         <span className="bar-sp" />
+        <ThemeToggle />
       </header>
       <main className="dl-main">
         {progress.step === "wrongbook" ? (

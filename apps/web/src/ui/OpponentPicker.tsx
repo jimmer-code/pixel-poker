@@ -18,6 +18,7 @@ import { positionRecord, type TableFrame } from "../table/frame";
 import { useLayoutMode } from "./useLayoutMode";
 import "./picker.css";
 import { tr } from "../i18n";
+import { ThemeToggle } from "./ThemeToggle";
 
 interface Props {
   roster: TableRoster;
@@ -95,6 +96,7 @@ export function OpponentPicker({ roster, onChange, resetStacksEachHand, onResetS
         <span className="bar-title">{tr("Practice Table", "自由桌")}</span>
         <span className="bar-sp" />
         <span className="bar-chip">{tr("100bb · 6-max", "100bb · 盲注 1/2")}</span>
+        <ThemeToggle />
       </header>
       <div className={`op${layout === "mobile" ? " is-tall" : ""}`}>
         <div className="pt-stage op-stage">
